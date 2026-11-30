@@ -1,0 +1,12 @@
+{
+  "$comment": "Sign clip manifest. One entry per gloss clip. No third-party clips ship in this repo; add clips only from signers who signed the Bloom release (docs/SIGNER_PROGRAM.md) or sources whose license allows redistribution (docs/SIGN_LIBRARY.md). videoUrl is relative to /public or absolute. verified=true only after a Deaf/native ASL reviewer approves the clip.",
+  "version": 1,
+  "clips": [],
+  "wanted": [
+    "HUNGRY", "THIRSTY", "BATHROOM", "WATER", "DRINK", "EAT", "FOOD", "WANT", "NEED", "YOU", "ME", "GO",
+    "TIRED", "SLEEP", "PLAY", "OUTSIDE", "CAR", "HOME", "SCHOOL", "HELP", "HURT", "YES", "NO", "MORE",
+    "FINISH", "PLEASE", "THANK-YOU", "OR", "WHAT", "WHERE", "GOOD", "WORK", "SPELL", "APPLE", "TIME",
+    "FS-A", "FS-B", "FS-C", "FS-D", "FS-E", "FS-F", "FS-G", "FS-H", "FS-I", "FS-J", "FS-K", "FS-L", "FS-M",
+    "FS-N", "FS-O", "FS-P", "FS-Q", "FS-R", "FS-S", "FS-T", "FS-U", "FS-V", "FS-W", "FS-X", "FS-Y", "FS-Z"
+  ]
+}

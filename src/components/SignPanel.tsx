@@ -1,9 +1,6 @@
-/** Channel 2 placeholder. Replaced by the real SignSource-backed player in the sign accuracy commit. */
-export function SignPanel({ text }: { text: string }) {
-  return (
-    <div className="notice" role="status">
-      <strong>Sign clip needed</strong>
-      <p className="muted">A real signer recording for "{text}" will play here.</p>
-    </div>
-  )
+import { SignPlayer } from './SignPlayer'
+
+/** Channel 2: the full phrase, signed by real people (see SignPlayer). */
+export function SignPanel({ text, nonce }: { text: string; nonce?: number }) {
+  return <SignPlayer text={text} nonce={nonce} />
 }

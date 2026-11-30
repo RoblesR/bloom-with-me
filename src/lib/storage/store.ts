@@ -11,15 +11,24 @@ export interface KVStore {
   keys(prefix?: string): Promise<string[]>
 }
 
+/** Deep copy that keeps Blobs (photos, clips) by reference. */
+function clone<T>(v: T): T {
+  if (v === null || typeof v !== 'object') return v
+  if (typeof Blob !== 'undefined' && v instanceof Blob) return v
+  if (Array.isArray(v)) return v.map(clone) as T
+  if (v instanceof Date) return new Date(v.getTime()) as T
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clone(x)])) as T
+}
+
 /** In-memory store, used in tests and as a fallback when IndexedDB is unavailable. */
 export class MemoryStore implements KVStore {
   private map = new Map<string, unknown>()
   async get<T>(key: string) {
     const v = this.map.get(key)
-    return v === undefined ? undefined : (structuredClone(v) as T)
+    return v === undefined ? undefined : (clone(v as T))
   }
   async set<T>(key: string, value: T) {
-    this.map.set(key, structuredClone(value))
+    this.map.set(key, clone(value))
   }
   async del(key: string) {
     this.map.delete(key)

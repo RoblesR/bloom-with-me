@@ -59,7 +59,7 @@ export function TripleOutput({ phrase, nonce, parentMode = false, onChildRespons
       </div>
       <div className="triple-sign card">
         <h2 className="sr-only">Sign</h2>
-        <SignPanel text={plan.signText} />
+        <SignPanel text={plan.signText} nonce={nonce} />
       </div>
       <div className="triple-voice card">
         <h2 className="sr-only">Voice</h2>

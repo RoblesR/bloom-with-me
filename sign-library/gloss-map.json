@@ -1,0 +1,39 @@
+{
+  "$comment": "English -> ASL gloss map used by src/lib/sign/gloss.ts. Edit freely; have a Deaf ASL reviewer confirm changes. 'phrases' match longest-first before single words. 'drop' words have no separate sign in these simple sentences (articles, copulas, do-support). Unknown words pass through uppercased; capitalized names are fingerspelled.",
+  "phrases": {
+    "go to the restroom": "BATHROOM",
+    "go to the bathroom": "BATHROOM",
+    "go potty": "BATHROOM",
+    "thank you": "THANK-YOU",
+    "good morning": "GOOD MORNING",
+    "good night": "GOOD NIGHT",
+    "great job": "GOOD WORK",
+    "all done": "FINISH",
+    "go home": "GO HOME",
+    "go outside": "GO OUTSIDE",
+    "how are you": "HOW YOU",
+    "what's wrong": "WRONG WHAT",
+    "what is wrong": "WRONG WHAT",
+    "i love you": "I-LOVE-YOU",
+    "can i pet your dog": "DOG YOUR, ME PET CAN",
+    "more please": "MORE PLEASE",
+    "time to": "TIME"
+  },
+  "words": {
+    "i": "ME", "me": "ME", "my": "MY", "mine": "MY", "you": "YOU", "your": "YOUR", "we": "WE", "us": "WE",
+    "restroom": "BATHROOM", "bathroom": "BATHROOM", "potty": "BATHROOM", "toilet": "BATHROOM",
+    "hungry": "HUNGRY", "eat": "EAT", "food": "FOOD", "thirsty": "THIRSTY", "drink": "DRINK", "water": "WATER",
+    "juice": "JUICE", "milk": "MILK", "want": "WANT", "need": "NEED", "go": "GO", "going": "GO",
+    "tired": "TIRED", "sleep": "SLEEP", "play": "PLAY", "outside": "OUTSIDE", "car": "CAR", "home": "HOME",
+    "school": "SCHOOL", "help": "HELP", "hurt": "HURT", "hurts": "HURT", "yes": "YES", "no": "NO",
+    "more": "MORE", "finished": "FINISH", "done": "FINISH", "please": "PLEASE", "sorry": "SORRY",
+    "some": "SOME", "something": "SOMETHING", "time": "TIME", "now": "NOW", "later": "LATER",
+    "or": "OR", "and": "AND", "with": "WITH", "what": "WHAT", "where": "WHERE", "who": "WHO",
+    "why": "WHY", "when": "WHEN", "which": "WHICH", "how": "HOW", "can": "CAN", "like": "LIKE",
+    "good": "GOOD", "great": "GOOD", "job": "WORK", "spelled": "SPELL", "dog": "DOG", "cat": "CAT", "pet": "PET",
+    "apple": "APPLE", "pizza": "PIZZA", "mom": "MOM", "dad": "DAD", "teacher": "TEACHER", "friend": "FRIEND",
+    "happy": "HAPPY", "sad": "SAD", "mad": "MAD", "scared": "SCARED", "park": "PARK"
+  },
+  "drop": ["a", "an", "the", "is", "are", "am", "be", "do", "does", "did", "to", "of", "it", "its", "that", "for", "just", "were", "was"],
+  "whWords": ["WHAT", "WHERE", "WHO", "WHY", "WHEN", "WHICH", "HOW"]
+}
