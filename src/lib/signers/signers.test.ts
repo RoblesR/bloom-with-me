@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { moveDown, moveUp, reorder } from './order'
 import { signerClipsToManifest } from './manifest'
 import { payPeriod, ruleBonus, summarize, rateInRange } from './payouts'
-import { FeaturedSignerSource, listSigners, newSigner, saveSigners, upsertSession, upsertSigner } from './store'
+import { FeaturedSignerSource, listPublicSessions, listPublicSigners, listSigners, newSigner, saveSigners, upsertSession, upsertSigner } from './store'
 import { CompositeSignSource, ManifestSignSource, planSigns } from '../sign/signSource'
 import { MemoryStore, setStore } from '../storage/store'
 import type { FeaturedSigner, SignerSession } from './types'
@@ -59,7 +59,7 @@ describe('featured signer clips -> sign manifest', () => {
   })
   it('plugs into the SignSource pipeline', async () => {
     setStore(new MemoryStore())
-    await upsertSigner(signer())
+    await upsertSigner(signer({ published: true }))
     await upsertSession(session())
     const src = new CompositeSignSource([new FeaturedSignerSource(), new ManifestSignSource()])
     const plan = await planSigns('Are you hungry?', src)
@@ -100,5 +100,21 @@ describe('payouts (record keeping)', () => {
       expect.objectContaining({ period: '2026-12-B', hours: 2, base: 300, ruleBonus: 0, total: 300 }),
       expect.objectContaining({ period: '2026-12-A', hours: 2.5, base: 350, manualBonus: 25, ruleBonus: 20, total: 395 }),
     ])
+  })
+})
+
+describe('public snapshots', () => {
+  beforeEach(() => setStore(new MemoryStore()))
+  it('publish only published, released signers without pay data or hours', async () => {
+    await upsertSigner(signer({ published: true, hourlyRate: 150, bonusRule: { kind: 'per-verified-clip', amount: 5 }, identity: 'Deaf', shareIdentity: false }))
+    await upsertSigner({ ...signer({ published: true, release: { status: 'sent' } }), id: 's2', name: 'Pending' })
+    await upsertSession(session({ hours: 2 }))
+    const pub = await listPublicSigners()
+    expect(pub.map((x) => x.name)).toEqual(['Maria'])
+    expect(pub[0]).toMatchObject({ hourlyRate: 0, bonusRule: { kind: 'none' }, identity: undefined })
+    expect((await listPublicSessions())[0].hours).toBe(0)
+    await upsertSigner(signer({ published: true, release: { status: 'withdrawn' } }))
+    expect(await listPublicSigners()).toEqual([])
+    expect(await listPublicSessions()).toEqual([])
   })
 })

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { listSessions, listSigners } from '../lib/signers/store'
+import { listPublicSessions, listPublicSigners } from '../lib/signers/store'
 import type { FeaturedSigner, SignerSession } from '../lib/signers/types'
 import { useBlobUrl } from '../components/BlobMedia'
 
@@ -34,8 +34,8 @@ export function MeetSigners() {
   const [signers, setSigners] = useState<FeaturedSigner[]>([])
   const [sessions, setSessions] = useState<SignerSession[]>([])
   useEffect(() => {
-    listSigners().then((l) => setSigners(l.filter((s) => s.published && s.release.status === 'signed')))
-    listSessions().then(setSessions)
+    listPublicSigners().then((l) => setSigners(l.filter((s) => s.published && s.release.status === 'signed')))
+    listPublicSessions().then(setSessions)
   }, [])
   return (
     <div className="stack">

@@ -6,6 +6,8 @@ import { letterPraise, praiseFor } from '../lib/trace/praise'
 import { speak } from '../lib/board/speech'
 import { loadSettings } from '../lib/settings'
 import { useSession } from '../lib/auth/Session'
+import { useCurrentChild } from '../lib/profile/CurrentChild'
+import { recordTracing } from '../lib/progress/tracing'
 
 const WORDS = ['APPLE', 'WATER', 'MOM', 'DAD', 'DOG', 'CAT', 'HELP', 'YES', 'NO', 'PLAY']
 
@@ -18,6 +20,7 @@ type Stage = 'tracing' | 'letter-praise' | 'letter-sign' | 'word-praise' | 'word
  */
 export function Trace() {
   const { parent } = useSession()
+  const { child } = useCurrentChild()
   const settings = useMemo(loadSettings, [])
   const [word, setWord] = useState('APPLE')
   const [custom, setCustom] = useState('')
@@ -30,12 +33,13 @@ export function Trace() {
   const reset = (w: string) => { setWord(w); setI(0); setStage('tracing') }
 
   const letterDone = () => {
+    recordTracing(child?.id, 'letter', letter)
     setStage('letter-praise')
     speak(letterPraise(letter, i), { onEnd: () => setStage('letter-sign') })
   }
   const afterLetterSign = () => {
     if (i + 1 < letters.length) { setI(i + 1); setStage('tracing') }
-    else { setStage('word-praise'); speak(praiseFor(word), { onEnd: () => setStage('word-sign') }) }
+    else { recordTracing(child?.id, 'word', word); setStage('word-praise'); speak(praiseFor(word), { onEnd: () => setStage('word-sign') }) }
   }
 
   return (

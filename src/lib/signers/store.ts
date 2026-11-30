@@ -10,10 +10,39 @@ const SIGNERS = 'signers'
 const SESSIONS = 'signer-sessions'
 const PAYOUTS = 'signer-payouts'
 const ACTIVITY = 'signer-activity'
+/** Public snapshots (no pay rates, no hours, only published signers with a signed release). */
+const PUBLIC_SIGNERS = 'public:signers'
+const PUBLIC_SESSIONS = 'public:sessions'
+
+export function toPublicSigner(s: FeaturedSigner): FeaturedSigner {
+  return {
+    id: s.id, name: s.name, bio: s.bio, photo: s.photo, links: s.links,
+    identity: s.shareIdentity ? s.identity : undefined, shareIdentity: s.shareIdentity,
+    release: s.release, published: true, hourlyRate: 0, bonusRule: { kind: 'none' }, createdAt: s.createdAt,
+  }
+}
+
+export const isPublicSigner = (s: FeaturedSigner) => s.published && s.release.status === 'signed'
+
+/** Rebuilds the public snapshots. Called after every admin change, so withdrawals take effect immediately. */
+export async function publishSnapshots() {
+  const signers = (await listSigners()).filter(isPublicSigner)
+  const ids = new Set(signers.map((s) => s.id))
+  const sessions = (await listSessions()).filter((x) => ids.has(x.signerId)).map((x) => ({ ...x, hours: 0 }))
+  await getStore().set(PUBLIC_SIGNERS, signers.map(toPublicSigner))
+  await getStore().set(PUBLIC_SESSIONS, sessions)
+}
+
+/** What families and visitors see. Readable by everyone; contains no pay data. */
+export async function listPublicSigners(): Promise<FeaturedSigner[]> { return (await getStore().get<FeaturedSigner[]>(PUBLIC_SIGNERS)) ?? [] }
+export async function listPublicSessions(signerId?: string): Promise<SignerSession[]> {
+  const all = (await getStore().get<SignerSession[]>(PUBLIC_SESSIONS)) ?? []
+  return signerId ? all.filter((s) => s.signerId === signerId) : all
+}
 
 export async function listSigners(): Promise<FeaturedSigner[]> { return (await getStore().get<FeaturedSigner[]>(SIGNERS)) ?? [] }
 /** Persists the list; array order is the display order. */
-export async function saveSigners(list: FeaturedSigner[]) { await getStore().set(SIGNERS, list) }
+export async function saveSigners(list: FeaturedSigner[]) { await getStore().set(SIGNERS, list); await publishSnapshots() }
 
 export function newSigner(name: string): FeaturedSigner {
   return {
@@ -30,6 +59,7 @@ export async function upsertSigner(s: FeaturedSigner) {
 export async function removeSigner(id: string) {
   await saveSigners((await listSigners()).filter((s) => s.id !== id))
   await getStore().set(SESSIONS, (await listSessions()).filter((x) => x.signerId !== id))
+  await publishSnapshots()
 }
 
 export async function listSessions(signerId?: string): Promise<SignerSession[]> {
@@ -40,10 +70,12 @@ export async function listSessions(signerId?: string): Promise<SignerSession[]> 
 export async function upsertSession(s: SignerSession) {
   const all = await listSessions()
   await getStore().set(SESSIONS, all.some((x) => x.id === s.id) ? all.map((x) => (x.id === s.id ? s : x)) : [...all, s])
+  await publishSnapshots()
 }
 
 export async function removeSession(id: string) {
   await getStore().set(SESSIONS, (await listSessions()).filter((s) => s.id !== id))
+  await publishSnapshots()
 }
 
 export async function listPayouts(): Promise<PayoutEntry[]> { return (await getStore().get<PayoutEntry[]>(PAYOUTS)) ?? [] }
@@ -89,8 +121,9 @@ export function clipUrl(session: SignerSession, clip: SignerSession['clips'][num
   return session.videoUrl ?? null
 }
 
+/** Featured-signer clips for playback, read from the public snapshots (what every family can see). */
 export async function featuredSignerClips(): Promise<SignClip[]> {
-  return signerClipsToManifest(await listSigners(), await listSessions(), clipUrl)
+  return signerClipsToManifest(await listPublicSigners(), await listPublicSessions(), clipUrl)
 }
 
 /** Featured signers' released clips become sign library content automatically. */

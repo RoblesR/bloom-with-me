@@ -53,17 +53,25 @@ export class ConfusionDetector {
   }
 }
 
-const KEY = 'confusion'
+/**
+ * One key per event ("confusion:<id>"), append-only, so two devices logging at the same time can
+ * never overwrite each other under last-write-wins sync. The legacy single-array key is still read.
+ */
+const PREFIX = 'confusion:'
+const LEGACY_KEY = 'confusion'
 
 export async function logConfusion(e: Omit<ConfusionEvent, 'id'>): Promise<ConfusionEvent> {
   const event = { ...e, id: uid('cf_') }
-  const store = getStore()
-  await store.set(KEY, [...((await store.get<ConfusionEvent[]>(KEY)) ?? []), event])
+  await getStore().set(PREFIX + event.id, event)
   return event
 }
 
 export async function listConfusion(): Promise<ConfusionEvent[]> {
-  return (await getStore().get<ConfusionEvent[]>(KEY)) ?? []
+  const store = getStore()
+  const keys = await store.keys(PREFIX)
+  const events = (await Promise.all(keys.map((k) => store.get<ConfusionEvent>(k)))).filter(Boolean) as ConfusionEvent[]
+  const legacy = (await store.get<ConfusionEvent[]>(LEGACY_KEY)) ?? []
+  return [...legacy, ...events].sort((a, b) => a.timestamp - b.timestamp)
 }
 
 /** Inclusive date range, using local calendar days ("YYYY-MM-DD"). */

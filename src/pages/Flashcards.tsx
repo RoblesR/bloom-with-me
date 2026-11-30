@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { clipUrl, listSessions, listSigners, recordClipUse } from '../lib/signers/store'
+import { clipUrl, listPublicSessions, listPublicSigners, recordClipUse } from '../lib/signers/store'
 import type { FeaturedSigner, SignerSession } from '../lib/signers/types'
 import { ClipVideo } from '../components/BlobMedia'
 import { Pictogram } from '../components/Pictogram'
@@ -20,8 +20,8 @@ export function Flashcards() {
   const [speed, setSpeed] = useState<SignSpeed>(loadSpeed)
 
   useEffect(() => {
-    listSigners().then((l) => setSigner(l.find((s) => s.id === signerId) ?? null))
-    listSessions(signerId).then((l) => setSession(l.find((s) => s.id === sessionId) ?? null))
+    listPublicSigners().then((l) => setSigner(l.find((s) => s.id === signerId) ?? null))
+    listPublicSessions(signerId).then((l) => setSession(l.find((s) => s.id === sessionId) ?? null))
   }, [signerId, sessionId])
 
   if (!session || !signer) return <p className="muted">Loading…</p>
