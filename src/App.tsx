@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, Route, Routes } from 'react-router-dom'
 import { Layout, type NavItem } from './components/Layout'
 import { Home } from './pages/Home'
@@ -16,7 +16,9 @@ import { Settings } from './pages/Settings'
 import { Homework } from './pages/Homework'
 import { CurrentChildContext } from './lib/profile/CurrentChild'
 import { SessionContext } from './lib/auth/Session'
-import { auth, type ParentAccount } from './lib/auth/auth'
+import type { ParentAccount } from './lib/auth/auth'
+import { auth, checkAdmin, cloudConfigured, onPulled, onSyncStatus, startFamilySync, startPublicSync, stopFamilySync } from './lib/cloud/cloud'
+import type { SyncStatus } from './lib/cloud/syncedStore'
 import { greeting, listChildren } from './lib/profile/children'
 import type { ChildProfile } from './lib/profile/types'
 
@@ -27,49 +29,104 @@ const nav: NavItem[] = [
   { to: '/homework', label: 'Homework' },
   { to: '/signers', label: 'Meet our signers' },
 ]
-const grownUpNav: NavItem[] = [
+const parentNav: NavItem[] = [
   { to: '/profiles', label: 'Children' },
-  { to: '/signs', label: 'Sign library' },
   { to: '/review', label: 'Review' },
-  { to: '/admin/signers', label: 'Signers admin' },
   { to: '/settings', label: 'Settings' },
 ]
+const adminNav: NavItem[] = [
+  { to: '/signs', label: 'Sign library' },
+  { to: '/admin/signers', label: 'Signers admin' },
+]
+
+const SYNC_LABEL: Record<SyncStatus, string> = {
+  'local-only': 'Demo mode · this device only', idle: 'Cloud ready', syncing: 'Syncing…', synced: 'Synced', offline: 'Offline · will sync later', error: 'Sync problem · will retry',
+}
+
+function AdminOnly({ isAdmin, parent, children }: { isAdmin: boolean; parent: ParentAccount | null; children: React.ReactNode }) {
+  if (!parent) return <Login />
+  if (!isAdmin) return <div className="card stack"><h1>Bloom team only</h1><p>This page is for Bloom admins.</p></div>
+  return <>{children}</>
+}
 
 export default function App() {
-  const [parent, setParent] = useState<ParentAccount | null>(null)
+  const [parent, setParentState] = useState<ParentAccount | null>(null)
+  const [isAdmin, setIsAdmin] = useState(false)
   const [child, setChild] = useState<ChildProfile | null>(null)
+  const [sync, setSync] = useState<SyncStatus>('local-only')
+  const [dataVersion, setDataVersion] = useState(0)
 
-  useEffect(() => { auth.current().then(setParent) }, [])
+  useEffect(() => onSyncStatus((s) => setSync(s)), [])
+  useEffect(() => onPulled(() => setDataVersion((v) => v + 1)), [])
+
+  const setParent = useCallback((p: ParentAccount | null) => {
+    setParentState((prev) => (prev?.id === p?.id ? prev : p))
+  }, [])
+
+  // Session: restore on load, follow changes (e.g. after tapping the email link).
+  useEffect(() => {
+    auth.current().then(setParent)
+    startPublicSync()
+    return auth.onChange?.(setParent)
+  }, [setParent])
+
+  // When the signed-in parent changes: admin check + family sync.
+  useEffect(() => {
+    let alive = true
+    if (!parent) { setIsAdmin(false); return }
+    checkAdmin(parent).then(async (admin) => {
+      if (!alive) return
+      setIsAdmin(admin)
+      await startFamilySync(parent, admin)
+    })
+    return () => { alive = false }
+  }, [parent])
+
   useEffect(() => {
     if (!parent) { setChild(null); return }
     const saved = localStorage.getItem('bloom:childId')
     listChildren(parent.id).then((cs) => setChild(cs.find((c) => c.id === saved) ?? null))
-  }, [parent])
+  }, [parent, dataVersion])
 
-  const right = parent ? (
-    child
-      ? <Link to="/profiles" className="greeting" aria-label={`${greeting(child.name)}. Switch child`}>{greeting(child.name)}</Link>
-      : <Link to="/profiles" className="btn small secondary">Who's here?</Link>
-  ) : <Link to="/login" className="btn small secondary">Grown-up sign in</Link>
+  const signOut = useCallback(async () => {
+    await stopFamilySync()
+    await auth.signOut()
+    localStorage.removeItem('bloom:childId')
+    setChild(null)
+    setParentState(null)
+  }, [])
+
+  const right = (
+    <div className="row" style={{ gap: '.5rem' }}>
+      <span className="badge" role="status" aria-live="polite" title={cloudConfigured ? 'Cloud sync status' : 'Supabase not configured'}>{SYNC_LABEL[sync]}</span>
+      {parent ? (
+        child
+          ? <Link to="/profiles" className="greeting" aria-label={`${greeting(child.name)}. Switch child`}>{greeting(child.name)}</Link>
+          : <Link to="/profiles" className="btn small secondary">Who's here?</Link>
+      ) : <Link to="/login" className="btn small secondary">Grown-up sign in</Link>}
+    </div>
+  )
+
+  const items = [...nav, ...(parent ? parentNav : []), ...(isAdmin ? adminNav : [])]
 
   return (
-    <SessionContext.Provider value={{ parent, setParent }}>
+    <SessionContext.Provider value={{ parent, setParent, isAdmin, signOut }}>
       <CurrentChildContext.Provider value={{ child, setChild }}>
-        <Layout nav={parent ? [...nav, ...grownUpNav] : nav} right={right}>
-          <Routes>
+        <Layout nav={items} right={right}>
+          <Routes key={dataVersion}>
             <Route path="/" element={<Home />} />
             <Route path="/board" element={<Board />} />
             <Route path="/trace" element={<Trace />} />
             <Route path="/homework" element={<Homework />} />
-            <Route path="/signs" element={parent ? <SignLibrary /> : <Login />} />
             <Route path="/login" element={<Login />} />
             <Route path="/profiles" element={<Profiles />} />
             <Route path="/signers" element={<MeetSigners />} />
             <Route path="/signers/:signerId/sessions/:sessionId" element={<Flashcards />} />
-            <Route path="/admin/signers" element={parent ? <SignersAdmin /> : <Login />} />
-            <Route path="/admin/payouts" element={parent ? <Payouts /> : <Login />} />
-            <Route path="/settings" element={parent ? <Settings /> : <Login />} />
             <Route path="/review" element={parent ? <Review /> : <Login />} />
+            <Route path="/settings" element={parent ? <Settings /> : <Login />} />
+            <Route path="/signs" element={<AdminOnly isAdmin={isAdmin} parent={parent}><SignLibrary /></AdminOnly>} />
+            <Route path="/admin/signers" element={<AdminOnly isAdmin={isAdmin} parent={parent}><SignersAdmin /></AdminOnly>} />
+            <Route path="/admin/payouts" element={<AdminOnly isAdmin={isAdmin} parent={parent}><Payouts /></AdminOnly>} />
           </Routes>
         </Layout>
       </CurrentChildContext.Provider>

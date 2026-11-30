@@ -2,6 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './index.css'
+// Must load before anything reads storage: picks Supabase sync or local demo mode.
+import './lib/cloud/cloud'
 import App from './App.tsx'
 // Registers featured signers' released clips as a sign library source.
 import './lib/signers/store'

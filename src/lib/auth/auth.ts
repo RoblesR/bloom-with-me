@@ -3,7 +3,8 @@ import { getStore, uid } from '../storage/store'
 /**
  * Parent auth by email magic link.
  *
- * ⚠️ STUB: LocalMagicLinkAuth runs entirely in the browser. It does NOT send email and
+ * Real sign-in lives in src/lib/cloud/supabaseAuth.ts and is used whenever Supabase is configured.
+ * ⚠️ DEMO ONLY: LocalMagicLinkAuth runs entirely in the browser. It does NOT send email and
  * offers no real security. It exists so the flow can be built and tested. Replace it with a
  * real backend (e.g. Supabase Auth `signInWithOtp`, or Auth.js email provider) before any
  * real family data is stored. The AuthBackend interface is the seam.
@@ -13,16 +14,22 @@ export interface ParentAccount { id: string; email: string; createdAt: number }
 export interface MagicLinkRequest { email: string; token: string; expiresAt: number; /** Only the stub returns this. */ devLink?: string }
 
 export interface AuthBackend {
+  /** 'demo' = local stub (no email, no security); 'supabase' = real email sign-in. */
+  readonly mode: 'demo' | 'supabase'
   requestMagicLink(email: string): Promise<MagicLinkRequest>
-  verify(token: string): Promise<ParentAccount>
+  /** Demo: the on-screen token. Supabase: the 6-digit code from the email (with the email). */
+  verify(token: string, email?: string): Promise<ParentAccount>
   current(): Promise<ParentAccount | null>
   signOut(): Promise<void>
+  /** Supabase only: notified when the session changes (e.g. after tapping the email link). */
+  onChange?(cb: (p: ParentAccount | null) => void): () => void
 }
 
 const LINK_TTL = 15 * 60_000
 export const isValidEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim())
 
 export class LocalMagicLinkAuth implements AuthBackend {
+  readonly mode = 'demo' as const
   async requestMagicLink(email: string): Promise<MagicLinkRequest> {
     const clean = email.trim().toLowerCase()
     if (!isValidEmail(clean)) throw new Error('Please enter a valid email.')
@@ -56,4 +63,3 @@ export class LocalMagicLinkAuth implements AuthBackend {
   async signOut() { await getStore().del('session') }
 }
 
-export const auth: AuthBackend = new LocalMagicLinkAuth()
