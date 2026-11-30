@@ -1,3 +1,123 @@
 # Bloom With Me
 
-Sign, speak, and see it together. A sign language and communication app for kids with disabilities. Full README coming in later commits.
+**Sign, speak, and see it together.** A calm sign language and communication web app for kids with
+Down syndrome, autism, and speech differences, and the grown-ups who love them. Built by Ricardo Robles as the
+front door to **Bloom**, a nonprofit program. It is free for participating schools and families, with a paid
+tier and donations funding operations. State grants need impact reporting, and the app produces it (see the
+confusion signal below).
+
+> **No generated or animated signing. Anywhere.** Every sign is a real person: a recorded Deaf or native ASL
+> signer, or a properly licensed clip. A clip plays only if it has a license or release **and** a Deaf
+> reviewer has marked it verified. Anything flagged synthetic (avatar, AI video) is refused. When there's no
+> playable clip, the app says **"Sign clip needed"** and fingerspells, using verified letter clips or clearly
+> labeled still handshape diagrams. Tests enforce this (`src/lib/sign/policy.test.ts`), including a check
+> that no avatar, 3D, or text-to-video signing code or dependency exists in the app.
+
+## What it does
+
+| Area | Route | What works now |
+|---|---|---|
+| **Talk board** (triple channel) | `/board` | Every phrase plays **voice** (Web Speech API at a slower 0.8 rate), a **sign panel** (real clips back-to-back), and a **main picture**, all at once. "X or Y" questions become big tappable choice cards, one per option. Parents can attach their own photo to any picture or place (e.g. the local restaurant). Places the parent names get a generic labeled storefront, never a company logo. Restroom phrases show a boy or girl restroom pictogram chosen from the logged-in child's profile, which is independence training for reading the real door. Yes/no questions get Yes/No answer cards. All pictograms are original SVGs |
+| **Sideboard keyboard** | `/board` (side tab) | Parent taps the side tab and a big on-screen keyboard slides out. A typed phrase is saved forever and played right away. Phrases are ranked by usage count plus a decaying recency boost, and come seeded with "Do you need to go to the restroom?", "Are you thirsty?", "Do you want some water?" and more |
+| **Trace & sign** | `/trace` | Letters A–Z and a–z are defined as ordered stroke paths with a tolerance corridor. Ink renders only inside the corridor (masked canvas), and off-path drawing is ignored. Progress follows stroke order and direction from numbered start dots with arrows, with gentle snapping. On each letter: spoken praise, then the letter's fingerspelling clip. At the end: "You just spelled apple, great job!", then the full-word sign |
+| **Homework** | `/homework` | Freeform crayon canvas for schoolwork, with an optional worksheet photo underneath |
+| **Grown-up sign in** | `/login`, `/profiles` | Email magic-link flow (**stubbed locally**, see below), multiple child profiles (name, restroom sign: boy/girl/not set, optional photo), and a greeting by time of day: "Good morning, Jayden" / "Good afternoon, Eva" / "Good evening, …" |
+| **Confusion signal** | `/review` | Logged quietly, never shown to the child, when a question gets no response within 10 s, the child taps away within 3 s, or the same phrase repeats within 20 s. The parent review page filters by date range, lists phrases to practice, and exports **CSV** (`child, phrase, timestamp, signal`) for quarterly progress and grant impact reports |
+| **Sign library** | `/signs` | Upload a recorded clip per gloss (stored on the device), with signer, license/release, a consent checkbox, and a Deaf-reviewed toggle. Shows coverage of the starter list |
+| **Featured signers** | `/signers`, `/admin/signers` | Public **Meet our signers** page (for TikTok marketing). Admin can add, remove, and reorder signers (drag or ↑/↓, order saved), set profile, links, optional self-described identity, release status, and rate, and attach sessions with gloss-tagged clips (time ranges or separate files) that flow into the sign library. Flashcards per session |
+| **Payouts tracker** | `/admin/payouts` | Record keeping only: sessions per signer (date, hours, rate, default $125–$150/h), twice-monthly periods, optional bonus (manual or by rule: $ per verified clip / $ per 100 plays), CSV |
+| **Settings** | `/settings` | Tracing tolerance (gentle / normal / tight), snap strength, and upper or lower case |
+
+Accessibility: large tap targets (64 px buttons), WCAG AA colors on cream, `prefers-reduced-motion`
+respected globally, labeled controls and live regions for screen readers, keyboard support, and a skip link.
+
+## Setup
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test         # Vitest (unit tests)
+npm run build    # type-check + production build to dist/
+npm run og       # regenerate public/og.jpg (Python 3 + Pillow)
+```
+
+Brand: cream `#F4EFE4`, sage `#6E8F62`, forest `#1E4A32`, leaf `#D7E4CB`, coral `#B84332`, gold `#C8922A`.
+Assets: hand-authored `public/favicon.svg`, programmatic 1200×630 `public/og.jpg` (`scripts/make_og.py`), and
+`src/lib/og/site.json` (title, description, URL, og image). Non-game config, so there is no `x:game` meta
+and no `x-banner.jpg`.
+
+## Architecture
+
+Vite + React 19 + TypeScript, React Router, and Vitest (jsdom + fake-indexeddb).
+
+```
+src/
+  lib/storage/store.ts     KVStore interface: IndexedDBStore (default), MemoryStore (tests)
+  lib/board/               choice parsing, concept → pictogram, triple-channel plan, speech, parent photos
+  lib/sign/                gloss conversion, SignSource (manifest / local uploads / featured signers),
+                           playback policy (verified + licensed + non-synthetic only), playback steps
+  lib/trace/               letter stroke paths (A–Z, a–z), corridor geometry, stroke-progress engine, praise
+  lib/phrases/             phrase memory + ranking
+  lib/auth/, lib/profile/  magic-link auth (stub), child profiles, greeting
+  lib/confusion/           detector, log, date-range filter, CSV
+  lib/signers/             featured signers, ordering, manifest integration, payouts
+  components/, pages/      UI
+sign-library/manifest.json clip manifest (ships EMPTY) + `wanted` starter glosses
+sign-library/gloss-map.json editable English → ASL gloss map
+docs/SIGN_LIBRARY.md       sign source options, license facts, recording spec
+docs/SIGNER_PROGRAM.md     featured signer program, session spec, release outline
+```
+
+**Local-first data.** Everything persists through the tiny async `KVStore` interface
+(`get / set / del / keys`) in IndexedDB on the device, and photos and clips are stored as Blobs. To move to a
+backend, implement `KVStore` (or replace the per-feature modules) with e.g. **Supabase**: Postgres tables for
+parents, children, phrases, confusion events, signers, sessions, and payouts; Storage buckets for photos and
+clips; Row Level Security per parent; then call `setStore(new SupabaseStore())`. Feature code doesn't change.
+
+**Auth is a stub.** `LocalMagicLinkAuth` runs in the browser, shows the "magic link" on screen instead of
+emailing it, and provides no security. It sits behind the `AuthBackend` interface. Replace it with Supabase
+Auth (`signInWithOtp`) or similar **before storing any real family data**. Admin pages (sign library,
+signers, payouts, review, settings) currently require only a signed-in parent. Real admin roles are needed.
+
+## Sign library plan (summary, full detail in `docs/SIGN_LIBRARY.md`)
+
+* **Recommended:** record Deaf / native ASL signers under a written release (1080p, 30 fps, plain background,
+  one gloss per clip, `<GLOSS>__<signerId>__v<take>.mp4`). Start with the ~35 core signs + 26 letters listed in
+  `manifest.json → wanted`. The featured-signer program (`docs/SIGNER_PROGRAM.md`) is how those recordings
+  get made, credited, and tracked.
+* **ASL-LEX:** data is CC BY 4.0 (use it to pick first words). Its videos are © ASL-LEX.org, so permission
+  is needed.
+* **ASL Signbank:** CC BY-NC-SA 4.0. Ask before use, since Bloom has a paid tier.
+* **Lifeprint/ASLU and Handspeak:** no use in apps without written permission (Lifeprint forbids it outright).
+* **SignASL:** an aggregator with no blanket license.
+* **Avatars** (JASigning/SiGML, Signapse, Sign-Speak): not used. Signapse's own FAQ says its output is
+  AI-generated with no human QA.
+
+## Featured signers and pay
+
+See `docs/SIGNER_PROGRAM.md`. Clips from a signer enter the sign library only once their release is marked
+**signed**, and play only once a Deaf reviewer marks them **verified**. The payouts page is a
+**record-keeping tool only**, with no payment integration.
+
+> **Handle contractor agreements, W-9s / 1099s, and the talent / video release with the board treasurer**
+> (and counsel as needed) before any paid session. The release outline in `SIGNER_PROGRAM.md` is a starting
+> point, not legal advice.
+
+## Roadmap
+
+1. **Record the starter sign library** with paid Deaf signers (first featured-signer sessions), then Deaf
+   review, then `verified: true`. Today no sign clips ship, so every sign shows "Sign clip needed" plus
+   fingerspelling letter cards.
+2. **Real auth + backend** (Supabase Auth + Postgres + Storage + RLS), admin roles, and family sharing across
+   devices.
+3. Host clips on a CDN. Move featured-signer session videos off-device.
+4. Deaf review of `gloss-map.json` and phrase-level clips (`PHRASE-…`) for common questions.
+5. Original static handshape diagrams for A–Z (still images, Deaf-reviewed) as a fingerspelling fallback.
+6. Grant report view: per-child progress over a quarter (phrases used, confusion trend, words traced).
+7. PWA / offline install for tablets. Spanish voice and phrases.
+8. Usability testing with families, schools, and speech therapists. Tune confusion thresholds.
+
+## License
+
+Code © Ricardo Robles / Bloom. All rights reserved until a license is chosen. Sign clips belong to their
+signers under their releases.
