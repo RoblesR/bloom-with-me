@@ -28,6 +28,32 @@ English phrase ──toGloss()──▶ gloss sequence ──SignSource.resolve(
 * Tracing: each traced letter plays its `FS-<LETTER>` clip, then the app says "You just spelled apple, great
   job!", then plays the full-word sign.
 
+## One library per sign language (ASL, LSM, CSL)
+
+Bloom's spoken languages each have a sign language: English = **ASL**, Spanish = **LSM** (Lengua de Señas
+Mexicana), Chinese = **CSL** (Chinese Sign Language). They are **different languages**. LSM and CSL have
+their own manual alphabets and handshapes, their own vocabulary and their own grammar. They are not "ASL
+with other words".
+
+- Every clip is tagged with its sign language; ids look like `ASL:FS-A`, `LSM:FS-A`, `CSL:APPLE`. The gloss
+  is a shared concept id, and `nativeGloss` may hold the sign's own name (e.g. MANZANA).
+- The app never shows a clip from one sign language for another. A missing LSM/CSL clip shows "LSM clip
+  not yet recorded", never the ASL clip, and nothing is ever generated or animated.
+- The same rules apply to every language: real recordings only, a signed release or license, and
+  `verified: true` only after a **Deaf / native reviewer of that sign language** approved the clip.
+
+**Needed per sign language (LSM and CSL now; any future one later):**
+
+1. **Native signers** of that sign language (Deaf signers first; CODAs or certified fluent signers otherwise).
+2. **Deaf reviewers** of that sign language to verify every clip. An ASL reviewer can't verify LSM or CSL.
+3. **The clip list:** the full manual alphabet (FS-A … FS-Z in that language's alphabet; CSL also has its
+   pinyin-based manual alphabet) **plus every core sign** in `sign-library/manifest.json → wanted`
+   (HUNGRY, THIRSTY, BATHROOM … APPLE, TIME), recorded in that language.
+4. Tag each clip's sign language on **/signs** (upload or the clips table) or in the featured-signer session
+   editor. Coverage on /signs is shown per sign language.
+
+Bilingual sequencing and translations: `docs/LANGUAGES.md`.
+
 ## Options compared
 
 | Option | What you get | License (from the source) | Can Bloom ship it? | Cost stated by source |

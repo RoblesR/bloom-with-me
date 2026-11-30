@@ -1,5 +1,6 @@
 import type { PlaybackItem } from './signSource'
 import type { SignClip } from './types'
+import type { SignLanguageCode } from '../i18n/languages'
 
 export type PlaybackStep =
   | { kind: 'video'; clip: SignClip; label: string }
@@ -7,6 +8,8 @@ export type PlaybackStep =
   | { kind: 'diagram'; clip: SignClip; letter: string; label: string }
   /** A fingerspelled letter with no recorded clip: shown as a big letter card, clearly labeled. */
   | { kind: 'letter'; letter: string; label: string }
+  /** No clip yet for this concept in a non-ASL sign language: an honest placeholder card. */
+  | { kind: 'missing'; signLanguage: SignLanguageCode; label: string }
 
 export const SPEEDS = [1, 0.75, 0.5] as const
 export type SignSpeed = (typeof SPEEDS)[number]
@@ -17,6 +20,8 @@ export function toSteps(items: PlaybackItem[]): PlaybackStep[] {
   return items.flatMap<PlaybackStep>((it) =>
     it.type === 'clip'
       ? [{ kind: 'video', clip: it.clip, label: it.token.gloss }]
+      : it.type === 'missing'
+      ? [{ kind: 'missing', signLanguage: it.signLanguage, label: it.token.gloss }]
       : it.letters.map<PlaybackStep>((l) => {
           const label = `${it.token.gloss}: ${l.letter}`
           if (!l.clip) return { kind: 'letter', letter: l.letter, label }

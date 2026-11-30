@@ -1,6 +1,6 @@
 import { getStore, uid } from '../storage/store'
-import { registerSignSource, type SignSource } from '../sign/signSource'
-import { normalizeGloss } from '../sign/gloss'
+import { clipSignLanguage, parseClipId, registerSignSource, type SignSource } from '../sign/signSource'
+import type { SignLanguageCode } from '../i18n/languages'
 import type { SignClip } from '../sign/types'
 import { signerClipsToManifest } from './manifest'
 import { payPeriod, DEFAULT_RATE, type ActivityCounts } from './payouts'
@@ -129,9 +129,9 @@ export async function featuredSignerClips(): Promise<SignClip[]> {
 /** Featured signers' released clips become sign library content automatically. */
 export class FeaturedSignerSource implements SignSource {
   readonly id = 'featured-signers'
-  async resolve(gloss: string) {
-    const g = normalizeGloss(gloss)
-    const all = (await featuredSignerClips()).filter((c) => c.gloss === g)
+  async resolve(gloss: string, signLanguage?: SignLanguageCode) {
+    const id = parseClipId(gloss, signLanguage)
+    const all = (await featuredSignerClips()).filter((c) => c.gloss === id.gloss && clipSignLanguage(c) === id.signLanguage)
     return all.find((c) => c.verified) ?? all[0] ?? null
   }
   async list() { return featuredSignerClips() }

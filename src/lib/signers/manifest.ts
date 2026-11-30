@@ -29,6 +29,7 @@ export function signerClipsToManifest(
         license: `Bloom talent release ${signer.release.version ?? 'v1'}${signer.release.signedOn ? ` (signed ${signer.release.signedOn})` : ''}`,
         source: `Featured signer session: ${session.title}`,
         verified: clip.verified,
+        ...(clip.signLanguage && clip.signLanguage !== 'ASL' ? { signLanguage: clip.signLanguage } : {}),
         kind: gloss.startsWith('FS-') ? 'fingerspell' : gloss.startsWith('PHRASE-') ? 'phrase' : 'word',
         startSec: clip.file ? undefined : clip.startSec,
         endSec: clip.file ? undefined : clip.endSec,

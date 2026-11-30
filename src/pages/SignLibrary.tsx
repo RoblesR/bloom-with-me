@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { deleteLocalClip, defaultSignSource, isPlayable, listLocalClips, MANIFEST, saveLocalClip, type StoredClip } from '../lib/sign/signSource'
+import { clipId, clipSignLanguage, deleteLocalClip, defaultSignSource, isPlayable, listLocalClips, MANIFEST, saveLocalClip, type StoredClip } from '../lib/sign/signSource'
+import { SIGN_LANGUAGES, type SignLanguageCode } from '../lib/i18n/languages'
 import { normalizeGloss } from '../lib/sign/gloss'
 import type { SignClip } from '../lib/sign/types'
 
@@ -8,6 +9,8 @@ export function SignLibrary() {
   const [local, setLocal] = useState<StoredClip[]>([])
   const [all, setAll] = useState<SignClip[]>([])
   const [gloss, setGloss] = useState('')
+  const [signLanguage, setSignLanguage] = useState<SignLanguageCode>('ASL')
+  const [coverLang, setCoverLang] = useState<SignLanguageCode>('ASL')
   const [signer, setSigner] = useState('')
   const [license, setLicense] = useState('Bloom talent release v1')
   const [verified, setVerified] = useState(false)
@@ -21,7 +24,8 @@ export function SignLibrary() {
   }
   useEffect(() => { refresh() }, [])
 
-  const have = new Set(all.filter(isPlayable).map((c) => normalizeGloss(c.gloss)))
+  // Coverage is per sign language: an ASL clip does not cover LSM or CSL.
+  const have = new Set(all.filter((c) => isPlayable(c) && clipSignLanguage(c) === coverLang).map((c) => normalizeGloss(c.gloss)))
   const wanted = MANIFEST.wanted
   const covered = wanted.filter((g) => have.has(g)).length
 
@@ -30,7 +34,7 @@ export function SignLibrary() {
       <h1>Sign library</h1>
       <p>
         Every sign in Bloom With Me is a real person signing. Nothing here is generated or animated. A clip plays only
-        once it has a license or release and a Deaf / native ASL reviewer has marked it verified. Record a Deaf or fluent signer
+        once it has a license or release and a Deaf / native reviewer of its sign language (ASL, LSM, CSL) has marked it verified. Record a Deaf or fluent signer
         (see <code>docs/SIGN_LIBRARY.md</code> for the recording spec), then upload one clip per sign.
       </p>
       <section className="card stack" aria-labelledby="up-h">
@@ -38,12 +42,17 @@ export function SignLibrary() {
         <form className="stack" onSubmit={async (e) => {
           e.preventDefault()
           if (!file || !gloss.trim() || !signer.trim() || !consent) return
-          await saveLocalClip({ gloss, blob: file, signer, license, source: 'Uploaded on this device', verified, kind: gloss.toUpperCase().startsWith('FS-') ? 'fingerspell' : 'word' })
-          setMsg(`Saved ${normalizeGloss(gloss)}.`)
+          await saveLocalClip({ gloss, signLanguage, blob: file, signer, license, source: 'Uploaded on this device', verified, kind: gloss.toUpperCase().startsWith('FS-') ? 'fingerspell' : 'word' })
+          setMsg(`Saved ${clipId(signLanguage, gloss)}.`)
           setGloss(''); setFile(null); setVerified(false); setConsent(false)
           refresh()
         }}>
           <div className="row">
+            <label>Sign language
+              <select value={signLanguage} onChange={(e) => setSignLanguage(e.target.value as SignLanguageCode)}>
+                {(Object.keys(SIGN_LANGUAGES) as SignLanguageCode[]).map((sl) => <option key={sl} value={sl}>{sl}: {SIGN_LANGUAGES[sl]}</option>)}
+              </select>
+            </label>
             <label>Sign (gloss), e.g. HUNGRY or FS-A
               <input value={gloss} onChange={(e) => setGloss(e.target.value)} list="wanted-glosses" required />
               <datalist id="wanted-glosses">{wanted.map((g) => <option key={g} value={g} />)}</datalist>
@@ -60,7 +69,7 @@ export function SignLibrary() {
           </label>
           <label style={{ flexDirection: 'row', alignItems: 'center' }}>
             <input type="checkbox" checked={verified} onChange={(e) => setVerified(e.target.checked)} style={{ width: 28, minHeight: 28 }} />
-            A Deaf / native ASL reviewer checked this clip.
+            A Deaf / native {signLanguage} reviewer checked this clip.
           </label>
           <button className="btn" type="submit" disabled={!file || !consent}>Save clip</button>
           {msg && <p role="status">{msg}</p>}
@@ -68,7 +77,13 @@ export function SignLibrary() {
       </section>
 
       <section className="card stack" aria-labelledby="cov-h">
-        <h2 id="cov-h">Coverage: {covered} of {wanted.length} starter signs have a verified clip</h2>
+        <h2 id="cov-h">Coverage ({coverLang}): {covered} of {wanted.length} starter signs have a verified clip</h2>
+        <div className="row" role="group" aria-label="Coverage for sign language">
+          {(Object.keys(SIGN_LANGUAGES) as SignLanguageCode[]).map((sl) => (
+            <button key={sl} type="button" className={`btn small ${sl === coverLang ? '' : 'secondary'}`} aria-pressed={sl === coverLang} onClick={() => setCoverLang(sl)}>{sl}</button>
+          ))}
+        </div>
+        <p className="muted small-print" style={{ margin: 0 }}>LSM and CSL have their own alphabets and handshapes, so every sign language needs its own alphabet (FS-A to FS-Z) and core signs, recorded by native signers and checked by Deaf reviewers of that language.</p>
         <ul className="gloss-line" style={{ listStyle: 'none', padding: 0 }}>
           {wanted.map((g) => (
             <li key={g} className="gloss" style={{ background: have.has(g) ? 'var(--forest)' : 'var(--white)', color: have.has(g) ? 'var(--cream)' : 'var(--forest)', border: '2px solid var(--forest)' }}>
@@ -82,10 +97,16 @@ export function SignLibrary() {
         <h2 id="loc-h">Clips on this device</h2>
         {local.length === 0 ? <p className="muted">None yet.</p> : (
           <table>
-            <thead><tr><th>Sign</th><th>Signer</th><th>License</th><th>Reviewed</th><th></th></tr></thead>
+            <thead><tr><th>Language</th><th>Sign</th><th>Signer</th><th>License</th><th>Reviewed</th><th></th></tr></thead>
             <tbody>
               {local.map((c) => (
-                <tr key={c.gloss}>
+                <tr key={clipId(clipSignLanguage(c), c.gloss)}>
+                  <td>
+                    <select aria-label={`Sign language for ${c.gloss}`} value={clipSignLanguage(c)}
+                      onChange={async (e) => { await deleteLocalClip(c.gloss, clipSignLanguage(c)); await saveLocalClip({ ...c, signLanguage: e.target.value as SignLanguageCode, verified: false }); refresh() }}>
+                      {(Object.keys(SIGN_LANGUAGES) as SignLanguageCode[]).map((sl) => <option key={sl} value={sl}>{sl}</option>)}
+                    </select>
+                  </td>
                   <td>{c.gloss}</td><td>{c.signer}</td><td>{c.license}</td><td>
                     <label style={{ flexDirection: 'row', alignItems: 'center' }}>
                       <input type="checkbox" checked={c.verified} style={{ width: 28, minHeight: 28 }}
@@ -93,7 +114,7 @@ export function SignLibrary() {
                       <span className="sr-only">Reviewed {c.gloss}</span>{c.verified ? 'Yes' : 'Not yet (won\'t play)'}
                     </label>
                   </td>
-                  <td><button className="btn small secondary" onClick={async () => { await deleteLocalClip(c.gloss); refresh() }}>Delete<span className="sr-only"> {c.gloss}</span></button></td>
+                  <td><button className="btn small secondary" onClick={async () => { await deleteLocalClip(c.gloss, clipSignLanguage(c)); refresh() }}>Delete<span className="sr-only"> {c.gloss}</span></button></td>
                 </tr>
               ))}
             </tbody>

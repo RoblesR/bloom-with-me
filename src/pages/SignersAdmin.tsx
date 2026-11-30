@@ -1,3 +1,4 @@
+import { SIGN_LANGUAGES, type SignLanguageCode } from '../lib/i18n/languages'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listSessions, listSigners, newSigner, removeSession, removeSigner, saveSigners, upsertSession, upsertSigner } from '../lib/signers/store'
@@ -62,6 +63,7 @@ function SignerEditor({ signer, onSave }: { signer: FeaturedSigner; onSave: (s: 
 
 function SessionEditor({ session, onChange, onRemove }: { session: SignerSession; onChange: (s: SignerSession) => void; onRemove: () => void }) {
   const [gloss, setGloss] = useState('')
+  const [signLanguage, setSignLanguage] = useState<SignLanguageCode>('ASL')
   const [english, setEnglish] = useState('')
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
@@ -69,11 +71,12 @@ function SessionEditor({ session, onChange, onRemove }: { session: SignerSession
   const addClip = () => {
     if (!gloss.trim() || !english.trim()) return
     if (!file && (start === '' || end === '' || Number(end) <= Number(start))) return
-    const clip: SessionClip = { id: uid('clip_'), gloss: gloss.trim(), english: english.trim(), verified: false, createdAt: Date.now(),
+    const clip: SessionClip = { id: uid('clip_'), gloss: gloss.trim(), signLanguage, english: english.trim(), verified: false, createdAt: Date.now(),
       ...(file ? { file } : { startSec: Number(start), endSec: Number(end) }) }
     onChange({ ...session, clips: [...session.clips, clip] })
     setGloss(''); setEnglish(''); setStart(''); setEnd(''); setFile(null)
   }
+  const setLang = (id: string, v: SignLanguageCode) => onChange({ ...session, clips: session.clips.map((c) => (c.id === id ? { ...c, signLanguage: v, verified: false, verifiedAt: undefined } : c)) })
   const setVerified = (id: string, v: boolean) => onChange({ ...session, clips: session.clips.map((c) => (c.id === id ? { ...c, verified: v, verifiedAt: v ? Date.now() : undefined } : c)) })
   return (
     <details className="card">
@@ -83,6 +86,9 @@ function SessionEditor({ session, onChange, onRemove }: { session: SignerSession
         <label>…or hosted video URL<input value={session.videoUrl ?? ''} onChange={(e) => onChange({ ...session, videoUrl: e.target.value })} placeholder="https://…" /></label>
         <h4>Tag a clip</h4>
         <div className="row">
+          <label>Sign language<select value={signLanguage} onChange={(e) => setSignLanguage(e.target.value as SignLanguageCode)}>
+            {(Object.keys(SIGN_LANGUAGES) as SignLanguageCode[]).map((sl) => <option key={sl} value={sl}>{sl}: {SIGN_LANGUAGES[sl]}</option>)}
+          </select></label>
           <label>Gloss<input value={gloss} onChange={(e) => setGloss(e.target.value)} placeholder="DOG or PHRASE-CAN-I-PET-YOUR-DOG" /></label>
           <label>English<input value={english} onChange={(e) => setEnglish(e.target.value)} placeholder="dog" /></label>
           <label>Start (s)<input type="number" step="0.1" min={0} value={start} onChange={(e) => setStart(e.target.value)} /></label>
@@ -92,9 +98,12 @@ function SessionEditor({ session, onChange, onRemove }: { session: SignerSession
         </div>
         {session.clips.length > 0 && (
           <table>
-            <thead><tr><th>Gloss</th><th>English</th><th>Range</th><th>Reviewed by Deaf reviewer</th><th></th></tr></thead>
+            <thead><tr><th>Sign language</th><th>Gloss</th><th>English</th><th>Range</th><th>Reviewed by a Deaf reviewer of that sign language</th><th></th></tr></thead>
             <tbody>{session.clips.map((c) => (
               <tr key={c.id}>
+                <td><select aria-label={`Sign language for ${c.gloss}`} value={c.signLanguage ?? 'ASL'} onChange={(e) => setLang(c.id, e.target.value as SignLanguageCode)}>
+                  {(Object.keys(SIGN_LANGUAGES) as SignLanguageCode[]).map((sl) => <option key={sl} value={sl}>{sl}</option>)}
+                </select></td>
                 <td>{c.gloss.toUpperCase()}</td><td>{c.english}</td><td>{c.file ? 'own file' : `${c.startSec}–${c.endSec}s`}</td>
                 <td><input type="checkbox" aria-label={`Verified ${c.gloss}`} checked={c.verified} onChange={(e) => setVerified(c.id, e.target.checked)} style={{ width: 28, minHeight: 28 }} /></td>
                 <td><button className="btn small secondary" onClick={() => onChange({ ...session, clips: session.clips.filter((x) => x.id !== c.id) })}>Remove</button></td>

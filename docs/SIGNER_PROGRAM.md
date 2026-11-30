@@ -9,6 +9,20 @@ signers** page (`/signers`), which can be shared for TikTok and other marketing.
 > should be reviewed and handled with the **board treasurer** (and counsel where needed) before the first
 > paid session.
 
+## Signers for every sign language
+
+Bloom now plays signs in ASL, **LSM** (Mexican Sign Language) and **CSL** (Chinese Sign Language), following
+the family's spoken languages. Each needs its own featured signers and reviewers:
+
+- **Native LSM signers and Deaf LSM reviewers**, and **native CSL signers and Deaf CSL reviewers**, recruited
+  through Deaf community organizations for each language. Same pay terms, release and recording spec as ASL.
+- **Clip list per language:** the full alphabet (FS-A … FS-Z in that language's manual alphabet) plus all
+  core signs in `sign-library/manifest.json → wanted`.
+- In the session editor, set **Sign language** on every tagged clip. Changing it resets "verified", because
+  a reviewer of the new language must check it. Clips only count for their own language.
+- Until a language's clips are recorded and verified, families see "LSM clip not yet recorded". ASL is never
+  shown in its place.
+
 ## How it works in the app
 
 | Where | What |

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { defaultSignSource, planFingerspell, planSigns, type SignPlan } from '../lib/sign/signSource'
 import { recordClipUse } from '../lib/signers/store'
+import { DEFAULT_SIGN_LANGUAGE, type SignLanguageCode } from '../lib/i18n/languages'
 import { LETTER_CARD_MS, loadSpeed, saveSpeed, SPEEDS, toSteps, type PlaybackStep, type SignSpeed } from '../lib/sign/steps'
 
 export interface SignPlayerProps {
@@ -12,13 +13,15 @@ export interface SignPlayerProps {
   compact?: boolean
   /** 'fingerspell' spells `text` letter by letter instead of signing it. */
   mode?: 'phrase' | 'fingerspell'
+  /** Which sign language's library to play from (default ASL). Never mixed with another. */
+  signLanguage?: SignLanguageCode
 }
 
 /**
  * Plays real recorded sign clips back-to-back. When a clip is missing it says so
  * and fingerspells instead. It never substitutes generated or fake signing.
  */
-export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'phrase' }: SignPlayerProps) {
+export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'phrase', signLanguage = DEFAULT_SIGN_LANGUAGE }: SignPlayerProps) {
   const [plan, setPlan] = useState<SignPlan | null>(null)
   const [steps, setSteps] = useState<PlaybackStep[]>([])
   const [idx, setIdx] = useState(0)
@@ -30,14 +33,14 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
   useEffect(() => {
     let alive = true
     const make = mode === 'fingerspell' ? planFingerspell : planSigns
-    make(text, defaultSignSource()).then((p) => {
+    make(text, defaultSignSource(), signLanguage).then((p) => {
       if (!alive) return
       setPlan(p)
       setSteps(toSteps(p.items))
       setIdx(0)
     })
     return () => { alive = false }
-  }, [text, nonce, mode])
+  }, [text, nonce, mode, signLanguage])
 
   const step = steps[idx]
   const next = () => setIdx((i) => {
@@ -48,8 +51,8 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
 
   useEffect(() => {
     if (!step) return
-    if (step.kind === 'letter' || step.kind === 'diagram') {
-      const t = setTimeout(next, LETTER_CARD_MS / speed)
+    if (step.kind === 'letter' || step.kind === 'diagram' || step.kind === 'missing') {
+      const t = setTimeout(next, (step.kind === 'missing' ? 2 * LETTER_CARD_MS : LETTER_CARD_MS) / speed)
       return () => clearTimeout(t)
     }
     if (video.current) video.current.playbackRate = speed
@@ -94,6 +97,12 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
             <figcaption className="badge">Still diagram · letter {step.letter} · by {step.clip.signer}</figcaption>
           </figure>
         )}
+        {step?.kind === 'missing' && (
+          <div className="letter-card" role="img" aria-label={`${step.signLanguage} clip for ${step.label} not yet recorded`}>
+            <span className="letter" style={{ fontSize: '1.6rem' }}>{step.label}</span>
+            <span className="badge">{step.signLanguage} clip not yet recorded</span>
+          </div>
+        )}
         {step?.kind === 'letter' && (
           <div className="letter-card" role="img" aria-label={`Fingerspell letter ${step.letter}. Letter clip needed.`}>
             <span className="letter">{step.letter}</span>
@@ -112,7 +121,7 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
       {plan.missing.length > 0 && (
         <div className="notice" role="status">
           <strong>Sign clip needed</strong> for {plan.missing.filter((m) => !m.startsWith('FS-')).join(', ') || `letters ${plan.missing.map((m) => m.slice(3)).join(', ')}`}.
-          {' '}Showing fingerspelling instead. <Link to="/signs">Add a recorded clip</Link>
+          {signLanguage === DEFAULT_SIGN_LANGUAGE ? ' Showing fingerspelling instead. ' : ` (${signLanguage}). Not yet recorded; ASL is never used in its place. `}<Link to="/signs">Add a recorded clip</Link>
         </div>
       )}
       {plan.refused.some((r) => r.reason === 'unverified') && (

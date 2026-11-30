@@ -1,3 +1,4 @@
+import type { SignLanguageCode } from '../i18n/languages'
 export type ReleaseStatus = 'not-sent' | 'sent' | 'signed' | 'withdrawn'
 
 export interface SocialLink { label: string; url: string }
@@ -30,6 +31,8 @@ export interface FeaturedSigner {
 export interface SessionClip {
   id: string
   gloss: string
+  /** Sign language of this clip (default ASL). LSM, CSL... have their own alphabets and handshapes. */
+  signLanguage?: SignLanguageCode
   english: string
   startSec?: number
   endSec?: number

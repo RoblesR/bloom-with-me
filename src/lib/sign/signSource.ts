@@ -2,12 +2,24 @@ import manifestJson from '../../../sign-library/manifest.json'
 import { getStore } from '../storage/store'
 import { fingerspellLetters, normalizeGloss, toGloss, type GlossResult, type GlossToken } from './gloss'
 import type { SignClip, SignManifest } from './types'
+import { DEFAULT_SIGN_LANGUAGE, isSignLanguage, type SignLanguageCode } from '../i18n/languages'
 
-/** Anything that can turn a gloss into a real recorded clip. */
+/** Anything that can turn a gloss into a real recorded clip in one sign language. */
 export interface SignSource {
   readonly id: string
-  resolve(gloss: string): Promise<SignClip | null>
+  /** Only clips in `signLanguage` (default ASL) are returned: never a clip from another sign language. */
+  resolve(gloss: string, signLanguage?: SignLanguageCode): Promise<SignClip | null>
   list(): Promise<SignClip[]>
+}
+
+export const clipSignLanguage = (c: Pick<SignClip, 'signLanguage'>): SignLanguageCode => c.signLanguage ?? DEFAULT_SIGN_LANGUAGE
+/** Clip id: ASL:FS-A, LSM:FS-A, CSL:APPLE. */
+export const clipId = (signLanguage: SignLanguageCode, gloss: string) => `${signLanguage}:${normalizeGloss(gloss)}`
+/** "LSM:FS-A" -> { LSM, FS-A }; a bare gloss uses `fallback`. */
+export function parseClipId(id: string, fallback: SignLanguageCode = DEFAULT_SIGN_LANGUAGE): { signLanguage: SignLanguageCode; gloss: string } {
+  const m = /^([A-Za-z]+):(.+)$/.exec(id.trim())
+  if (m && isSignLanguage(m[1].toUpperCase())) return { signLanguage: m[1].toUpperCase() as SignLanguageCode, gloss: normalizeGloss(m[2]) }
+  return { signLanguage: fallback, gloss: normalizeGloss(id) }
 }
 
 export const MANIFEST = manifestJson as unknown as SignManifest
@@ -21,12 +33,13 @@ export class ManifestSignSource implements SignSource {
     this.id = id
     this.manifest = manifest
     for (const c of manifest.clips) {
-      const k = normalizeGloss(c.gloss)
+      const k = clipId(clipSignLanguage(c), c.gloss)
       this.byGloss.set(k, [...(this.byGloss.get(k) ?? []), c])
     }
   }
-  async resolve(gloss: string) {
-    const all = this.byGloss.get(normalizeGloss(gloss)) ?? []
+  async resolve(gloss: string, signLanguage?: SignLanguageCode) {
+    const id = parseClipId(gloss, signLanguage)
+    const all = this.byGloss.get(clipId(id.signLanguage, id.gloss)) ?? []
     return all.find((c) => c.verified) ?? all[0] ?? null
   }
   async list() { return [...this.manifest.clips] }
@@ -35,12 +48,16 @@ export class ManifestSignSource implements SignSource {
 /** Clips a parent/admin recorded and uploaded on this device (IndexedDB). */
 export interface StoredClip extends Omit<SignClip, 'videoUrl'> { blob: Blob; uploadedAt: number }
 const CLIP_PREFIX = 'clip:'
+/** ASL keeps its original keys (clip:FS-A) so existing uploads still work; others are clip:LSM:FS-A. */
+const localKey = (gloss: string, signLanguage: SignLanguageCode = DEFAULT_SIGN_LANGUAGE) =>
+  CLIP_PREFIX + (signLanguage === DEFAULT_SIGN_LANGUAGE ? normalizeGloss(gloss) : clipId(signLanguage, gloss))
 
 export async function saveLocalClip(clip: Omit<StoredClip, 'uploadedAt'>) {
   const gloss = normalizeGloss(clip.gloss)
-  await getStore().set<StoredClip>(CLIP_PREFIX + gloss, { ...clip, gloss, uploadedAt: Date.now() })
+  const signLanguage = clipSignLanguage(clip)
+  await getStore().set<StoredClip>(localKey(gloss, signLanguage), { ...clip, gloss, signLanguage, uploadedAt: Date.now() })
 }
-export async function deleteLocalClip(gloss: string) { await getStore().del(CLIP_PREFIX + normalizeGloss(gloss)) }
+export async function deleteLocalClip(gloss: string, signLanguage?: SignLanguageCode) { await getStore().del(localKey(gloss, signLanguage)) }
 export async function listLocalClips(): Promise<StoredClip[]> {
   const store = getStore()
   const keys = await store.keys(CLIP_PREFIX)
@@ -54,17 +71,19 @@ function toObjectUrl(blob: Blob): string {
 export class LocalUploadSignSource implements SignSource {
   readonly id = 'local-uploads'
   private urls = new Map<string, string>()
-  async resolve(gloss: string) {
-    const c = await getStore().get<StoredClip>(CLIP_PREFIX + normalizeGloss(gloss))
-    if (!c) return null
-    const url = this.urls.get(c.gloss) ?? toObjectUrl(c.blob)
-    this.urls.set(c.gloss, url)
+  async resolve(gloss: string, signLanguage?: SignLanguageCode) {
+    const id = parseClipId(gloss, signLanguage)
+    const c = await getStore().get<StoredClip>(localKey(id.gloss, id.signLanguage))
+    if (!c || clipSignLanguage(c) !== id.signLanguage) return null
+    const k = clipId(id.signLanguage, c.gloss)
+    const url = this.urls.get(k) ?? toObjectUrl(c.blob)
+    this.urls.set(k, url)
     const { blob: _blob, uploadedAt: _u, ...rest } = c
-    return { ...rest, videoUrl: url }
+    return { ...rest, signLanguage: id.signLanguage, videoUrl: url }
   }
   async list() {
     const clips = await listLocalClips()
-    return Promise.all(clips.map(async (c) => (await this.resolve(c.gloss))!))
+    return Promise.all(clips.map(async (c) => (await this.resolve(c.gloss, clipSignLanguage(c)))!))
   }
 }
 
@@ -73,8 +92,10 @@ export class CompositeSignSource implements SignSource {
   readonly id = 'composite'
   sources: SignSource[]
   constructor(sources: SignSource[]) { this.sources = sources }
-  async resolve(gloss: string) {
-    const found = (await Promise.all(this.sources.map((s) => s.resolve(gloss)))).filter(Boolean) as SignClip[]
+  async resolve(gloss: string, signLanguage?: SignLanguageCode) {
+    const id = parseClipId(gloss, signLanguage)
+    const found = ((await Promise.all(this.sources.map((s) => s.resolve(id.gloss, id.signLanguage)))).filter(Boolean) as SignClip[])
+      .filter((c) => clipSignLanguage(c) === id.signLanguage) // belt and braces: never cross sign languages
     return found.find((c) => c.verified) ?? found[0] ?? null
   }
   async list() { return (await Promise.all(this.sources.map((s) => s.list()))).flat() }
@@ -108,6 +129,8 @@ export type PlaybackItem =
   | { type: 'clip'; token: GlossToken; clip: SignClip }
   /** No clip for this gloss: fingerspell it, and say plainly that a clip is needed. */
   | { type: 'fingerspell'; token: GlossToken; letters: { letter: string; clip: SignClip | null }[]; clipNeeded: true }
+  /** Non-ASL sign language with no clip for this concept: a "not yet recorded" placeholder (no fingerspelling of English). */
+  | { type: 'missing'; token: GlossToken; signLanguage: SignLanguageCode }
 
 export interface SignPlan {
   gloss: GlossResult
@@ -119,19 +142,24 @@ export interface SignPlan {
 }
 
 /** Phrase -> gloss -> real clips, with honest fingerspelling fallback. Never fabricates a sign. */
-export async function planSigns(phrase: string, source: SignSource = defaultSignSource()): Promise<SignPlan> {
+export async function planSigns(phrase: string, source: SignSource = defaultSignSource(), signLanguage: SignLanguageCode = DEFAULT_SIGN_LANGUAGE): Promise<SignPlan> {
   const gloss = toGloss(phrase)
   const items: PlaybackItem[] = []
   const missing: string[] = []
   const refused: SignPlan['refused'] = []
   const playable = async (g: string) => {
-    const c = await source.resolve(g)
+    const raw = await source.resolve(g, signLanguage)
+    const c = raw && clipSignLanguage(raw) === signLanguage ? raw : null
     if (c && !isPlayable(c)) refused.push({ gloss: normalizeGloss(g), reason: refusalReason(c)! })
     return isPlayable(c) ? c : null
   }
   for (const token of gloss.tokens) {
     const clip = token.fingerspell ? null : await playable(token.gloss)
     if (clip) { items.push({ type: 'clip', token, clip }); continue }
+    if (signLanguage !== DEFAULT_SIGN_LANGUAGE && !token.fingerspell) {
+      // Fingerspelling the ENGLISH word in LSM/CSL would be wrong, and ASL is never a stand-in.
+      missing.push(token.gloss); items.push({ type: 'missing', token, signLanguage }); continue
+    }
     const word = token.fingerspell ? token.english : token.gloss
     const letters = await Promise.all(fingerspellLetters(word).map(async (letter) => ({ letter, clip: await playable(`FS-${letter}`) })))
     if (!token.fingerspell) missing.push(token.gloss)
@@ -142,10 +170,11 @@ export async function planSigns(phrase: string, source: SignSource = defaultSign
 }
 
 /** Fingerspell a word letter by letter (used by tracing). Missing letter clips are reported, never faked. */
-export async function planFingerspell(word: string, source: SignSource = defaultSignSource()): Promise<SignPlan> {
+export async function planFingerspell(word: string, source: SignSource = defaultSignSource(), signLanguage: SignLanguageCode = DEFAULT_SIGN_LANGUAGE): Promise<SignPlan> {
   const refused: SignPlan['refused'] = []
   const letters = await Promise.all(fingerspellLetters(word).map(async (letter) => {
-    const c = await source.resolve(`FS-${letter}`)
+    const raw = await source.resolve(`FS-${letter}`, signLanguage)
+    const c = raw && clipSignLanguage(raw) === signLanguage ? raw : null
     if (c && !isPlayable(c)) refused.push({ gloss: `FS-${letter}`, reason: refusalReason(c)! })
     return { letter, clip: isPlayable(c) ? c : null }
   }))
