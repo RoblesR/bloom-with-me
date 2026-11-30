@@ -8,6 +8,8 @@ import { LocalClassroom } from '../lib/classroom/backend'
 
 vi.mock('../lib/board/speech', () => ({ speak: vi.fn((_t: string, o?: { onEnd?: () => void }) => { o?.onEnd?.(); return true }), speechAvailable: () => false, KID_RATE: 0.8, pickVoice: () => undefined }))
 import { speak } from '../lib/board/speech'
+vi.mock('../lib/i18n/voice', async (orig) => ({ ...(await orig<typeof import('../lib/i18n/voice')>()), sayQueue: vi.fn(async () => {}), speakOne: vi.fn(async () => {}) }))
+import { sayQueue } from '../lib/i18n/voice'
 
 // jsdom has no 2D canvas: give the tracer a no-op context.
 const ctxStub = new Proxy({}, { get: (_t, k) => (k === 'getImageData' ? () => ({ data: new Uint8ClampedArray(4) }) : k === 'measureText' ? () => ({ width: 0 }) : () => {}), set: () => true })
@@ -25,6 +27,7 @@ beforeEach(async () => {
   await backend.join({ code: room.joinCode, childId: 'c_m', displayName: 'Mia', consent: true })
   await backend.setConsent(roomId, 'c_m', false)
   vi.mocked(speak).mockClear()
+  vi.mocked(sayQueue).mockClear()
 })
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
@@ -47,7 +50,7 @@ describe('big-screen classroom', () => {
     await screen.findByRole('button', { name: 'Jayden' })
     fireEvent.change(screen.getByLabelText('Call up a student'), { target: { value: 'c_j' } })
     expect(screen.getByRole('button', { name: 'Jayden, called up' })).toHaveClass('called')
-    expect(speak).toHaveBeenCalledWith('Hey Jayden, come show what you learned!')
+    expect(sayQueue).toHaveBeenCalledWith([{ text: 'Hey Jayden, come show what you learned!', lang: 'en' }])
   })
 
   it('tap your card, run the session, log it, and "Done" returns to the roster', async () => {

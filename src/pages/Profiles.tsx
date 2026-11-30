@@ -2,11 +2,33 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSession } from '../lib/auth/Session'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
-import { addChild, greeting, listChildren, removeChild } from '../lib/profile/children'
+import { addChild, dayPart, listChildren, removeChild, updateChild } from '../lib/profile/children'
 import type { ChildProfile, ChildSex } from '../lib/profile/types'
 import { Pictogram } from '../components/Pictogram'
 import { restroomPictogram } from '../lib/board/concepts'
-import { speak } from '../lib/board/speech'
+import { sayLine } from '../lib/i18n/say'
+import { applyHomeDefault } from '../lib/i18n/langPrefs'
+import { LANGUAGES, LANG_CODES, isLangCode, type LangCode } from '../lib/i18n/languages'
+
+/** Home languages: up to two, primary first. They become the suggested spoken-language pair. */
+function HomeLanguages({ value, onChange, idPrefix }: { value: LangCode[]; onChange: (v: LangCode[]) => void; idPrefix: string }) {
+  const set = (i: number, v: string) => {
+    const next = [...value]
+    if (isLangCode(v)) next[i] = v; else next.splice(i, 1)
+    onChange([...new Set(next.filter(Boolean))].slice(0, 2))
+  }
+  return (
+    <div className="row">
+      <label htmlFor={`${idPrefix}-l1`}>Home language<select id={`${idPrefix}-l1`} value={value[0] ?? 'en'} onChange={(e) => set(0, e.target.value)}>
+        {LANG_CODES.map((l) => <option key={l} value={l}>{LANGUAGES[l].nativeName}</option>)}
+      </select></label>
+      <label htmlFor={`${idPrefix}-l2`}>Second home language<select id={`${idPrefix}-l2`} value={value[1] ?? ''} onChange={(e) => set(1, e.target.value)}>
+        <option value="">None</option>
+        {LANG_CODES.filter((l) => l !== (value[0] ?? 'en')).map((l) => <option key={l} value={l}>{LANGUAGES[l].nativeName}</option>)}
+      </select></label>
+    </div>
+  )
+}
 import { ClassroomJoin } from '../components/classroom/ClassroomJoin'
 import { cloudConfigured } from '../lib/cloud/cloud'
 
@@ -30,6 +52,7 @@ export function Profiles() {
   const [name, setName] = useState('')
   const [sex, setSex] = useState<ChildSex>('unspecified')
   const [photo, setPhoto] = useState<File | null>(null)
+  const [home, setHome] = useState<LangCode[]>(['en'])
   const [editing, setEditing] = useState(false)
 
   const refresh = useCallback(async () => { if (parent) setChildren(await listChildren(parent.id)) }, [parent])
@@ -40,7 +63,8 @@ export function Profiles() {
   const pick = (c: ChildProfile) => {
     setChild(c)
     localStorage.setItem('bloom:childId', c.id)
-    speak(greeting(c.name))
+    applyHomeDefault(c.homeLanguages)
+    sayLine((s) => s.greeting(dayPart(), c.name))
     navigate('/board')
   }
 
@@ -54,7 +78,13 @@ export function Profiles() {
               <ChildPhoto child={c} />
               <span className="choice-label">{c.name}</span>
             </button>
-            {editing && <button className="btn small secondary" onClick={async () => { await removeChild(parent.id, c.id); refresh() }}>Remove {c.name}</button>}
+            {editing && (
+              <>
+                <HomeLanguages idPrefix={`home-${c.id}`} value={c.homeLanguages ?? ['en']}
+                  onChange={async (v) => { const u = { ...c, homeLanguages: v }; await updateChild(u); if (current?.id === c.id) setChild(u); refresh() }} />
+                <button className="btn small secondary" onClick={async () => { await removeChild(parent.id, c.id); refresh() }}>Remove {c.name}</button>
+              </>
+            )}
           </div>
         ))}
       </div>
@@ -62,8 +92,8 @@ export function Profiles() {
       {editing && (
         <form className="card stack" onSubmit={async (e) => {
           e.preventDefault()
-          await addChild(parent.id, { name, sex, photo: photo ?? undefined })
-          setName(''); setSex('unspecified'); setPhoto(null); refresh()
+          await addChild(parent.id, { name, sex, photo: photo ?? undefined, homeLanguages: home })
+          setName(''); setSex('unspecified'); setPhoto(null); setHome(['en']); refresh()
         }}>
           <h2>Add a child</h2>
           <label>First name<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
@@ -79,6 +109,11 @@ export function Profiles() {
                 </label>
               ))}
             </div>
+          </fieldset>
+          <fieldset className="stack" style={{ border: 'none', padding: 0 }}>
+            <legend style={{ fontWeight: 700 }}>Languages at home</legend>
+            <p className="muted" style={{ margin: 0 }}>Bloom suggests these as the spoken languages (and their sign languages). You can still pick any combination in the top bar.</p>
+            <HomeLanguages idPrefix="home-new" value={home} onChange={setHome} />
           </fieldset>
           <label>Photo (optional, {cloudConfigured ? 'private to your family account' : 'stays on this device'})<input type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} /></label>
           <button className="btn" type="submit">Add child</button>

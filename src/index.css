@@ -193,3 +193,16 @@ body.inking .topbar, body.inking .sideboard { pointer-events: none; }
 .consent span { font-weight: 600; }
 main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-right: clamp(1rem, 2.5vw, 4rem); }
 .word-progress .spelling { background: var(--gold); color: var(--forest); border-radius: 10px; border-color: var(--forest); transform: scale(1.15); transition: transform .15s ease; }
+
+/* Spoken-language picker (top bar). Its options open inside the bar, never over the page. */
+.lang-picker { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+.lang-picker-label { font-size: 1.3rem; }
+.lang-chip { min-height: 44px; min-width: 48px; padding: .2rem .7rem; border-radius: 999px; border: 3px solid var(--forest); background: var(--white); color: var(--forest); font-weight: 800; font-size: 1rem; cursor: pointer; position: relative; display: inline-flex; align-items: center; gap: .2rem; }
+.lang-chip.on { background: var(--sage); color: #fff; }
+.lang-chip.active { box-shadow: 0 0 0 3px var(--gold); }
+.lang-chip sup { font-size: .7rem; }
+.lang-chip:focus-visible { outline: 4px solid var(--gold); outline-offset: 2px; }
+.lang-warn { font-size: .65rem; font-weight: 700; background: var(--coral); color: #fff; border-radius: 999px; padding: 0 .35rem; }
+.lang-more { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; padding: .4rem 0 .2rem; }
+.sl-badge { border-color: var(--forest); font-size: .8rem; letter-spacing: .05em; }
+.topbar.kiosk .lang-chip { min-height: clamp(52px, 4.5vw, 96px); min-width: clamp(60px, 5vw, 110px); font-size: clamp(1rem, 1.3vw, 1.8rem); }

@@ -4,7 +4,9 @@ import { Sideboard } from './Sideboard'
 import { PhraseHandlerContext, TopBarSlot, type PhraseHandler } from './TopBar'
 import { useDeliberateTaps } from '../lib/ui/useDeliberateTaps'
 import { addPhrase } from '../lib/phrases/phrases'
-import { speak } from '../lib/board/speech'
+import { LanguagePicker } from './LanguagePicker'
+import { detectLanguage, getLanguages, setActiveLanguage } from '../lib/i18n/langPrefs'
+import { sayPhrase } from '../lib/i18n/say'
 
 export interface NavItem { to: string; label: string }
 
@@ -31,9 +33,12 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
 
   const registry = useRef({ set: (h: PhraseHandler | null) => { handler.current = h } }).current
   const onTyped = useCallback(async (text: string) => {
+    // Typing in a language makes it the active one (e.g. a parent types in Spanish).
+    const typedIn = detectLanguage(text, getLanguages())
+    setActiveLanguage(typedIn)
     if (handler.current) return handler.current(text)
     await addPhrase(text)
-    speak(text)
+    sayPhrase(text, 'both', typedIn)
   }, [])
   useEffect(() => () => { handler.current = null }, [])
 
@@ -58,6 +63,7 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
           </div>
           <div className="topbar-row topbar-tools-row">
             <div className="topbar-tools" ref={setSlot} role="toolbar" aria-label="Page tools" />
+            <LanguagePicker />
             {!kiosk && <Sideboard onSubmit={onTyped} />}
           </div>
         </header>

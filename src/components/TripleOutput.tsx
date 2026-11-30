@@ -1,6 +1,8 @@
 import { useEffect, useMemo } from 'react'
 import { planOutput } from '../lib/board/plan'
-import { speak } from '../lib/board/speech'
+import { sayLine, sayPhrase } from '../lib/i18n/say'
+import { detectLanguage, setActiveLanguage, useLanguages } from '../lib/i18n/langPrefs'
+import { signLanguageOf } from '../lib/i18n/languages'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { PhotoOrPictogram } from './PhotoOrPictogram'
 import { Pictogram } from './Pictogram'
@@ -22,14 +24,20 @@ export function TripleOutput({ phrase, nonce, parentMode = false, onChildRespons
   const { child } = useCurrentChild()
   const plan = useMemo(() => planOutput(phrase, child?.sex), [phrase, child?.sex])
 
+  const { langs } = useLanguages()
+  const typedIn = detectLanguage(plan.speech, langs)
+  // A new phrase is said in every language that's on (primary first); repeats use the active one.
   useEffect(() => {
-    if (plan.speech) speak(plan.speech)
-  }, [plan.speech, nonce])
+    if (plan.speech) sayPhrase(plan.speech, 'both', detectLanguage(plan.speech, langs))
+  }, [plan.speech, nonce]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const answer = (a: string) => {
-    speak(a)
+    if (a === 'Yes' || a === 'No') sayLine((s) => (a === 'Yes' ? s.yes : s.no), 'active')
+    else sayPhrase(a, 'active')
     onChildResponse?.(a)
   }
+  // Sign languages follow the spoken ones; a phrase typed in Spanish is signed in LSM only.
+  const signLanguages = typedIn === 'en' ? langs.map(signLanguageOf) : [signLanguageOf(typedIn)]
 
   return (
     <section className="triple" aria-label={`Saying: ${phrase}`}>
@@ -59,12 +67,12 @@ export function TripleOutput({ phrase, nonce, parentMode = false, onChildRespons
       </div>
       <div className="triple-sign card">
         <h2 className="sr-only">Sign</h2>
-        <SignPanel text={plan.signText} nonce={nonce} />
+        <SignPanel text={plan.signText} nonce={nonce} signLanguages={signLanguages} />
       </div>
       <div className="triple-voice card">
         <h2 className="sr-only">Voice</h2>
         <p className="phrase-text" aria-live="polite">{phrase}</p>
-        <button type="button" className="btn secondary" onClick={() => speak(plan.speech)}>
+        <button type="button" className="btn secondary" onClick={() => { if (typedIn !== 'en') setActiveLanguage(typedIn); sayPhrase(plan.speech, 'active', typedIn) }}>
           <span aria-hidden="true">🔊</span> Say it again
         </button>
       </div>

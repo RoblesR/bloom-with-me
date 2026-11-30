@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { TopBarTools } from '../TopBar'
 import { WordLoopView } from '../WordLoopView'
-import { speak } from '../../lib/board/speech'
+import { sayLine, sayPhrase } from '../../lib/i18n/say'
 import { SEED_PHRASES } from '../../lib/phrases/phrases'
 import type { ClassroomBackend } from '../../lib/classroom/backend'
 import type { Activity, ChildProgress, Outcome, RosterStudent } from '../../lib/classroom/types'
@@ -38,13 +38,13 @@ export function DemoSession({ student, backend, onDone }: { student: RosterStude
     try {
       await backend.logDemo({ classroomId: student.classroomId, childId: student.childId, activity, items: tried, outcome })
       setLogged((l) => [...l, { activity, outcome }])
-      speak(outcome === 'success' ? `Great ${activity === 'phrases' ? 'talking' : activity === 'signs' ? 'signing' : 'tracing'}, ${student.displayName}!` : `Nice try, ${student.displayName}. We'll practice together.`)
+      sayLine((t) => (outcome === 'success' ? t.great(activity, student.displayName) : t.niceTry(student.displayName)), 'active')
       setItems([])
     } catch (e) { setError((e as Error).message) }
   }
   const finish = () => {
     setCelebrate(true)
-    speak(`Done! Great job, ${student.displayName}!`)
+    sayLine((t) => t.sessionDone(student.displayName))
     setTimeout(onDone, 2500)
   }
 
@@ -96,7 +96,7 @@ export function DemoSession({ student, backend, onDone }: { student: RosterStude
         <div className="phrase-grid bigscreen-phrases" role="list" aria-label="Phrases to show">
           {SEED_PHRASES.slice(0, 8).map((p) => (
             <div role="listitem" key={p}>
-              <button type="button" className="phrase-btn" style={{ width: '100%' }} onClick={() => { speak(p); setItems((it) => (it.includes(p) ? it : [...it, p])) }}>{p}</button>
+              <button type="button" className="phrase-btn" style={{ width: '100%' }} onClick={() => { sayPhrase(p); setItems((it) => (it.includes(p) ? it : [...it, p])) }}>{p}</button>
             </div>
           ))}
         </div>

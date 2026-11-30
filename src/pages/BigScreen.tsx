@@ -6,11 +6,11 @@ import { StudentPhoto } from '../components/classroom/StudentPhoto'
 import { DemoSession } from '../components/classroom/DemoSession'
 import { classroom as defaultBackend } from '../lib/cloud/cloud'
 import type { ClassroomBackend } from '../lib/classroom/backend'
-import { callUpLine, checkPicture, selectStudent, visibleRoster, type Pick } from '../lib/classroom/roster'
+import { checkPicture, selectStudent, visibleRoster, type Pick } from '../lib/classroom/roster'
 import { DEFAULT_IDLE_MS } from '../lib/classroom/inactivity'
 import { useInactivity } from '../lib/classroom/useInactivity'
 import type { RosterStudent } from '../lib/classroom/types'
-import { speak } from '../lib/board/speech'
+import { sayLine } from '../lib/i18n/say'
 
 type View = { kind: 'roster' } | Pick
 
@@ -35,7 +35,7 @@ export function BigScreen({ backend = defaultBackend, idleMs = DEFAULT_IDLE_MS, 
   useInactivity(idleMs, backToRoster, view.kind !== 'roster' || called !== null)
 
   const tap = (s: RosterStudent) => { setMsg(''); setTries(0); setCalled(null); setView(selectStudent(s)) }
-  const callUp = (s: RosterStudent) => { setCalled(s.childId); speak(callUpLine(s.displayName)) }
+  const callUp = (s: RosterStudent) => { setCalled(s.childId); sayLine((t) => t.callUp(s.displayName)) }
   const callRandom = () => {
     if (!roster?.length) return
     callUp(roster[Math.floor(Math.random() * roster.length)])
@@ -56,9 +56,9 @@ export function BigScreen({ backend = defaultBackend, idleMs = DEFAULT_IDLE_MS, 
         <div className="picture-choices" role="group" aria-label="Pick your favorite picture">
           {view.choices.map((p) => (
             <button key={p} type="button" className="picture-choice" aria-label={PICTOGRAM_LABELS[p]} onClick={() => {
-              if (checkPicture(s, p)) { speak(`Hi ${s.displayName}!`); setView({ kind: 'session', student: s }) }
-              else if (tries >= 1) { setMsg("Let's ask your teacher for help."); speak("Let's ask your teacher for help."); setTimeout(backToRoster, 2500) }
-              else { setTries((t) => t + 1); setMsg("Hmm, let's try again!"); speak("Hmm, let's try again!") }
+              if (checkPicture(s, p)) { sayLine((t) => t.hi(s.displayName)); setView({ kind: 'session', student: s }) }
+              else if (tries >= 1) { setMsg("Let's ask your teacher for help."); sayLine((t) => t.askTeacher); setTimeout(backToRoster, 2500) }
+              else { setTries((t) => t + 1); setMsg("Hmm, let's try again!"); sayLine((t) => t.tryAgain, 'active') }
             }}>
               <Pictogram id={p} size={140} label="" />
               <span>{PICTOGRAM_LABELS[p]}</span>
