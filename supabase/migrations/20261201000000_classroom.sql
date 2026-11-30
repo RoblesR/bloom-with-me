@@ -19,7 +19,7 @@ $$;
 
 drop policy if exists "teachers: read own or admin" on public.teachers;
 create policy "teachers: read own or admin" on public.teachers
-  for select to authenticated using (user_id = auth.uid() or public.is_admin());
+  for select to authenticated using (user_id = (select auth.uid()) or public.is_admin());
 drop policy if exists "teachers: admins manage" on public.teachers;
 create policy "teachers: admins manage" on public.teachers
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
@@ -42,8 +42,8 @@ $$;
 drop policy if exists "classrooms: teacher manages own" on public.classrooms;
 create policy "classrooms: teacher manages own" on public.classrooms
   for all to authenticated
-  using (teacher_id = auth.uid())
-  with check (teacher_id = auth.uid() and public.is_teacher());
+  using (teacher_id = (select auth.uid()))
+  with check (teacher_id = (select auth.uid()) and public.is_teacher());
 
 -- Parents find a classroom by its join code (they can't list classrooms).
 create or replace function public.classroom_by_code(p_code text)
@@ -91,7 +91,7 @@ $$;
 
 drop policy if exists "students: parent manages own children" on public.classroom_students;
 create policy "students: parent manages own children" on public.classroom_students
-  for all to authenticated using (parent_id = auth.uid()) with check (parent_id = auth.uid());
+  for all to authenticated using (parent_id = (select auth.uid())) with check (parent_id = (select auth.uid()));
 drop policy if exists "students: teacher reads consented" on public.classroom_students;
 create policy "students: teacher reads consented" on public.classroom_students
   for select to authenticated using (parent_consent and public.is_teacher_of(classroom_id));
@@ -117,7 +117,7 @@ alter table public.demonstrations enable row level security;
 
 drop policy if exists "demos: teacher logs for consented students" on public.demonstrations;
 create policy "demos: teacher logs for consented students" on public.demonstrations
-  for insert to authenticated with check (teacher_id = auth.uid() and public.teacher_sees_child(classroom_id, child_id));
+  for insert to authenticated with check (teacher_id = (select auth.uid()) and public.teacher_sees_child(classroom_id, child_id));
 drop policy if exists "demos: teacher reads consented" on public.demonstrations;
 create policy "demos: teacher reads consented" on public.demonstrations
   for select to authenticated using (public.teacher_sees_child(classroom_id, child_id));
@@ -128,7 +128,7 @@ drop policy if exists "demos: parent reads own child" on public.demonstrations;
 create policy "demos: parent reads own child" on public.demonstrations
   for select to authenticated using (exists (
     select 1 from public.classroom_students s
-    where s.classroom_id = demonstrations.classroom_id and s.child_id = demonstrations.child_id and s.parent_id = auth.uid()));
+    where s.classroom_id = demonstrations.classroom_id and s.child_id = demonstrations.child_id and s.parent_id = (select auth.uid())));
 
 -- ───────────── teacher reads a consented student's tracing progress ─────────────
 create or replace function public.teacher_reads_tracing(p_parent uuid, p_key text)
@@ -156,22 +156,35 @@ $$;
 drop policy if exists "bloom-media: classroom parent read own" on storage.objects;
 create policy "bloom-media: classroom parent read own" on storage.objects
   for select to authenticated
-  using (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'classroom' and (storage.foldername(name))[3] = auth.uid()::text);
+  using (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'classroom' and (storage.foldername(name))[3] = (select auth.uid())::text);
 drop policy if exists "bloom-media: classroom parent write" on storage.objects;
 create policy "bloom-media: classroom parent write" on storage.objects
   for insert to authenticated
-  with check (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'classroom' and (storage.foldername(name))[3] = auth.uid()::text
+  with check (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'classroom' and (storage.foldername(name))[3] = (select auth.uid())::text
               and public.parent_in_classroom((storage.foldername(name))[2]));
 drop policy if exists "bloom-media: classroom parent update" on storage.objects;
 create policy "bloom-media: classroom parent update" on storage.objects
   for update to authenticated
-  using (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'classroom' and (storage.foldername(name))[3] = auth.uid()::text);
+  using (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'classroom' and (storage.foldername(name))[3] = (select auth.uid())::text);
 drop policy if exists "bloom-media: classroom parent delete" on storage.objects;
 create policy "bloom-media: classroom parent delete" on storage.objects
   for delete to authenticated
-  using (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'classroom' and (storage.foldername(name))[3] = auth.uid()::text);
+  using (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'classroom' and (storage.foldername(name))[3] = (select auth.uid())::text);
 drop policy if exists "bloom-media: classroom teacher read consented" on storage.objects;
 create policy "bloom-media: classroom teacher read consented" on storage.objects
   for select to authenticated
   using (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'classroom'
          and public.teacher_sees_folder((storage.foldername(name))[2], (storage.foldername(name))[3]));
+
+-- ───────────── function privileges ─────────────
+-- Supabase's default privileges grant EXECUTE on new public functions to anon explicitly, so revoke by
+-- name. These helpers are only used by policies "to authenticated"; anon never needs them.
+revoke all on function public.is_teacher() from public, anon;
+revoke all on function public.is_teacher_of(uuid) from public, anon;
+revoke all on function public.teacher_sees_child(uuid, text) from public, anon;
+revoke all on function public.teacher_reads_tracing(uuid, text) from public, anon;
+revoke all on function public.parent_in_classroom(text) from public, anon;
+revoke all on function public.teacher_sees_folder(text, text) from public, anon;
+revoke all on function public.classroom_students_stamp() from public, anon, authenticated;
+grant execute on function public.is_teacher(), public.is_teacher_of(uuid), public.teacher_sees_child(uuid, text),
+  public.teacher_reads_tracing(uuid, text), public.parent_in_classroom(text), public.teacher_sees_folder(text, text) to authenticated;

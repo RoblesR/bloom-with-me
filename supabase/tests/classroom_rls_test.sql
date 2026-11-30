@@ -118,4 +118,8 @@ do $$ begin
   raise exception 'FAIL: anon looked up a join code';
 exception when insufficient_privilege then raise notice 'ok: anon cannot look up join codes'; end $$;
 reset role;
+select pg_temp.check(not has_function_privilege('anon', 'public.kv_put(text, text, jsonb, boolean, timestamptz)', 'execute'), 'anon cannot execute kv_put');
+select pg_temp.check(not has_function_privilege('anon', 'public.teacher_sees_child(uuid, text)', 'execute'), 'anon cannot execute classroom helpers');
+select pg_temp.check(not has_function_privilege('anon', 'public.classroom_by_code(text)', 'execute'), 'anon cannot execute classroom_by_code');
+select pg_temp.check(has_function_privilege('anon', 'public.is_admin()', 'execute'), 'anon can still evaluate is_admin (public signer page policy)');
 \echo ALL CLASSROOM RLS CHECKS PASSED

@@ -13,3 +13,4 @@ grant usage on schema storage to anon, authenticated; grant all on storage.objec
 grant usage on schema public to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 insert into auth.users values ('11111111-1111-1111-1111-111111111111','a@x.com'),('22222222-2222-2222-2222-222222222222','b@x.com'),('33333333-3333-3333-3333-333333333333','admin@x.com');
+alter default privileges in schema public grant execute on functions to anon, authenticated; -- like Supabase: explicit anon EXECUTE on new functions

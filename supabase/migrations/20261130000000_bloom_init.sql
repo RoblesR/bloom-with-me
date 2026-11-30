@@ -26,8 +26,8 @@ alter table public.parents enable row level security;
 drop policy if exists "parents: own row" on public.parents;
 create policy "parents: own row" on public.parents
   for all to authenticated
-  using (id = auth.uid())
-  with check (id = auth.uid());
+  using (id = (select auth.uid()))
+  with check (id = (select auth.uid()));
 
 -- ───────────────────────── admins ─────────────────────────
 create table if not exists public.admins (
@@ -42,7 +42,7 @@ alter table public.admins enable row level security;
 drop policy if exists "admins: read own row" on public.admins;
 create policy "admins: read own row" on public.admins
   for select to authenticated
-  using (user_id = auth.uid());
+  using (user_id = (select auth.uid()));
 
 create or replace function public.is_admin()
 returns boolean
@@ -69,16 +69,16 @@ alter table public.family_kv enable row level security;
 
 drop policy if exists "family_kv: select own" on public.family_kv;
 create policy "family_kv: select own" on public.family_kv
-  for select to authenticated using (parent_id = auth.uid());
+  for select to authenticated using (parent_id = (select auth.uid()));
 drop policy if exists "family_kv: insert own" on public.family_kv;
 create policy "family_kv: insert own" on public.family_kv
-  for insert to authenticated with check (parent_id = auth.uid());
+  for insert to authenticated with check (parent_id = (select auth.uid()));
 drop policy if exists "family_kv: update own" on public.family_kv;
 create policy "family_kv: update own" on public.family_kv
-  for update to authenticated using (parent_id = auth.uid()) with check (parent_id = auth.uid());
+  for update to authenticated using (parent_id = (select auth.uid())) with check (parent_id = (select auth.uid()));
 drop policy if exists "family_kv: delete own" on public.family_kv;
 create policy "family_kv: delete own" on public.family_kv
-  for delete to authenticated using (parent_id = auth.uid());
+  for delete to authenticated using (parent_id = (select auth.uid()));
 
 -- ───────────────────────── org_kv ─────────────────────────
 create table if not exists public.org_kv (
@@ -142,7 +142,7 @@ begin
   return n > 0;
 end;
 $$;
-revoke all on function public.kv_put(text, text, jsonb, boolean, timestamptz) from public;
+revoke all on function public.kv_put(text, text, jsonb, boolean, timestamptz) from public, anon; -- Supabase grants anon EXECUTE explicitly, so revoke it by name
 grant execute on function public.kv_put(text, text, jsonb, boolean, timestamptz) to authenticated;
 
 -- ───────────────────────── storage ─────────────────────────
@@ -154,19 +154,19 @@ on conflict (id) do nothing;
 drop policy if exists "bloom-media: family read own" on storage.objects;
 create policy "bloom-media: family read own" on storage.objects
   for select to authenticated
-  using (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'family' and (storage.foldername(name))[2] = auth.uid()::text);
+  using (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'family' and (storage.foldername(name))[2] = (select auth.uid())::text);
 drop policy if exists "bloom-media: family write own" on storage.objects;
 create policy "bloom-media: family write own" on storage.objects
   for insert to authenticated
-  with check (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'family' and (storage.foldername(name))[2] = auth.uid()::text);
+  with check (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'family' and (storage.foldername(name))[2] = (select auth.uid())::text);
 drop policy if exists "bloom-media: family update own" on storage.objects;
 create policy "bloom-media: family update own" on storage.objects
   for update to authenticated
-  using (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'family' and (storage.foldername(name))[2] = auth.uid()::text);
+  using (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'family' and (storage.foldername(name))[2] = (select auth.uid())::text);
 drop policy if exists "bloom-media: family delete own" on storage.objects;
 create policy "bloom-media: family delete own" on storage.objects
   for delete to authenticated
-  using (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'family' and (storage.foldername(name))[2] = auth.uid()::text);
+  using (bucket_id = 'bloom-media' and (storage.foldername(name))[1] = 'family' and (storage.foldername(name))[2] = (select auth.uid())::text);
 
 -- org/public/... : anyone can read (published signer photos, sign clips); admins write
 drop policy if exists "bloom-media: org public read" on storage.objects;
