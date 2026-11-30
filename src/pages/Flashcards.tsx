@@ -1,23 +1,22 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { clipUrl, listPublicSessions, listPublicSigners, recordClipUse } from '../lib/signers/store'
+import { clipUrl, listPublicSessions, listPublicSigners } from '../lib/signers/store'
 import type { FeaturedSigner, SignerSession } from '../lib/signers/types'
-import { ClipVideo } from '../components/BlobMedia'
+import { TopBarTools } from '../components/TopBar'
+import { WordLoopView } from '../components/WordLoopView'
+import type { SignClip } from '../lib/sign/types'
+import { recordTracing } from '../lib/progress/tracing'
 import { Pictogram } from '../components/Pictogram'
 import { pictogramFor } from '../lib/board/concepts'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
-import { speak } from '../lib/board/speech'
-import { loadSpeed, saveSpeed, SPEEDS, type SignSpeed } from '../lib/sign/steps'
 
-/** Flashcards for one featured signer session: word on the front, the signer's clip on the back. */
+/** Flashcards for one featured signer session. Each word runs the shared WordLoop; the word sign is this signer's verified clip. */
 export function Flashcards() {
   const { signerId, sessionId } = useParams()
   const { child } = useCurrentChild()
   const [signer, setSigner] = useState<FeaturedSigner | null>(null)
   const [session, setSession] = useState<SignerSession | null>(null)
   const [i, setI] = useState(0)
-  const [flipped, setFlipped] = useState(false)
-  const [speed, setSpeed] = useState<SignSpeed>(loadSpeed)
 
   useEffect(() => {
     listPublicSigners().then((l) => setSigner(l.find((s) => s.id === signerId) ?? null))
@@ -30,35 +29,32 @@ export function Flashcards() {
   if (!clips.length) return <p className="muted">No flashcards in this session yet.</p>
   const clip = clips[i]
   const url = clipUrl(session, clip)
-  const go = (d: number) => { setI((i + d + clips.length) % clips.length); setFlipped(false) }
+  const go = (d: number) => setI((i + d + clips.length) % clips.length)
+
+  const wordClip: SignClip | null = url ? {
+    gloss: clip.english.toUpperCase(), videoUrl: url, signer: signer.name, signerId: signer.id,
+    license: `Bloom talent release ${signer.release.version ?? 'v1'}${signer.release.signedOn ? ` (signed ${signer.release.signedOn})` : ''}`,
+    source: `Featured signer session: ${session.title}`, verified: clip.verified, kind: 'word', startSec: clip.startSec, endSec: clip.endSec,
+  } : null
 
   return (
     <div className="stack">
-      <Link to="/signers">← Meet our signers</Link>
+      <TopBarTools>
+        <Link className="btn small secondary" to="/signers">← Meet our signers</Link>
+        <button type="button" className="btn small secondary" onClick={() => go(-1)}>← Back</button>
+        <button type="button" className="btn small" onClick={() => go(1)}>Next →</button>
+      </TopBarTools>
       <h1>{session.title} <span className="muted" style={{ fontSize: '1rem' }}>with {signer.name}</span></h1>
-      <p className="muted">Card {i + 1} of {clips.length}</p>
-      <div className="card flashcard" aria-live="polite">
-        {!flipped ? (
-          <button type="button" className="flash-front" onClick={() => { setFlipped(true); speak(clip.english); recordClipUse(signer.id) }} aria-label={`${clip.english}. Tap to see the sign`}>
-            <Pictogram id={pictogramFor(clip.english, child?.sex, 'talk')} size={140} label="" />
-            <span className="flash-word">{clip.english}</span>
-            <span className="muted">Tap to see the sign</span>
-          </button>
-        ) : (
-          <div className="stack" style={{ alignItems: 'center' }}>
-            {url && clip.verified ? <ClipVideo src={url} startSec={clip.startSec} endSec={clip.endSec} label={`${signer.name} signs ${clip.english}`} playbackRate={speed} /> : <p className="notice">{url ? 'Waiting for Deaf review. This clip plays once it is verified.' : 'Sign clip needed'}</p>}
-            <span className="flash-word">{clip.english}</span>
-            <button type="button" className="btn secondary small" onClick={() => setFlipped(false)}>Flip back</button>
-          </div>
-        )}
-      </div>
       <div className="row">
-        <button className="btn secondary" onClick={() => go(-1)}>← Back</button>
-        <button className="btn" onClick={() => go(1)}>Next →</button>
-        <span role="group" aria-label="Sign speed" className="row">
-          {SPEEDS.map((s) => <button key={s} className={`btn small ${s === speed ? '' : 'secondary'}`} aria-pressed={s === speed} onClick={() => { setSpeed(s); saveSpeed(s) }}>{s}x</button>)}
-        </span>
+        <Pictogram id={pictogramFor(clip.english, child?.sex, 'talk')} size={90} label="" />
+        <div>
+          <p className="flash-word" style={{ margin: 0 }}>{clip.english}</p>
+          <p className="muted" style={{ margin: 0 }}>Card {i + 1} of {clips.length}{url && !clip.verified ? ' · this clip is waiting for Deaf review, so it will show "sign clip needed"' : ''}</p>
+        </div>
       </div>
+      <WordLoopView key={`${session.id}-${i}`} word={clip.english} wordClip={wordClip}
+        onLetterTraced={(l) => recordTracing(child?.id, 'letter', l)}
+        onComplete={(w, run) => { if (run === 1) recordTracing(child?.id, 'word', w) }} />
     </div>
   )
 }

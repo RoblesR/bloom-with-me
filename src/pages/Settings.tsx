@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { loadSettings, saveSettings, type Settings as S } from '../lib/settings'
 import { TOLERANCE, type ToleranceLevel } from '../lib/trace/tracer'
+import { loadSpeed, saveSpeed, SPEEDS, type SignSpeed } from '../lib/sign/steps'
 
 export function Settings() {
   const [s, setS] = useState<S>(loadSettings)
   const update = (patch: Partial<S>) => { const n = { ...s, ...patch }; setS(n); saveSettings(n) }
+  const [speed, setSpeed] = useState<SignSpeed>(loadSpeed)
   return (
     <div className="stack" style={{ maxWidth: 720 }}>
       <h1>Grown-up settings</h1>
@@ -29,6 +31,22 @@ export function Settings() {
           <legend style={{ fontWeight: 700 }}>Letters</legend>
           <button type="button" className={`btn ${s.traceCase === 'upper' ? '' : 'secondary'}`} aria-pressed={s.traceCase === 'upper'} onClick={() => update({ traceCase: 'upper' })}>ABC uppercase</button>
           <button type="button" className={`btn ${s.traceCase === 'lower' ? '' : 'secondary'}`} aria-pressed={s.traceCase === 'lower'} onClick={() => update({ traceCase: 'lower' })}>abc lowercase</button>
+        </fieldset>
+      </section>
+      <section className="card stack">
+        <h2>Spelling and signing words</h2>
+        <p className="muted" style={{ margin: 0 }}>For every word: trace each letter, then the letters are fingerspelled, then praise, then the word's sign, then the word is said out loud.</p>
+        <label>Pause between steps: {(s.stepPauseMs / 1000).toFixed(1)} s
+          <input type="range" min={0} max={3000} step={100} value={s.stepPauseMs} onChange={(e) => update({ stepPauseMs: Number(e.target.value) })} aria-label="Pause between steps in milliseconds" />
+          <span className="muted" style={{ fontWeight: 400 }}>A longer pause gives your child more time to watch and process each step.</span>
+        </label>
+        <fieldset className="row" style={{ border: 'none', padding: 0 }}>
+          <legend style={{ fontWeight: 700 }}>Slow mode (signs, letter cards, speech and pauses)</legend>
+          {SPEEDS.map((v) => (
+            <button key={v} type="button" className={`btn ${v === speed ? '' : 'secondary'}`} aria-pressed={v === speed} onClick={() => { setSpeed(v); saveSpeed(v) }}>
+              {v === 1 ? 'Normal' : v === 0.75 ? 'Slow' : 'Slower'} ({v}x)
+            </button>
+          ))}
         </fieldset>
       </section>
     </div>

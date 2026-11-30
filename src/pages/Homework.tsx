@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { TopBarTools } from '../components/TopBar'
 import { InkRegion } from '../components/InkRegion'
 import { useInkPointer } from '../lib/ui/useInkPointer'
+import { WordLoopView } from '../components/WordLoopView'
+import { useCurrentChild } from '../lib/profile/CurrentChild'
+import { recordTracing } from '../lib/progress/tracing'
 
 const COLORS = [
   { name: 'Forest', value: '#1E4A32' },
@@ -16,6 +19,9 @@ export function Homework() {
   const [color, setColor] = useState(COLORS[0].value)
   const [size, setSize] = useState(10)
   const [bg, setBg] = useState<string | null>(null)
+  const [wordInput, setWordInput] = useState('')
+  const [word, setWord] = useState<string | null>(null)
+  const { child } = useCurrentChild()
   const last = useRef<{ x: number; y: number } | null>(null)
   const W = 1000, H = 700
 
@@ -41,11 +47,32 @@ export function Homework() {
     onEnd: () => { last.current = null },
   })
 
+  const wordForm = (
+    <form className="row" onSubmit={(e) => { e.preventDefault(); const w = wordInput.toUpperCase().replace(/[^A-Z ]/g, '').trim(); if (w) setWord(w) }}>
+      <label><span className="sr-only">Homework spelling word</span><input value={wordInput} onChange={(e) => setWordInput(e.target.value)} placeholder="Spelling word" size={12} /></label>
+      <button className="btn small" type="submit">Practice word</button>
+    </form>
+  )
+
+  if (word) return (
+    <div className="stack">
+      <TopBarTools>
+        {wordForm}
+        <button type="button" className="btn small secondary" onClick={() => setWord(null)}>Free drawing</button>
+      </TopBarTools>
+      <h1>Homework word: {word.toLowerCase()}</h1>
+      <WordLoopView key={word} word={word}
+        onLetterTraced={(l) => recordTracing(child?.id, 'letter', l)}
+        onComplete={(w, run) => { if (run === 1) recordTracing(child?.id, 'word', w) }} />
+    </div>
+  )
+
   return (
     <div className="stack">
       <h1>Homework</h1>
-      <p className="muted small-print">Free drawing for schoolwork. Crayons, worksheet photo and Clear are in the bar at the top.</p>
+      <p className="muted small-print">Free drawing for schoolwork. Crayons, worksheet photo and Clear are in the bar at the top. Type a spelling word up there to trace, fingerspell and sign it.</p>
       <TopBarTools>
+        {wordForm}
         <div className="row" role="radiogroup" aria-label="Crayon color">
           {COLORS.map((c) => (
             <button key={c.value} type="button" role="radio" aria-checked={color === c.value} aria-label={c.name} className="btn small"
