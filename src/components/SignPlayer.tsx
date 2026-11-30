@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { defaultSignSource, planFingerspell, planSigns, type SignPlan } from '../lib/sign/signSource'
+import { recordClipUse } from '../lib/signers/store'
 import { LETTER_CARD_MS, loadSpeed, saveSpeed, SPEEDS, toSteps, type PlaybackStep, type SignSpeed } from '../lib/sign/steps'
 
 export interface SignPlayerProps {
@@ -55,6 +56,10 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, speed])
 
+  useEffect(() => {
+    if (step?.kind === 'video' && step.clip.signerId) recordClipUse(step.clip.signerId)
+  }, [step])
+
   if (!plan) return <p className="muted">Finding signs…</p>
 
   return (
@@ -73,7 +78,11 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
             autoPlay
             muted
             playsInline
-            onLoadedMetadata={(e) => { e.currentTarget.playbackRate = speed }}
+            onLoadedMetadata={(e) => {
+              e.currentTarget.playbackRate = speed
+              if (step.clip.startSec != null) e.currentTarget.currentTime = step.clip.startSec
+            }}
+            onTimeUpdate={(e) => { if (step.clip.endSec != null && e.currentTarget.currentTime >= step.clip.endSec) { e.currentTarget.pause(); next() } }}
             onEnded={next}
             onError={next}
             aria-label={`Sign: ${step.label}, by ${step.clip.signer}`}

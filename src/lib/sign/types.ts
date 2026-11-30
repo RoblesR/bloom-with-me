@@ -12,6 +12,9 @@ export interface SignClip {
   /** true only after a Deaf/native ASL reviewer approved this clip. */
   verified: boolean
   kind?: 'word' | 'phrase' | 'fingerspell'
+  /** For clips tagged inside a longer session video. */
+  startSec?: number
+  endSec?: number
 }
 
 export interface SignManifest {

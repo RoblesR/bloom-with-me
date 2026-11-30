@@ -8,6 +8,10 @@ import { SignLibrary } from './pages/SignLibrary'
 import { Login } from './pages/Login'
 import { Profiles } from './pages/Profiles'
 import { Review } from './pages/Review'
+import { MeetSigners } from './pages/MeetSigners'
+import { Flashcards } from './pages/Flashcards'
+import { SignersAdmin } from './pages/SignersAdmin'
+import { Payouts } from './pages/Payouts'
 import { CurrentChildContext } from './lib/profile/CurrentChild'
 import { SessionContext } from './lib/auth/Session'
 import { auth, type ParentAccount } from './lib/auth/auth'
@@ -18,11 +22,13 @@ const nav: NavItem[] = [
   { to: '/', label: 'Home' },
   { to: '/board', label: 'Talk board' },
   { to: '/trace', label: 'Trace & sign' },
+  { to: '/signers', label: 'Meet our signers' },
 ]
 const grownUpNav: NavItem[] = [
   { to: '/profiles', label: 'Children' },
   { to: '/signs', label: 'Sign library' },
   { to: '/review', label: 'Review' },
+  { to: '/admin/signers', label: 'Signers admin' },
 ]
 
 export default function App() {
@@ -53,6 +59,10 @@ export default function App() {
             <Route path="/signs" element={parent ? <SignLibrary /> : <Login />} />
             <Route path="/login" element={<Login />} />
             <Route path="/profiles" element={<Profiles />} />
+            <Route path="/signers" element={<MeetSigners />} />
+            <Route path="/signers/:signerId/sessions/:sessionId" element={<Flashcards />} />
+            <Route path="/admin/signers" element={parent ? <SignersAdmin /> : <Login />} />
+            <Route path="/admin/payouts" element={parent ? <Payouts /> : <Login />} />
             <Route path="/review" element={parent ? <Review /> : <Login />} />
           </Routes>
         </Layout>

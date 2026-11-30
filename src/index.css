@@ -119,3 +119,13 @@ main { padding: 1.25rem; max-width: 1200px; margin: 0 auto; }
 .osk-key.wide { flex: 1.6; } .osk-key.space { flex: 5; } .osk-key.on { background: var(--leaf); }
 .avatar { width: 120px; height: 120px; border-radius: 50%; background: var(--gold); color: var(--forest); display: flex; align-items: center; justify-content: center; font: 700 3.5rem 'Fredoka', system-ui; }
 .greeting { font-family: 'Fredoka', system-ui; font-size: 1.3rem; font-weight: 700; }
+
+/* Featured signers */
+.signer-photo { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 18px; }
+.flashcard { min-height: 360px; display: flex; align-items: center; justify-content: center; }
+.flash-front { background: none; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: .6rem; font: inherit; color: var(--forest); width: 100%; min-height: 320px; justify-content: center; }
+.flash-word { font-family: 'Fredoka', system-ui; font-size: 2.6rem; font-weight: 700; }
+.admin-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .6rem; }
+.admin-list li { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.admin-list li.dragging { opacity: .5; }
+.drag-handle { cursor: grab; font-size: 1.5rem; padding: 0 .4rem; }
