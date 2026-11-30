@@ -1,0 +1,14 @@
+{
+  "title": "Bloom With Me",
+  "tagline": "Sign, speak, and see it together.",
+  "description": "A calm, free sign language and communication app for kids with Down syndrome, autism, and speech differences. Every phrase is spoken, signed by a real person, and shown as a picture. The front door to the Bloom nonprofit.",
+  "url": "https://bloomwithme.grok.me",
+  "ogImage": "/og.jpg",
+  "ogImageWidth": 1200,
+  "ogImageHeight": 630,
+  "ogImageAlt": "Bloom With Me: a crayon flower with hand-shaped petals on a cream background, with the words Sign, speak, and see it together.",
+  "themeColor": "#1E4A32",
+  "backgroundColor": "#F4EFE4",
+  "locale": "en_US",
+  "type": "website"
+}
