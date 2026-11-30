@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SignPlayer } from '../components/SignPlayer'
 import { LetterTracer } from '../components/LetterTracer'
+import { TopBarTools } from '../components/TopBar'
+import { InkRegion } from '../components/InkRegion'
 import { letterPraise, praiseFor } from '../lib/trace/praise'
 import { speak } from '../lib/board/speech'
 import { loadSettings } from '../lib/settings'
@@ -30,6 +32,7 @@ export function Trace() {
   const letter = letters[i]
   const shown = settings.traceCase === 'lower' ? letter?.toLowerCase() : letter
 
+  const shownWord = (w: string) => (settings.traceCase === 'lower' ? w.toLowerCase() : w)
   const reset = (w: string) => { setWord(w); setI(0); setStage('tracing') }
 
   const letterDone = () => {
@@ -44,22 +47,23 @@ export function Trace() {
 
   return (
     <div className="stack">
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h1>Trace and sign</h1>
-        {parent && <Link className="btn small secondary" to="/settings">Tracing settings</Link>}
-      </div>
-      <div className="row" role="group" aria-label="Pick a word">
-        {WORDS.map((w) => (
-          <button key={w} type="button" className={`btn small ${w === word ? '' : 'secondary'}`} aria-pressed={w === word} onClick={() => reset(w)}>
-            {settings.traceCase === 'lower' ? w.toLowerCase() : w}
-          </button>
-        ))}
+      <TopBarTools>
+        <label className="row" style={{ flexDirection: 'row' }}>
+          <span>Word</span>
+          <select value={WORDS.includes(word) ? word : ''} onChange={(e) => e.target.value && reset(e.target.value)} aria-label="Pick a word">
+            {!WORDS.includes(word) && <option value="">{shownWord(word)}</option>}
+            {WORDS.map((w) => <option key={w} value={w}>{shownWord(w)}</option>)}
+          </select>
+        </label>
         <form className="row" onSubmit={(e) => { e.preventDefault(); const w = custom.toUpperCase().replace(/[^A-Z]/g, ''); if (w) reset(w) }}>
-          <label><span className="sr-only">Your own word</span><input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Your own word" /></label>
+          <label><span className="sr-only">Your own word</span><input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Your own word" size={12} /></label>
           <button className="btn small" type="submit">Use word</button>
         </form>
-      </div>
-
+        {stage === 'letter-sign' && <button type="button" className="btn small" onClick={afterLetterSign}>Next letter</button>}
+        {(stage === 'word-sign' || stage === 'done') && <button type="button" className="btn small" onClick={() => reset(word)}>Again</button>}
+        {parent && <Link className="btn small secondary" to="/settings">Tracing settings</Link>}
+      </TopBarTools>
+      <h1 className="sr-only">Trace and sign</h1>
       <p className="word-progress" aria-label={`Spelling ${word}, letter ${Math.min(i + 1, letters.length)} of ${letters.length}`}>
         {letters.map((l, k) => (
           <span key={k} className={k < i || (stage !== 'tracing' && k === i) ? 'done' : k === i ? 'now' : ''}>
@@ -69,11 +73,11 @@ export function Trace() {
       </p>
 
       <div className="trace-layout">
-        <div className="card" style={{ display: 'flex', justifyContent: 'center' }}>
+        <InkRegion label="Tracing area">
           {stage === 'tracing' && shown
             ? <LetterTracer key={`${word}-${i}-${shown}`} char={shown} onComplete={letterDone} />
             : <div className="letter-card" style={{ minHeight: 360, justifyContent: 'center' }}><span className="letter">{shown}</span></div>}
-        </div>
+        </InkRegion>
         <div className="card stack">
           {stage === 'tracing' && (
             <>
@@ -86,7 +90,6 @@ export function Trace() {
             <>
               <h2>{letter} in sign</h2>
               <SignPlayer text={letter} mode="fingerspell" onDone={afterLetterSign} compact />
-              <button type="button" className="btn secondary" onClick={afterLetterSign}>Next</button>
             </>
           )}
           {stage === 'word-praise' && <h2 aria-live="assertive">{praiseFor(word)}</h2>}
@@ -95,7 +98,6 @@ export function Trace() {
               <h2>{praiseFor(word)}</h2>
               <p>Now the whole word in sign:</p>
               <SignPlayer text={word.toLowerCase()} onDone={() => setStage('done')} />
-              <button type="button" className="btn" onClick={() => reset(word)}>Again</button>
             </>
           )}
         </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useDeliberateTaps } from '../lib/ui/useDeliberateTaps'
 
 const ROWS = [
   ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
@@ -7,7 +8,7 @@ const ROWS = [
 ]
 
 /**
- * Parent sideboard: a side button opens a slide-out on-screen keyboard. A phrase typed
+ * Parent sideboard: a top-bar button opens a slide-out on-screen keyboard. A phrase typed
  * here is saved forever and said right away on all three channels.
  */
 export function Sideboard({ onSubmit }: { onSubmit: (text: string) => void }) {
@@ -15,6 +16,8 @@ export function Sideboard({ onSubmit }: { onSubmit: (text: string) => void }) {
   const [text, setText] = useState('')
   const [shift, setShift] = useState(true)
   const field = useRef<HTMLTextAreaElement>(null)
+  const panel = useRef<HTMLElement>(null)
+  useDeliberateTaps(panel)
 
   useEffect(() => { if (open) field.current?.focus() }, [open])
   useEffect(() => {
@@ -36,10 +39,10 @@ export function Sideboard({ onSubmit }: { onSubmit: (text: string) => void }) {
 
   return (
     <>
-      <button type="button" className="sideboard-tab" aria-expanded={open} aria-controls="sideboard" onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="btn small coral sideboard-tab" aria-expanded={open} aria-controls="sideboard" onClick={() => setOpen((o) => !o)}>
         <span aria-hidden="true">⌨</span> {open ? 'Close' : 'Type a phrase'}
       </button>
-      <aside id="sideboard" className={`sideboard ${open ? 'open' : ''}`} aria-label="Parent keyboard" aria-hidden={!open} inert={!open}>
+      <aside ref={panel} id="sideboard" className={`sideboard ${open ? 'open' : ''}`} aria-label="Parent keyboard" aria-hidden={!open} inert={!open}>
         <h2>Type a phrase</h2>
         <p className="muted">Type it once. It is saved, signed, and spoken every time after.</p>
         <label>

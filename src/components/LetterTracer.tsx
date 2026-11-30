@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { initialState, letterProgress, makeLetter, step, strokeGuide, TOLERANCE, type TraceState } from '../lib/trace/tracer'
 import type { Pt } from '../lib/trace/geometry'
 import { loadSettings } from '../lib/settings'
+import { useInkPointer } from '../lib/ui/useInkPointer'
 
 const PX = 360
 const SCALE = PX / 100
@@ -20,7 +21,6 @@ export function LetterTracer({ char, onComplete }: { char: string; onComplete: (
   const ink = useRef<HTMLCanvasElement | null>(null)
   const mask = useRef<HTMLCanvasElement | null>(null)
   const state = useRef<TraceState>(initialState())
-  const drawing = useRef(false)
   const lastInk = useRef<Pt | null>(null)
   const [pct, setPct] = useState(0)
   const [strokeNo, setStrokeNo] = useState(1)
@@ -128,6 +128,12 @@ export function LetterTracer({ char, onComplete }: { char: string; onComplete: (
     if (res.state.done && !completed.current) { completed.current = true; onComplete() }
   }
 
+  const pointer = useInkPointer({
+    onStart: (e) => { lastInk.current = null; feed(toLetter(e)) },
+    onMove: (e) => feed(toLetter(e)),
+    onEnd: () => { lastInk.current = null },
+  })
+
   if (!letter) return <p className="notice">No tracing path for “{char}” yet.</p>
   const strokes = letter.paths.length
   return (
@@ -139,10 +145,7 @@ export function LetterTracer({ char, onComplete }: { char: string; onComplete: (
         className="trace-canvas"
         role="img"
         aria-label={`Trace the letter ${char}. Start at the gold dot number ${strokeNo} and follow the arrow. Stroke ${Math.min(strokeNo, strokes)} of ${strokes}.`}
-        onPointerDown={(e) => { drawing.current = true; lastInk.current = null; e.currentTarget.setPointerCapture(e.pointerId); feed(toLetter(e)) }}
-        onPointerMove={(e) => { if (drawing.current) feed(toLetter(e)) }}
-        onPointerUp={() => { drawing.current = false; lastInk.current = null }}
-        onPointerCancel={() => { drawing.current = false; lastInk.current = null }}
+        {...pointer}
       />
       <div className="progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`Letter ${char} progress`}>
         <span style={{ width: `${pct}%` }} />

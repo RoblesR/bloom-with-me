@@ -53,16 +53,26 @@ th { background: var(--leaf); }
 .muted { color: var(--sage-dark); }
 .notice { background: #FBEFD9; border: 3px dashed var(--gold); border-radius: 16px; padding: .8rem 1rem; }
 
-.app-header {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
-  padding: .75rem 1.25rem; background: var(--leaf);
+/* Fixed top bar: every action button lives here. */
+:root { --bar-h: 132px; --dead-zone: 32px; }
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+  display: flex; flex-direction: column; gap: .4rem;
+  padding: .55rem 1.25rem; background: var(--leaf); border-bottom: 3px solid var(--sage);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
+.topbar-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.topbar-tools-row { border-top: 2px solid rgba(30,74,50,.12); padding-top: .4rem; }
+.topbar-tools { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; flex: 1; min-height: 44px; }
+.topbar-tools label { font-weight: 700; gap: .4rem; align-items: center; }
+.topbar-tools input, .topbar-tools select { min-height: 44px; padding: .25rem .7rem; }
+.topbar-toggle { margin: 0; }
 .brand { display: flex; align-items: center; gap: .6rem; font-family: 'Fredoka', system-ui; font-size: 1.5rem; font-weight: 700; text-decoration: none; }
 .brand img { width: 44px; height: 44px; }
-.app-nav { display: flex; gap: .4rem; flex-wrap: wrap; }
+.app-nav { display: flex; gap: .3rem; flex-wrap: wrap; flex: 1; justify-content: center; }
 .app-nav a { padding: .55rem .9rem; border-radius: 999px; text-decoration: none; font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
 .app-nav a[aria-current='page'] { background: var(--forest); color: var(--cream); }
-main { padding: 1.25rem; max-width: 1200px; margin: 0 auto; }
+main { padding: calc(var(--bar-h) + 1.25rem) 1.25rem 1.25rem; max-width: 1200px; margin: 0 auto; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
@@ -100,16 +110,15 @@ main { padding: 1.25rem; max-width: 1200px; margin: 0 auto; }
 /* Tracing */
 .trace-layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, 420px) 1fr; }
 @media (max-width: 760px) { .trace-layout { grid-template-columns: 1fr; } }
-.trace-canvas { width: 100%; max-width: 420px; aspect-ratio: 1; touch-action: none; background: var(--white); border-radius: 18px; border: 3px dashed var(--leaf); cursor: crosshair; }
+.trace-canvas { width: min(100%, 420px, calc(100dvh - var(--bar-h) - var(--dead-zone) - 120px)); min-width: 220px; aspect-ratio: 1; touch-action: none; background: var(--white); border-radius: 18px; border: 3px dashed var(--leaf); cursor: crosshair; }
 .word-progress { display: flex; gap: .4rem; font-family: 'Fredoka', system-ui; font-size: 2.4rem; font-weight: 700; margin: 0; }
 .word-progress span { min-width: 2.2rem; text-align: center; border-bottom: 5px solid var(--leaf); color: var(--sage-dark); }
 .word-progress .now { border-color: var(--gold); color: var(--forest); }
 .word-progress .done { border-color: var(--sage); color: var(--forest); }
 
 /* Sideboard keyboard */
-.sideboard-tab { position: fixed; right: 0; top: 40%; z-index: 30; writing-mode: vertical-rl; transform: rotate(180deg);
-  background: var(--coral); color: #fff; border: none; border-radius: 0 18px 18px 0; padding: 1.2rem .8rem; font: 800 1.1rem inherit; font-family: inherit; cursor: pointer; min-width: 56px; }
-.sideboard { position: fixed; top: 0; right: 0; height: 100vh; width: min(560px, 100vw); z-index: 40; background: var(--cream);
+.sideboard-tab { white-space: nowrap; }
+.sideboard { position: fixed; top: var(--bar-h); right: 0; height: calc(100dvh - var(--bar-h)); width: min(560px, 100vw); z-index: 40; background: var(--cream);
   border-left: 4px solid var(--sage); padding: 1.25rem; overflow-y: auto; transform: translateX(105%); transition: transform .28s ease; display: flex; flex-direction: column; gap: .8rem; box-shadow: -8px 0 0 rgba(30,74,50,.08); }
 .sideboard.open { transform: translateX(0); }
 .sideboard textarea { width: 100%; font-size: 1.3rem; }
@@ -132,4 +141,16 @@ main { padding: 1.25rem; max-width: 1200px; margin: 0 auto; }
 .progress-bar { width: 100%; max-width: 420px; height: 14px; background: var(--leaf); border-radius: 999px; overflow: hidden; }
 .progress-bar span { display: block; height: 100%; background: var(--sage); transition: width .2s ease; }
 .homework-wrap { background: var(--white) center / contain no-repeat; border: 3px dashed var(--leaf); border-radius: 18px; }
+.homework-wrap { max-width: calc((100dvh - var(--bar-h) - var(--dead-zone) - 140px) * 10 / 7); min-width: 280px; margin: 0 auto; width: 100%; }
 .homework-canvas { width: 100%; aspect-ratio: 10 / 7; display: block; touch-action: none; cursor: crosshair; }
+
+/* Isolated writing area: below the bar plus a dead zone, no buttons inside, no gestures. */
+.ink-region {
+  margin-top: var(--dead-zone); display: flex; flex-direction: column; align-items: center;
+  touch-action: none; overscroll-behavior: contain;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ink-region canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* While a stroke is in progress, nothing in the bar or the keyboard panel can be hit. */
+body.inking .topbar, body.inking .sideboard { pointer-events: none; }

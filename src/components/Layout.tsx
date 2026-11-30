@@ -1,25 +1,66 @@
 import { NavLink, Link } from 'react-router-dom'
-import type { ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Sideboard } from './Sideboard'
+import { PhraseHandlerContext, TopBarSlot, type PhraseHandler } from './TopBar'
+import { useDeliberateTaps } from '../lib/ui/useDeliberateTaps'
+import { addPhrase } from '../lib/phrases/phrases'
+import { speak } from '../lib/board/speech'
 
 export interface NavItem { to: string; label: string }
 
+/**
+ * Fixed top bar holding every action: nav, account/sync, the parent keyboard and the current
+ * page's tools. Page content (including the writing areas) starts below it plus a dead-zone gap.
+ */
 export function Layout({ nav, children, right }: { nav: NavItem[]; children: ReactNode; right?: ReactNode }) {
+  const bar = useRef<HTMLElement>(null)
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null)
+  const handler = useRef<PhraseHandler | null>(null)
+  useDeliberateTaps(bar)
+
+  useLayoutEffect(() => {
+    const el = bar.current
+    if (!el) return
+    const apply = () => document.documentElement.style.setProperty('--bar-h', `${Math.ceil(el.getBoundingClientRect().height)}px`)
+    apply()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(apply)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  const registry = useRef({ set: (h: PhraseHandler | null) => { handler.current = h } }).current
+  const onTyped = useCallback(async (text: string) => {
+    if (handler.current) return handler.current(text)
+    await addPhrase(text)
+    speak(text)
+  }, [])
+  useEffect(() => () => { handler.current = null }, [])
+
   return (
-    <>
-      <a href="#main" className="sr-only">Skip to content</a>
-      <header className="app-header">
-        <Link to="/" className="brand" aria-label="Bloom With Me home">
-          <img src="/favicon.svg" alt="" />
-          <span>Bloom With Me</span>
-        </Link>
-        <nav className="app-nav" aria-label="Main">
-          {nav.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === '/'}>{n.label}</NavLink>
-          ))}
-        </nav>
-        {right}
-      </header>
-      <main id="main">{children}</main>
-    </>
+    <PhraseHandlerContext.Provider value={registry}>
+      <TopBarSlot.Provider value={slot}>
+        <a href="#main" className="sr-only">Skip to content</a>
+        <header className="topbar" ref={bar}>
+          <div className="topbar-row">
+            <Link to="/" className="brand" aria-label="Bloom With Me home">
+              <img src="/favicon.svg" alt="" />
+              <span>Bloom With Me</span>
+            </Link>
+            <nav className="app-nav" aria-label="Main">
+              {nav.map((n) => (
+                <NavLink key={n.to} to={n.to} end={n.to === '/'}>{n.label}</NavLink>
+              ))}
+            </nav>
+            {right}
+          </div>
+          <div className="topbar-row topbar-tools-row">
+            <div className="topbar-tools" ref={setSlot} role="toolbar" aria-label="Page tools" />
+            <Sideboard onSubmit={onTyped} />
+          </div>
+        </header>
+        <main id="main">{children}</main>
+      </TopBarSlot.Provider>
+    </PhraseHandlerContext.Provider>
   )
 }

@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { TopBarTools } from '../components/TopBar'
+import { InkRegion } from '../components/InkRegion'
+import { useInkPointer } from '../lib/ui/useInkPointer'
 
 const COLORS = [
   { name: 'Forest', value: '#1E4A32' },
@@ -13,7 +16,6 @@ export function Homework() {
   const [color, setColor] = useState(COLORS[0].value)
   const [size, setSize] = useState(10)
   const [bg, setBg] = useState<string | null>(null)
-  const drawing = useRef(false)
   const last = useRef<{ x: number; y: number } | null>(null)
   const W = 1000, H = 700
 
@@ -33,11 +35,17 @@ export function Homework() {
     last.current = p
   }
 
+  const pointer = useInkPointer({
+    onStart: (e) => { last.current = null; line(pos(e)) },
+    onMove: (e) => line(pos(e)),
+    onEnd: () => { last.current = null },
+  })
+
   return (
     <div className="stack">
       <h1>Homework</h1>
-      <p>A free drawing and tracing space for schoolwork. Snap a photo of the worksheet to trace over it.</p>
-      <div className="row card">
+      <p className="muted small-print">Free drawing for schoolwork. Crayons, worksheet photo and Clear are in the bar at the top.</p>
+      <TopBarTools>
         <div className="row" role="radiogroup" aria-label="Crayon color">
           {COLORS.map((c) => (
             <button key={c.value} type="button" role="radio" aria-checked={color === c.value} aria-label={c.name} className="btn small"
@@ -50,14 +58,13 @@ export function Homework() {
         </label>
         <button type="button" className="btn small secondary" onClick={() => canvas.current?.getContext('2d')?.clearRect(0, 0, W, H)}>Clear</button>
         {bg && <button type="button" className="btn small secondary" onClick={() => setBg(null)}>Remove photo</button>}
-      </div>
-      <div className="homework-wrap" style={{ backgroundImage: bg ? `url(${bg})` : undefined }}>
-        <canvas ref={canvas} width={W} height={H} className="homework-canvas" aria-label="Homework drawing space" role="img"
-          onPointerDown={(e) => { drawing.current = true; last.current = null; e.currentTarget.setPointerCapture(e.pointerId); line(pos(e)) }}
-          onPointerMove={(e) => { if (drawing.current) line(pos(e)) }}
-          onPointerUp={() => { drawing.current = false; last.current = null }}
-          onPointerCancel={() => { drawing.current = false; last.current = null }} />
-      </div>
+      </TopBarTools>
+      <InkRegion label="Homework writing area">
+        <div className="homework-wrap" style={{ backgroundImage: bg ? `url(${bg})` : undefined }}>
+          <canvas ref={canvas} width={W} height={H} className="homework-canvas" aria-label="Homework drawing space" role="img"
+            {...pointer} />
+        </div>
+      </InkRegion>
     </div>
   )
 }

@@ -81,6 +81,13 @@ pushed about a second later to Supabase (`family_kv` per parent, `org_kv` for ad
 private `bloom-media` bucket). Data is pulled and merged on sign-in. Conflicts resolve **last-write-wins by `updated_at`**, per key.
 Practice history is append-only, so it never conflicts. Details and caveats: [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md#how-syncing-works-plain-language).
 
+**Top bar and writing areas.** Every action button (nav, account, the parent keyboard, and each page's tools such as
+crayons, Clear, word picker, Next) lives in one fixed top bar. Top-bar controls fire only on a deliberate tap (pointer down
+and up on the same control; keyboard works as usual). Tracing and Homework canvases sit in their own button-free region
+below the bar with a dead-zone gap. They use `touch-action: none` and pointer capture, track one stroke at a time (palms and
+extra fingers are ignored), block long-press menus, selection and scroll/zoom, and disable the whole bar while a stroke is
+in progress and briefly after it (`src/lib/ui/inkGuard.ts`, `useInkPointer`, `useDeliberateTaps`, `InkRegion`).
+
 **Auth.** Supabase mode: `signInWithOtp` sends a magic link that also includes a 6-digit code, for signing in on another device. There is
 no on-screen link. Demo mode (no env vars): `LocalMagicLinkAuth` simulates sign-in in the browser, provides no security,
 and the UI labels it everywhere. **Admin pages** (sign library, signers, payouts) require a row in the `admins`

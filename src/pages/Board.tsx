@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TripleOutput } from '../components/TripleOutput'
 import { Pictogram } from '../components/Pictogram'
-import { Sideboard } from '../components/Sideboard'
+import { TopBarTools, usePhraseHandlerRegistry } from '../components/TopBar'
 import { pictogramFor } from '../lib/board/concepts'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { ConfusionDetector, logConfusion } from '../lib/confusion/confusion'
@@ -46,15 +46,21 @@ export function Board() {
     const p = await addPhrase(text, undefined)
     await play(p)
   }
+  const typedRef = useRef(typed)
+  useEffect(() => { typedRef.current = typed })
+  const registry = usePhraseHandlerRegistry()
+  useEffect(() => { registry.set((t) => typedRef.current(t)); return () => registry.set(null) }, [registry])
 
   return (
     <div className="stack">
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <h1>{child ? greeting(child.name) : 'Talk board'}</h1>
-        <label className="row" style={{ flexDirection: 'row', fontWeight: 700 }}>
-          <input type="checkbox" checked={parentMode} onChange={(e) => setParentMode(e.target.checked)} style={{ width: 28, minHeight: 28 }} />
-          Grown-up mode (add photos, remove phrases)
-        </label>
+        <TopBarTools>
+          <label className="row topbar-toggle" style={{ flexDirection: 'row', fontWeight: 700 }}>
+            <input type="checkbox" checked={parentMode} onChange={(e) => setParentMode(e.target.checked)} style={{ width: 28, minHeight: 28 }} />
+            Grown-up mode (add photos, remove phrases)
+          </label>
+        </TopBarTools>
       </div>
       {current && <TripleOutput phrase={current.phrase} nonce={current.nonce} parentMode={parentMode} onChildResponse={() => detector.current!.onResponse()} />}
       <h2 className="sr-only">Saved phrases, most used first</h2>
@@ -73,7 +79,6 @@ export function Board() {
           </div>
         ))}
       </div>
-      <Sideboard onSubmit={typed} />
     </div>
   )
 }
