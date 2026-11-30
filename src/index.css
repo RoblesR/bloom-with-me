@@ -129,3 +129,5 @@ main { padding: 1.25rem; max-width: 1200px; margin: 0 auto; }
 .admin-list li { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
 .admin-list li.dragging { opacity: .5; }
 .drag-handle { cursor: grab; font-size: 1.5rem; padding: 0 .4rem; }
+.progress-bar { width: 100%; max-width: 420px; height: 14px; background: var(--leaf); border-radius: 999px; overflow: hidden; }
+.progress-bar span { display: block; height: 100%; background: var(--sage); transition: width .2s ease; }

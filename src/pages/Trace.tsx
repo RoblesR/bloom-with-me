@@ -1,75 +1,54 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { SignPlayer } from '../components/SignPlayer'
-import { isTraced, praiseFor, sampleLetter, type Pt } from '../lib/trace/coverage'
+import { LetterTracer } from '../components/LetterTracer'
+import { letterPraise, praiseFor } from '../lib/trace/praise'
 import { speak } from '../lib/board/speech'
+import { loadSettings } from '../lib/settings'
+import { useSession } from '../lib/auth/Session'
 
-const SIZE = 360
 const WORDS = ['APPLE', 'WATER', 'MOM', 'DAD', 'DOG', 'CAT', 'HELP', 'YES', 'NO', 'PLAY']
 
-type Stage = 'tracing' | 'letter-sign' | 'praise' | 'word-sign' | 'done'
+type Stage = 'tracing' | 'letter-praise' | 'letter-sign' | 'word-praise' | 'word-sign' | 'done'
 
 /**
  * Letter tracing synced to real fingerspelling clips:
- * trace a letter -> its fingerspelling clip plays -> next letter ...
- * -> spoken praise ("You just spelled apple, great job!") -> the full-word sign plays.
+ * trace a letter (constrained to its path) -> spoken praise -> its fingerspelling clip ->
+ * next letter ... -> "You just spelled apple, great job!" -> the full-word sign.
  */
 export function Trace() {
+  const { parent } = useSession()
+  const settings = useMemo(loadSettings, [])
   const [word, setWord] = useState('APPLE')
   const [custom, setCustom] = useState('')
   const [i, setI] = useState(0)
   const [stage, setStage] = useState<Stage>('tracing')
   const letters = useMemo(() => word.replace(/[^A-Z]/g, '').split(''), [word])
   const letter = letters[i]
-
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const strokes = useRef<Pt[]>([])
-  const drawing = useRef(false)
-  const guide = useMemo(() => (letter ? sampleLetter(letter, SIZE) : []), [letter])
+  const shown = settings.traceCase === 'lower' ? letter?.toLowerCase() : letter
 
   const reset = (w: string) => { setWord(w); setI(0); setStage('tracing') }
 
-  useEffect(() => {
-    const ctx = canvas.current?.getContext('2d')
-    if (!ctx || !letter) return
-    strokes.current = []
-    ctx.clearRect(0, 0, SIZE, SIZE)
-    ctx.fillStyle = '#D7E4CB'
-    ctx.font = `700 ${Math.round(SIZE * 0.78)}px Fredoka, Nunito, system-ui, sans-serif`
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-    ctx.fillText(letter, SIZE / 2, SIZE / 2 + SIZE * 0.04)
-  }, [letter, stage])
-
-  const point = (e: React.PointerEvent<HTMLCanvasElement>): Pt => {
-    const r = e.currentTarget.getBoundingClientRect()
-    return { x: ((e.clientX - r.left) / r.width) * SIZE, y: ((e.clientY - r.top) / r.height) * SIZE }
+  const letterDone = () => {
+    setStage('letter-praise')
+    speak(letterPraise(letter, i), { onEnd: () => setStage('letter-sign') })
   }
-  const draw = (p: Pt) => {
-    const ctx = canvas.current?.getContext('2d')
-    if (!ctx) return
-    ctx.fillStyle = '#B84332'
-    ctx.beginPath(); ctx.arc(p.x, p.y, 11, 0, Math.PI * 2); ctx.fill()
-    strokes.current.push(p)
-  }
-
-  const finishStroke = () => {
-    drawing.current = false
-    if (stage === 'tracing' && isTraced(guide, strokes.current)) setStage('letter-sign')
-  }
-
   const afterLetterSign = () => {
     if (i + 1 < letters.length) { setI(i + 1); setStage('tracing') }
-    else {
-      setStage('praise')
-      speak(praiseFor(word), { onEnd: () => setStage('word-sign') })
-    }
+    else { setStage('word-praise'); speak(praiseFor(word), { onEnd: () => setStage('word-sign') }) }
   }
 
   return (
     <div className="stack">
-      <h1>Trace and sign</h1>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h1>Trace and sign</h1>
+        {parent && <Link className="btn small secondary" to="/settings">Tracing settings</Link>}
+      </div>
       <div className="row" role="group" aria-label="Pick a word">
         {WORDS.map((w) => (
-          <button key={w} type="button" className={`btn small ${w === word ? '' : 'secondary'}`} aria-pressed={w === word} onClick={() => reset(w)}>{w}</button>
+          <button key={w} type="button" className={`btn small ${w === word ? '' : 'secondary'}`} aria-pressed={w === word} onClick={() => reset(w)}>
+            {settings.traceCase === 'lower' ? w.toLowerCase() : w}
+          </button>
         ))}
         <form className="row" onSubmit={(e) => { e.preventDefault(); const w = custom.toUpperCase().replace(/[^A-Z]/g, ''); if (w) reset(w) }}>
           <label><span className="sr-only">Your own word</span><input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Your own word" /></label>
@@ -78,31 +57,27 @@ export function Trace() {
       </div>
 
       <p className="word-progress" aria-label={`Spelling ${word}, letter ${Math.min(i + 1, letters.length)} of ${letters.length}`}>
-        {letters.map((l, k) => <span key={k} className={k < i || stage !== 'tracing' && k === i ? 'done' : k === i ? 'now' : ''}>{l}</span>)}
+        {letters.map((l, k) => (
+          <span key={k} className={k < i || (stage !== 'tracing' && k === i) ? 'done' : k === i ? 'now' : ''}>
+            {settings.traceCase === 'lower' ? l.toLowerCase() : l}
+          </span>
+        ))}
       </p>
 
       <div className="trace-layout">
         <div className="card" style={{ display: 'flex', justifyContent: 'center' }}>
-          <canvas
-            ref={canvas}
-            width={SIZE}
-            height={SIZE}
-            className="trace-canvas"
-            aria-label={stage === 'tracing' ? `Trace the letter ${letter} with your finger` : `Letter ${letter} traced`}
-            role="img"
-            onPointerDown={(e) => { drawing.current = true; e.currentTarget.setPointerCapture(e.pointerId); draw(point(e)) }}
-            onPointerMove={(e) => { if (drawing.current) draw(point(e)) }}
-            onPointerUp={finishStroke}
-            onPointerCancel={finishStroke}
-          />
+          {stage === 'tracing' && shown
+            ? <LetterTracer key={`${word}-${i}-${shown}`} char={shown} onComplete={letterDone} />
+            : <div className="letter-card" style={{ minHeight: 360, justifyContent: 'center' }}><span className="letter">{shown}</span></div>}
         </div>
         <div className="card stack">
           {stage === 'tracing' && (
             <>
-              <h2>Trace the letter {letter}</h2>
-              <button type="button" className="btn secondary" onClick={() => setStage('letter-sign')}>Skip this letter</button>
+              <h2>Trace the letter {shown}</h2>
+              <p>Start at the gold dot and follow the arrow.</p>
             </>
           )}
+          {stage === 'letter-praise' && <h2 aria-live="assertive">{letterPraise(letter, i)}</h2>}
           {stage === 'letter-sign' && (
             <>
               <h2>{letter} in sign</h2>
@@ -110,7 +85,7 @@ export function Trace() {
               <button type="button" className="btn secondary" onClick={afterLetterSign}>Next</button>
             </>
           )}
-          {stage === 'praise' && <h2 aria-live="assertive">{praiseFor(word)}</h2>}
+          {stage === 'word-praise' && <h2 aria-live="assertive">{praiseFor(word)}</h2>}
           {(stage === 'word-sign' || stage === 'done') && (
             <>
               <h2>{praiseFor(word)}</h2>

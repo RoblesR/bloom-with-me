@@ -1,0 +1,17 @@
+import type { ToleranceLevel } from './trace/tracer'
+
+/** Parent settings, stored on this device. */
+export interface Settings {
+  traceTolerance: ToleranceLevel
+  /** 0 to 1: how strongly ink snaps onto the letter's path (helps kids with motor challenges). */
+  traceSnap: number
+  traceCase: 'upper' | 'lower'
+}
+
+export const DEFAULT_SETTINGS: Settings = { traceTolerance: 'normal', traceSnap: 0.6, traceCase: 'upper' }
+const KEY = 'bloom:settings'
+
+export function loadSettings(): Settings {
+  try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } } catch { return DEFAULT_SETTINGS }
+}
+export function saveSettings(s: Settings) { localStorage.setItem(KEY, JSON.stringify(s)) }

@@ -12,6 +12,7 @@ import { MeetSigners } from './pages/MeetSigners'
 import { Flashcards } from './pages/Flashcards'
 import { SignersAdmin } from './pages/SignersAdmin'
 import { Payouts } from './pages/Payouts'
+import { Settings } from './pages/Settings'
 import { CurrentChildContext } from './lib/profile/CurrentChild'
 import { SessionContext } from './lib/auth/Session'
 import { auth, type ParentAccount } from './lib/auth/auth'
@@ -29,6 +30,7 @@ const grownUpNav: NavItem[] = [
   { to: '/signs', label: 'Sign library' },
   { to: '/review', label: 'Review' },
   { to: '/admin/signers', label: 'Signers admin' },
+  { to: '/settings', label: 'Settings' },
 ]
 
 export default function App() {
@@ -63,6 +65,7 @@ export default function App() {
             <Route path="/signers/:signerId/sessions/:sessionId" element={<Flashcards />} />
             <Route path="/admin/signers" element={parent ? <SignersAdmin /> : <Login />} />
             <Route path="/admin/payouts" element={parent ? <Payouts /> : <Login />} />
+            <Route path="/settings" element={parent ? <Settings /> : <Login />} />
             <Route path="/review" element={parent ? <Review /> : <Login />} />
           </Routes>
         </Layout>
