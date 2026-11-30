@@ -89,40 +89,74 @@ export function defaultSignSource(): SignSource {
   return new CompositeSignSource([new LocalUploadSignSource(), ...extraSources, new ManifestSignSource()])
 }
 
+/**
+ * Playback policy. A clip plays only if it is a real recording (or an original static diagram) that a Deaf
+ * reviewer verified and that carries a license/release. Generated, animated or avatar signing is refused
+ * outright. There is no code path in this app that renders a signing character.
+ */
+export type RefusalReason = 'unverified' | 'unlicensed' | 'synthetic' | 'no-media'
+export function refusalReason(clip: SignClip): RefusalReason | null {
+  if (clip.synthetic) return 'synthetic'
+  if (!clip.videoUrl?.trim()) return 'no-media'
+  if (!clip.license?.trim()) return 'unlicensed'
+  if (clip.verified !== true) return 'unverified'
+  return null
+}
+export const isPlayable = (clip: SignClip | null | undefined): clip is SignClip => !!clip && refusalReason(clip) === null
+
 export type PlaybackItem =
   | { type: 'clip'; token: GlossToken; clip: SignClip }
   /** No clip for this gloss: fingerspell it, and say plainly that a clip is needed. */
   | { type: 'fingerspell'; token: GlossToken; letters: { letter: string; clip: SignClip | null }[]; clipNeeded: true }
 
-export interface SignPlan { gloss: GlossResult; items: PlaybackItem[]; missing: string[] }
+export interface SignPlan {
+  gloss: GlossResult
+  items: PlaybackItem[]
+  /** Glosses with no playable clip. */
+  missing: string[]
+  /** Glosses that have a clip, but it was refused (e.g. waiting for Deaf review). */
+  refused: { gloss: string; reason: RefusalReason }[]
+}
 
 /** Phrase -> gloss -> real clips, with honest fingerspelling fallback. Never fabricates a sign. */
 export async function planSigns(phrase: string, source: SignSource = defaultSignSource()): Promise<SignPlan> {
   const gloss = toGloss(phrase)
   const items: PlaybackItem[] = []
   const missing: string[] = []
+  const refused: SignPlan['refused'] = []
+  const playable = async (g: string) => {
+    const c = await source.resolve(g)
+    if (c && !isPlayable(c)) refused.push({ gloss: normalizeGloss(g), reason: refusalReason(c)! })
+    return isPlayable(c) ? c : null
+  }
   for (const token of gloss.tokens) {
-    const clip = token.fingerspell ? null : await source.resolve(token.gloss)
+    const clip = token.fingerspell ? null : await playable(token.gloss)
     if (clip) { items.push({ type: 'clip', token, clip }); continue }
     const word = token.fingerspell ? token.english : token.gloss
-    const letters = await Promise.all(fingerspellLetters(word).map(async (letter) => ({ letter, clip: await source.resolve(`FS-${letter}`) })))
+    const letters = await Promise.all(fingerspellLetters(word).map(async (letter) => ({ letter, clip: await playable(`FS-${letter}`) })))
     if (!token.fingerspell) missing.push(token.gloss)
     letters.filter((l) => !l.clip).forEach((l) => missing.push(`FS-${l.letter}`))
     items.push({ type: 'fingerspell', token, letters, clipNeeded: true })
   }
-  return { gloss, items, missing: [...new Set(missing)] }
+  return { gloss, items, missing: [...new Set(missing)], refused }
 }
 
 /** Fingerspell a word letter by letter (used by tracing). Missing letter clips are reported, never faked. */
 export async function planFingerspell(word: string, source: SignSource = defaultSignSource()): Promise<SignPlan> {
-  const letters = await Promise.all(fingerspellLetters(word).map(async (letter) => ({ letter, clip: await source.resolve(`FS-${letter}`) })))
+  const refused: SignPlan['refused'] = []
+  const letters = await Promise.all(fingerspellLetters(word).map(async (letter) => {
+    const c = await source.resolve(`FS-${letter}`)
+    if (c && !isPlayable(c)) refused.push({ gloss: `FS-${letter}`, reason: refusalReason(c)! })
+    return { letter, clip: isPlayable(c) ? c : null }
+  }))
   const token: GlossToken = { gloss: word.toUpperCase(), fingerspell: true, english: word }
   const allClips = letters.every((l) => l.clip)
   return {
     gloss: { tokens: [token], question: null },
-    items: allClips && letters.length === 1
+    items: allClips && letters.length === 1 && letters[0].clip!.kind !== 'diagram'
       ? [{ type: 'clip', token, clip: letters[0].clip! }]
       : [{ type: 'fingerspell', token, letters, clipNeeded: true }],
     missing: letters.filter((l) => !l.clip).map((l) => `FS-${l.letter}`),
+    refused,
   }
 }

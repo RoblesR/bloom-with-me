@@ -46,9 +46,8 @@ export function Flashcards() {
           </button>
         ) : (
           <div className="stack" style={{ alignItems: 'center' }}>
-            {url ? <ClipVideo src={url} startSec={clip.startSec} endSec={clip.endSec} label={`${signer.name} signs ${clip.english}`} playbackRate={speed} /> : <p className="notice">Sign clip needed</p>}
+            {url && clip.verified ? <ClipVideo src={url} startSec={clip.startSec} endSec={clip.endSec} label={`${signer.name} signs ${clip.english}`} playbackRate={speed} /> : <p className="notice">{url ? 'Waiting for Deaf review. This clip plays once it is verified.' : 'Sign clip needed'}</p>}
             <span className="flash-word">{clip.english}</span>
-            {!clip.verified && <span className="badge">not yet reviewed</span>}
             <button type="button" className="btn secondary small" onClick={() => setFlipped(false)}>Flip back</button>
           </div>
         )}

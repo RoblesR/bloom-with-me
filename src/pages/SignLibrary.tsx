@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { deleteLocalClip, defaultSignSource, listLocalClips, MANIFEST, saveLocalClip, type StoredClip } from '../lib/sign/signSource'
+import { deleteLocalClip, defaultSignSource, isPlayable, listLocalClips, MANIFEST, saveLocalClip, type StoredClip } from '../lib/sign/signSource'
 import { normalizeGloss } from '../lib/sign/gloss'
 import type { SignClip } from '../lib/sign/types'
 
@@ -21,7 +21,7 @@ export function SignLibrary() {
   }
   useEffect(() => { refresh() }, [])
 
-  const have = new Set(all.map((c) => normalizeGloss(c.gloss)))
+  const have = new Set(all.filter(isPlayable).map((c) => normalizeGloss(c.gloss)))
   const wanted = MANIFEST.wanted
   const covered = wanted.filter((g) => have.has(g)).length
 
@@ -29,7 +29,8 @@ export function SignLibrary() {
     <div className="stack">
       <h1>Sign library</h1>
       <p>
-        Every sign in Bloom With Me is a real person signing. Nothing here is generated. Record a Deaf or fluent signer
+        Every sign in Bloom With Me is a real person signing. Nothing here is generated or animated. A clip plays only
+        once it has a license or release and a Deaf / native ASL reviewer has marked it verified. Record a Deaf or fluent signer
         (see <code>docs/SIGN_LIBRARY.md</code> for the recording spec), then upload one clip per sign.
       </p>
       <section className="card stack" aria-labelledby="up-h">
@@ -67,7 +68,7 @@ export function SignLibrary() {
       </section>
 
       <section className="card stack" aria-labelledby="cov-h">
-        <h2 id="cov-h">Coverage: {covered} of {wanted.length} starter signs</h2>
+        <h2 id="cov-h">Coverage: {covered} of {wanted.length} starter signs have a verified clip</h2>
         <ul className="gloss-line" style={{ listStyle: 'none', padding: 0 }}>
           {wanted.map((g) => (
             <li key={g} className="gloss" style={{ background: have.has(g) ? 'var(--forest)' : 'var(--white)', color: have.has(g) ? 'var(--cream)' : 'var(--forest)', border: '2px solid var(--forest)' }}>
@@ -85,7 +86,13 @@ export function SignLibrary() {
             <tbody>
               {local.map((c) => (
                 <tr key={c.gloss}>
-                  <td>{c.gloss}</td><td>{c.signer}</td><td>{c.license}</td><td>{c.verified ? 'Yes' : 'No'}</td>
+                  <td>{c.gloss}</td><td>{c.signer}</td><td>{c.license}</td><td>
+                    <label style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <input type="checkbox" checked={c.verified} style={{ width: 28, minHeight: 28 }}
+                        onChange={async (e) => { await saveLocalClip({ ...c, verified: e.target.checked }); refresh() }} />
+                      <span className="sr-only">Reviewed {c.gloss}</span>{c.verified ? 'Yes' : 'Not yet (won\'t play)'}
+                    </label>
+                  </td>
                   <td><button className="btn small secondary" onClick={async () => { await deleteLocalClip(c.gloss); refresh() }}>Delete<span className="sr-only"> {c.gloss}</span></button></td>
                 </tr>
               ))}

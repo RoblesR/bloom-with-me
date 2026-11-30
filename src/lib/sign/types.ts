@@ -11,7 +11,10 @@ export interface SignClip {
   source: string
   /** true only after a Deaf/native ASL reviewer approved this clip. */
   verified: boolean
-  kind?: 'word' | 'phrase' | 'fingerspell'
+  /** 'diagram' = an original, clearly labeled static handshape image (videoUrl points to the image). */
+  kind?: 'word' | 'phrase' | 'fingerspell' | 'diagram'
+  /** Any generated / animated / avatar output. Always refused by the player. */
+  synthetic?: boolean
   /** For clips tagged inside a longer session video. */
   startSec?: number
   endSec?: number

@@ -48,7 +48,7 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
 
   useEffect(() => {
     if (!step) return
-    if (step.kind === 'letter') {
+    if (step.kind === 'letter' || step.kind === 'diagram') {
       const t = setTimeout(next, LETTER_CARD_MS / speed)
       return () => clearTimeout(t)
     }
@@ -88,6 +88,12 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
             aria-label={`Sign: ${step.label}, by ${step.clip.signer}`}
           />
         )}
+        {step?.kind === 'diagram' && (
+          <figure className="letter-card" style={{ margin: 0 }}>
+            <img src={step.clip.videoUrl} alt={`Handshape diagram for the letter ${step.letter}`} style={{ maxHeight: 220 }} />
+            <figcaption className="badge">Still diagram · letter {step.letter} · by {step.clip.signer}</figcaption>
+          </figure>
+        )}
         {step?.kind === 'letter' && (
           <div className="letter-card" role="img" aria-label={`Fingerspell letter ${step.letter}. Letter clip needed.`}>
             <span className="letter">{step.letter}</span>
@@ -101,13 +107,18 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
         {plan.gloss.question === 'wh' && <span className="muted"> (eyebrows down)</span>}
       </p>
       {step?.kind === 'video' && !compact && (
-        <p className="muted small-print">Signed by {step.clip.signer}{step.clip.verified ? ' · reviewed' : ' · not yet reviewed'}</p>
+        <p className="muted small-print">Signed by {step.clip.signer} · reviewed</p>
       )}
       {plan.missing.length > 0 && (
         <div className="notice" role="status">
           <strong>Sign clip needed</strong> for {plan.missing.filter((m) => !m.startsWith('FS-')).join(', ') || `letters ${plan.missing.map((m) => m.slice(3)).join(', ')}`}.
           {' '}Showing fingerspelling instead. <Link to="/signs">Add a recorded clip</Link>
         </div>
+      )}
+      {plan.refused.some((r) => r.reason === 'unverified') && (
+        <p className="muted small-print">
+          Waiting for Deaf review: {[...new Set(plan.refused.filter((r) => r.reason === 'unverified').map((r) => r.gloss))].join(', ')}. Unreviewed clips don't play.
+        </p>
       )}
       <div className="row" role="group" aria-label="Sign speed">
         {SPEEDS.map((s) => (

@@ -59,5 +59,8 @@ describe('sign sources', () => {
     await saveLocalClip({ gloss: 'water', blob: new Blob(['x']), signer: 'Mom', license: 'family', source: 'upload', verified: false })
     const c = await new LocalUploadSignSource().resolve('WATER')
     expect(c).toMatchObject({ gloss: 'WATER', signer: 'Mom', verified: false })
+    // stored, but not playable until a Deaf reviewer verifies it
+    const plan = await planSigns('water', new LocalUploadSignSource())
+    expect(plan.refused).toEqual([{ gloss: 'WATER', reason: 'unverified' }])
   })
 })

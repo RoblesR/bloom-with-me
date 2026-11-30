@@ -3,6 +3,8 @@ import type { SignClip } from './types'
 
 export type PlaybackStep =
   | { kind: 'video'; clip: SignClip; label: string }
+  /** An original, verified static handshape diagram for a letter (still image, clearly labeled). */
+  | { kind: 'diagram'; clip: SignClip; letter: string; label: string }
   /** A fingerspelled letter with no recorded clip: shown as a big letter card, clearly labeled. */
   | { kind: 'letter'; letter: string; label: string }
 
@@ -15,7 +17,11 @@ export function toSteps(items: PlaybackItem[]): PlaybackStep[] {
   return items.flatMap<PlaybackStep>((it) =>
     it.type === 'clip'
       ? [{ kind: 'video', clip: it.clip, label: it.token.gloss }]
-      : it.letters.map((l) => (l.clip ? { kind: 'video', clip: l.clip, label: `${it.token.gloss}: ${l.letter}` } : { kind: 'letter', letter: l.letter, label: `${it.token.gloss}: ${l.letter}` })),
+      : it.letters.map<PlaybackStep>((l) => {
+          const label = `${it.token.gloss}: ${l.letter}`
+          if (!l.clip) return { kind: 'letter', letter: l.letter, label }
+          return l.clip.kind === 'diagram' ? { kind: 'diagram', clip: l.clip, letter: l.letter, label } : { kind: 'video', clip: l.clip, label }
+        }),
   )
 }
 
