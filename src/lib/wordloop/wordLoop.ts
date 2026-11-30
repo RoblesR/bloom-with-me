@@ -5,12 +5,22 @@ import { fingerspellLetters } from '../sign/gloss'
  * WordLoop: the one spelling-and-signing sequence used for every word in the app
  * (Trace & sign, Homework words, flashcards, featured-signer flashcards, classroom turns).
  *
- *   1. trace        the child traces each letter, one at a time (no fingerspelling yet)
- *   2. fingerspell  the sign panel fingerspells every letter in order, current letter highlighted
+ * One language (e.g. English):
+ *   1. trace        the child traces each letter; each finished letter is said ("A")
+ *   2. fingerspell  the sign panel fingerspells every letter (ASL), current letter highlighted
  *   3. praise       "You just spelled apple, great job!"
  *   4. sign         the full-word sign (verified clip, or the "sign clip needed" state)
  *   5. say          the word is spoken ("Apple")
- *   then done
+ *
+ * Two languages (L1 primary, L2 second; e.g. English + Spanish): every step runs for L1 and then
+ * for L2, in the language's own sign language (English = ASL, Spanish = LSM, Chinese = CSL):
+ *   1. trace        each letter said in L1 then L2 ("B", "be")
+ *   2. fingerspell  all letters in ASL, then all letters in LSM
+ *   3. praise       L1 praise, then L2 praise (both before any word sign)
+ *   4. sign         ASL word sign, then LSM word sign
+ *   5. say          "Apple", then "Manzana" (skipped if the word has no translation)
+ * After that, replays run in the ACTIVE language only (the one the child is using), until the
+ * next word or the next "trace again", which present both languages again.
  *
  * Each step awaits the previous one (clip ended / speech ended), with a timeout fallback, and a
  * parent-set pause between steps. Slow mode stretches pauses, letter cards and timeouts.
@@ -28,6 +38,12 @@ export interface LoopState {
   traced: number
   /** Times the sequence has run (0 until tracing completes). */
   runs: number
+  /** Language of the current step (spoken language code, e.g. 'en', 'es'). */
+  lang: string
+  /** Languages of the current/last run, in order. */
+  langs: string[]
+  /** A traced letter is being announced; tracing input waits. */
+  announcing: boolean
 }
 
 export interface StepContext {
@@ -38,14 +54,21 @@ export interface StepContext {
 }
 
 export interface WordLoopDeps {
-  /** Show letter `index` of the word on the sign panel; resolve when its clip/card has finished. */
-  fingerspellLetter(letter: string, index: number, ctx: StepContext): Promise<void>
-  /** Play the full-word sign (or show "sign clip needed"); resolve when finished. */
-  playWordSign(word: string, ctx: StepContext): Promise<void>
-  /** Speak; resolve when speech ends. */
-  speak(text: string, ctx: StepContext): Promise<void>
+  /** Show letter `index` in `lang`'s sign language; resolve when its clip/card has finished. */
+  fingerspellLetter(letter: string, index: number, ctx: StepContext, lang: string): Promise<void>
+  /** Play the full-word sign in `lang`'s sign language (or show "sign clip needed"); resolve when finished. */
+  playWordSign(word: string, ctx: StepContext, lang: string): Promise<void>
+  /** Speak in `lang`; resolve when speech ends. */
+  speak(text: string, ctx: StepContext, lang: string): Promise<void>
   /** Timer (injectable for tests). */
   sleep?(ms: number, signal: AbortSignal): Promise<void>
+}
+
+/** What is said, per language. null = skip that utterance. */
+export interface LoopTexts {
+  letter(letter: string, lang: string): string | null
+  praise(word: string, lang: string): string | null
+  say(word: string, lang: string): string | null
 }
 
 export interface WordLoopOptions {
@@ -57,6 +80,13 @@ export interface WordLoopOptions {
   letterTimeoutMs?: number
   signTimeoutMs?: number
   speechTimeoutMs?: (text: string) => number
+  /** Spoken languages that are on, primary first (read at the start of each run). Default ['en']. */
+  languages?: () => string[]
+  /** The language the child is using now; replays use only this one. Default: the primary. */
+  activeLanguage?: () => string
+  texts?: LoopTexts
+  /** Say each letter as the child finishes tracing it. */
+  announceLetters?: boolean
   onChange?: (s: LoopState) => void
   /** Fired once per full run of steps 2-5. */
   onComplete?: (word: string, run: number) => void
@@ -74,6 +104,22 @@ export class Cancelled extends Error { constructor() { super('cancelled') } }
 /** Display form of a word for speech: "APPLE" -> "Apple", "THANK YOU" -> "Thank you". */
 export const sayable = (w: string) => { const l = w.trim().toLowerCase(); return l.charAt(0).toUpperCase() + l.slice(1) }
 
+export const ENGLISH_TEXTS: LoopTexts = {
+  letter: (l) => l,
+  praise: (w) => praiseFor(w),
+  say: (w) => sayable(w),
+}
+
+const cjk = (t: string) => /[\u3400-\u9fff]/.test(t)
+
+type Run = {
+  ctl: AbortController
+  speed: number
+  live(): void
+  step(timeoutMs: number, fn: (ctx: StepContext) => Promise<void>): Promise<void>
+  beat(ms: number): Promise<void>
+}
+
 export class WordLoop {
   private s: LoopState
   private readonly deps: WordLoopDeps
@@ -82,14 +128,20 @@ export class WordLoop {
 
   constructor(word: string, deps: WordLoopDeps, opts: WordLoopOptions = {}) {
     const letters = fingerspellLetters(word)
-    this.s = { word: word.trim().toUpperCase(), letters, phase: letters.length ? 'trace' : 'done', index: 0, traced: 0, runs: 0 }
+    const languages = opts.languages ?? (() => ['en'])
+    const first = languages()[0] ?? 'en'
+    this.s = { word: word.trim().toUpperCase(), letters, phase: letters.length ? 'trace' : 'done', index: 0, traced: 0, runs: 0, lang: first, langs: languages(), announcing: false }
     this.deps = deps
     this.o = {
       pauseMs: opts.pauseMs ?? DEFAULT_PAUSE_MS,
       speed: opts.speed ?? 1,
       letterTimeoutMs: opts.letterTimeoutMs ?? 6000,
       signTimeoutMs: opts.signTimeoutMs ?? 10000,
-      speechTimeoutMs: opts.speechTimeoutMs ?? ((t) => 2500 + t.length * 110),
+      speechTimeoutMs: opts.speechTimeoutMs ?? ((t) => 2500 + t.length * (cjk(t) ? 320 : 110)),
+      languages,
+      activeLanguage: opts.activeLanguage ?? (() => languages()[0] ?? 'en'),
+      texts: opts.texts ?? ENGLISH_TEXTS,
+      announceLetters: opts.announceLetters ?? false,
       onChange: opts.onChange,
       onComplete: opts.onComplete,
     }
@@ -100,39 +152,71 @@ export class WordLoop {
 
   private set(patch: Partial<LoopState>) { this.s = { ...this.s, ...patch }; this.o.onChange?.(this.s) }
 
-  /** The child finished tracing the current letter. Ignored outside the trace phase. */
+  private langsNow(): string[] { const l = this.o.languages(); return l.length ? l : ['en'] }
+
+  /** The child finished tracing the current letter. Ignored outside the trace phase or while announcing. */
   letterTraced(): Promise<void> | void {
-    if (this.s.phase !== 'trace') return
-    const traced = this.s.traced + 1
-    if (traced < this.s.letters.length) { this.set({ traced, index: traced }); return }
-    this.set({ traced, index: traced })
-    return this.play()
+    if (this.s.phase !== 'trace' || this.s.announcing) return
+    const letter = this.s.letters[this.s.traced]
+    const advance = () => {
+      const traced = this.s.traced + 1
+      this.set({ traced, index: traced, announcing: false })
+      if (traced >= this.s.letters.length) return this.play(this.langsNow())
+    }
+    if (!this.o.announceLetters) return advance()
+    return this.announce(letter).then((ok) => (ok ? advance() : undefined))
   }
 
-  /** Replay steps 2-5 (fingerspell, praise, sign, say). Only after tracing is complete. */
-  replay(): Promise<void> | void {
+  /** Say a traced letter in each language that's on (L1 then L2). Resolves false if cancelled. */
+  private async announce(letter: string): Promise<boolean> {
+    const r = this.begin()
+    const langs = this.langsNow()
+    this.set({ announcing: true, langs })
+    try {
+      for (let k = 0; k < langs.length; k++) {
+        const text = this.o.texts.letter(letter, langs[k])
+        if (!text) continue
+        this.set({ lang: langs[k] })
+        await r.step(this.o.speechTimeoutMs(text), (ctx) => this.deps.speak(text, ctx, langs[k]))
+      }
+      if (this.run === r.ctl) this.run = null
+      return true
+    } catch (e) {
+      if (!(e instanceof Cancelled)) throw e
+      return false
+    }
+  }
+
+  /**
+   * Replay steps 2-5. Only after tracing is complete. With two languages on, a replay uses one
+   * language: `lang` if given (e.g. the child tapped "again in Spanish"), else the active language.
+   */
+  replay(lang?: string): Promise<void> | void {
     if (this.s.traced < this.s.letters.length) return
-    return this.play()
+    const on = this.langsNow()
+    const pick = lang && on.includes(lang) ? lang : on.includes(this.o.activeLanguage()) ? this.o.activeLanguage() : on[0]
+    return this.play([pick])
   }
 
-  /** Start over from tracing. */
-  restart() { this.cancel(); this.set({ phase: this.s.letters.length ? 'trace' : 'done', index: 0, traced: 0 }) }
+  /** Start over from tracing (both languages are presented again after it). */
+  restart() { this.cancel(); this.set({ phase: this.s.letters.length ? 'trace' : 'done', index: 0, traced: 0, announcing: false }) }
 
-  cancel() { this.run?.abort(); this.run = null }
+  cancel() { this.run?.abort(); this.run = null; if (this.s.announcing) this.set({ announcing: false }) }
 
-  private async play() {
-    this.cancel()
-    const run = new AbortController()
-    this.run = run
+  /** A fresh run (cancels any previous one) with step/pause helpers bound to it. */
+  private begin(): Run {
+    this.run?.abort()
+    const ctl = new AbortController()
+    this.run = ctl
     const speed = this.o.speed > 0 ? this.o.speed : 1
     const sleep = this.deps.sleep ?? defaultSleep
-    const live = () => { if (run.signal.aborted) throw new Cancelled() }
+    const live = () => { if (ctl.signal.aborted) throw new Cancelled() }
     /** One step: resolves when the step ends, or after the timeout (then the step is told to stop). */
     const step = async (timeoutMs: number, fn: (ctx: StepContext) => Promise<void>) => {
       live()
       const stepCtl = new AbortController()
       const stop = () => stepCtl.abort()
-      run.signal.addEventListener('abort', stop, { once: true })
+      ctl.signal.addEventListener('abort', stop, { once: true })
       const timer = new AbortController()
       try {
         await Promise.race([
@@ -140,35 +224,62 @@ export class WordLoop {
           sleep(timeoutMs / speed, timer.signal).then(() => { if (!timer.signal.aborted) stop() }),
         ])
       } finally {
-        timer.abort(); stop(); run.signal.removeEventListener('abort', stop)
+        timer.abort(); stop(); ctl.signal.removeEventListener('abort', stop)
       }
       live()
     }
-    const pause = async () => { live(); await sleep(this.o.pauseMs / speed, run.signal); live() }
+    const beat = async (ms: number) => { live(); await sleep(ms / speed, ctl.signal); live() }
+    return { ctl, speed, live, step, beat }
+  }
+
+  private async play(langs: string[]) {
+    const r = this.begin()
+    const { pauseMs } = this.o
+    const short = Math.min(pauseMs, 250)
+    const t = this.o.texts
     try {
       const { letters, word } = this.s
-      for (let i = 0; i < letters.length; i++) {
-        this.set({ phase: 'fingerspell', index: i })
-        await step(this.o.letterTimeoutMs, (ctx) => this.deps.fingerspellLetter(letters[i], i, ctx))
-        if (i < letters.length - 1) { live(); await sleep(Math.min(this.o.pauseMs, 250) / speed, run.signal) } // short beat between letters
+      // 2. fingerspell: all letters in L1's sign language, then all letters in L2's
+      for (let k = 0; k < langs.length; k++) {
+        if (k > 0) await r.beat(pauseMs)
+        for (let i = 0; i < letters.length; i++) {
+          this.set({ phase: 'fingerspell', index: i, lang: langs[k], langs, announcing: false })
+          await r.step(this.o.letterTimeoutMs, (ctx) => this.deps.fingerspellLetter(letters[i], i, ctx, langs[k]))
+          if (i < letters.length - 1) await r.beat(short) // short beat between letters
+        }
       }
-      await pause()
-      const praise = praiseFor(word)
-      this.set({ phase: 'praise', index: letters.length })
-      await step(this.o.speechTimeoutMs(praise), (ctx) => this.deps.speak(praise, ctx))
-      await pause()
-      this.set({ phase: 'sign' })
-      await step(this.o.signTimeoutMs, (ctx) => this.deps.playWordSign(word, ctx))
-      await pause()
-      const said = sayable(word)
-      this.set({ phase: 'say' })
-      await step(this.o.speechTimeoutMs(said), (ctx) => this.deps.speak(said, ctx))
+      await r.beat(pauseMs)
+      // 3. praise, L1 then L2, before any word sign
+      await this.speakEach(r, 'praise', langs, (lang) => t.praise(word, lang), short, letters.length)
+      await r.beat(pauseMs)
+      // 4. the word sign, L1 sign language then L2
+      for (let k = 0; k < langs.length; k++) {
+        if (k > 0) await r.beat(short)
+        this.set({ phase: 'sign', lang: langs[k], index: letters.length })
+        await r.step(this.o.signTimeoutMs, (ctx) => this.deps.playWordSign(word, ctx, langs[k]))
+      }
+      await r.beat(pauseMs)
+      // 5. the word, L1 then L2
+      await this.speakEach(r, 'say', langs, (lang) => t.say(word, lang), short, letters.length)
       const runs = this.s.runs + 1
       this.set({ phase: 'done', runs })
-      if (this.run === run) this.run = null
+      if (this.run === r.ctl) this.run = null
       this.o.onComplete?.(word, runs)
     } catch (e) {
       if (!(e instanceof Cancelled)) throw e
     }
+  }
+
+  private async speakEach(r: Run, phase: Phase, langs: string[], text: (lang: string) => string | null, gap: number, index: number) {
+    let first = true
+    for (const lang of langs) {
+      const said = text(lang)
+      if (!said) continue
+      if (!first) await r.beat(gap)
+      first = false
+      this.set({ phase, lang, index })
+      await r.step(this.o.speechTimeoutMs(said), (ctx) => this.deps.speak(said, ctx, lang))
+    }
+    if (first) this.set({ phase, index }) // nothing to say in any language: still pass through the phase
   }
 }

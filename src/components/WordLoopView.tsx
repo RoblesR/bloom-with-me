@@ -6,12 +6,27 @@ import { LetterTracer } from './LetterTracer'
 import { useWordLoop, type PanelView, type UseWordLoopOptions } from '../lib/wordloop/useWordLoop'
 import type { LoopState } from '../lib/wordloop/wordLoop'
 import { loadSettings } from '../lib/settings'
+import { useLanguages } from '../lib/i18n/langPrefs'
+import { LANGUAGES, isLangCode, type SignLanguageCode } from '../lib/i18n/languages'
+
+/** Which sign language is on the panel: always labeled, so an LSM gap is never mistaken for ASL. */
+function SlBadge({ sl }: { sl: SignLanguageCode }) {
+  return <span className="badge sl-badge" data-testid="sign-language">{sl}</span>
+}
 
 const PHASE_TEXT: Record<LoopState['phase'], string> = {
   trace: 'Trace each letter', fingerspell: 'Watch the fingerspelling', praise: 'Great job!', sign: 'Now the sign for the word', say: 'Say it!', done: 'All done!',
 }
 
-function Media({ view, speed, onEnded }: { view: PanelView; speed: number; onEnded: () => void }) {
+function Media(props: { view: PanelView; speed: number; onEnded: () => void }) {
+  const { view } = props
+  if (view.kind === 'letter' || view.kind === 'word' || view.kind === 'word-missing') {
+    return <div className="stack" style={{ gap: '.4rem', alignItems: 'center' }}><SlBadge sl={view.signLanguage} /><MediaInner {...props} /></div>
+  }
+  return <MediaInner {...props} />
+}
+
+function MediaInner({ view, speed, onEnded }: { view: PanelView; speed: number; onEnded: () => void }) {
   const ref = useRef<HTMLVideoElement>(null)
   useEffect(() => { if (ref.current) ref.current.playbackRate = speed }, [view, speed])
   if (view.kind === 'letter') {
@@ -29,8 +44,8 @@ function Media({ view, speed, onEnded }: { view: PanelView; speed: number; onEnd
       </figure>
     )
     return (
-      <div className="letter-card" role="img" aria-label={`Fingerspell letter ${letter}. Letter clip needed.`}>
-        <span className="letter">{letter}</span><span className="badge">letter clip needed</span>
+      <div className="letter-card" role="img" aria-label={view.signLanguage === 'ASL' ? `Fingerspell letter ${letter}. Letter clip needed.` : `Fingerspell letter ${letter} in ${view.signLanguage}. ${view.signLanguage} letter clip not yet recorded.`}>
+        <span className="letter">{letter}</span><span className="badge">{view.signLanguage === 'ASL' ? 'letter clip needed' : `${view.signLanguage} letter clip not yet recorded`}</span>
       </div>
     )
   }
@@ -41,12 +56,12 @@ function Media({ view, speed, onEnded }: { view: PanelView; speed: number; onEnd
       onEnded={onEnded} onError={onEnded} aria-label={`Sign, by ${view.clip.signer}`} />
   )
   if (view.kind === 'word-missing') return (
-    <div className="letter-card" role="img" aria-label={`Sign clip needed for ${view.word}`} data-testid="word-missing">
-      <span className="badge">sign clip needed</span>
-      <p style={{ margin: 0 }}>No verified clip for “{view.word.toLowerCase()}” yet. <Link to="/signs">Add a recorded clip</Link></p>
+    <div className="letter-card" role="img" aria-label={`${view.signLanguage} sign clip needed for ${view.word}`} data-testid="word-missing">
+      <span className="badge">{view.signLanguage === 'ASL' ? 'sign clip needed' : `${view.signLanguage} clip not yet recorded`}</span>
+      <p style={{ margin: 0 }}>No verified {view.signLanguage} clip for “{view.word.toLowerCase()}” yet. <Link to="/signs">Add a recorded clip</Link></p>
     </div>
   )
-  if (view.kind === 'speech') return <p className="phrase-text" aria-live="assertive">🔊 {view.text}</p>
+  if (view.kind === 'speech') return <p className="phrase-text" aria-live="assertive" lang={view.lang}>🔊 {view.text}</p>
   return <p className="muted">The sign panel plays after tracing.</p>
 }
 
@@ -60,6 +75,8 @@ export interface WordLoopViewProps extends UseWordLoopOptions {
 export function WordLoopView({ word, label, ...opts }: WordLoopViewProps) {
   const loop = useWordLoop(word, opts)
   const { state, view } = loop
+  const { langs, active } = useLanguages()
+  const bilingual = langs.length > 1
   const lower = loadSettings().traceCase === 'lower'
   if (!state) return <p className="muted">Getting the word ready…</p>
   const { letters, phase, index } = state
@@ -69,8 +86,17 @@ export function WordLoopView({ word, label, ...opts }: WordLoopViewProps) {
   return (
     <div className="stack wordloop" data-phase={phase}>
       <TopBarTools>
-        <button type="button" className="btn small" onClick={loop.replay} disabled={tracing || state.traced < letters.length}>↻ Replay</button>
+        <button type="button" className="btn small" onClick={loop.replay} disabled={tracing || state.traced < letters.length}
+          aria-label={bilingual ? `Replay in ${LANGUAGES[active].name}` : 'Replay'}>↻ Replay{bilingual ? ` (${LANGUAGES[active].short})` : ''}</button>
         <button type="button" className="btn small secondary" onClick={loop.restart}>Trace again</button>
+        {phase === 'done' && bilingual && (
+          <span className="row" role="group" aria-label="Again in one language" style={{ gap: '.4rem' }}>
+            {langs.map((l) => (
+              <button key={l} type="button" className={`btn small ${l === active ? '' : 'secondary'}`} aria-pressed={l === active}
+                lang={l} onClick={() => loop.replayIn(l)}>↻ {LANGUAGES[l].nativeName}</button>
+            ))}
+          </span>
+        )}
       </TopBarTools>
       <p className="word-progress" aria-label={`${word}: ${PHASE_TEXT[phase]}`}>
         {letters.map((l, k) => {
@@ -91,6 +117,9 @@ export function WordLoopView({ word, label, ...opts }: WordLoopViewProps) {
             <Media view={view} speed={loop.speed} onEnded={loop.mediaEnded} />
           </div>
           {phase === 'done' && <p className="phrase-text">{word.charAt(0) + word.slice(1).toLowerCase()} ✓</p>}
+          {!tracing && phase !== 'done' && isLangCode(state.lang) && bilingual && (
+            <p className="muted small-print">Now: {LANGUAGES[state.lang].nativeName}{phase === 'fingerspell' || phase === 'sign' ? ` · ${LANGUAGES[state.lang].signLanguage}` : ''}</p>
+          )}
         </section>
       </div>
     </div>

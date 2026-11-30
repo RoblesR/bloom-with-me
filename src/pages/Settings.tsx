@@ -35,7 +35,11 @@ export function Settings() {
       </section>
       <section className="card stack">
         <h2>Spelling and signing words</h2>
-        <p className="muted" style={{ margin: 0 }}>For every word: trace each letter, then the letters are fingerspelled, then praise, then the word's sign, then the word is said out loud.</p>
+        <p className="muted" style={{ margin: 0 }}>For every word: trace each letter, then the letters are fingerspelled, then praise, then the word's sign, then the word is said out loud. With two spoken languages on (top bar 🗣), each step runs in the first language and then the second, with that language's sign language (English = ASL, Spanish = LSM, Chinese = CSL).</p>
+        <label style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <input type="checkbox" checked={s.announceLetters} onChange={(e) => update({ announceLetters: e.target.checked })} style={{ width: 28, minHeight: 28 }} />
+          Say each letter out loud as it is traced (in each spoken language)
+        </label>
         <label>Pause between steps: {(s.stepPauseMs / 1000).toFixed(1)} s
           <input type="range" min={0} max={3000} step={100} value={s.stepPauseMs} onChange={(e) => update({ stepPauseMs: Number(e.target.value) })} aria-label="Pause between steps in milliseconds" />
           <span className="muted" style={{ fontWeight: 400 }}>A longer pause gives your child more time to watch and process each step.</span>

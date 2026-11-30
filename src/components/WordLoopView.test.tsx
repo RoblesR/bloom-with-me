@@ -33,7 +33,7 @@ beforeEach(() => { vi.useFakeTimers(); spoken = []; pendingSpeech = null; localS
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
 async function mount(word: string, extra: { speed?: number; onComplete?: (w: string, r: number) => void } = {}) {
-  render(<MemoryRouter><Layout nav={[]}><WordLoopView word={word} source={source} pauseMs={0} speak={speak} speed={extra.speed ?? 1} onComplete={extra.onComplete} /></Layout></MemoryRouter>)
+  render(<MemoryRouter><Layout nav={[]}><WordLoopView word={word} source={source} pauseMs={0} speak={speak} speed={extra.speed ?? 1} onComplete={extra.onComplete} languages={() => ['en']} announceLetters={false} /></Layout></MemoryRouter>)
   await tick(0)
 }
 async function traceWord(letters: string) {

@@ -1,21 +1,33 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { WordLoop, type LoopState, type WordLoopDeps } from './wordLoop'
+import { WordLoop, sayable, type LoopState, type LoopTexts, type WordLoopDeps } from './wordLoop'
 import { defaultSignSource, isPlayable, planFingerspell, planSigns, type SignSource } from '../sign/signSource'
 import type { SignClip } from '../sign/types'
 import { LETTER_CARD_MS, loadSpeed } from '../sign/steps'
 import { loadSettings } from '../settings'
-import { KID_RATE, speak as speakNow, speechAvailable } from '../board/speech'
 import { recordClipUse } from '../signers/store'
+import { getActiveLanguage, getLanguages, setActiveLanguage } from '../i18n/langPrefs'
+import { DEFAULT_SIGN_LANGUAGE, isLangCode, signLanguageOf, type LangCode, type SignLanguageCode } from '../i18n/languages'
+import { stringsFor } from '../i18n/strings'
+import { translate } from '../i18n/translations'
+import { KID_RATE, speakOne } from '../i18n/voice'
 
-/** What the sign panel shows right now. */
+/** What the sign panel shows right now. `signLanguage` labels every sign view (ASL, LSM, CSL). */
 export type PanelView =
   | { kind: 'idle' }
-  | { kind: 'letter'; index: number; letter: string; clip: SignClip | null }
-  | { kind: 'word'; clip: SignClip; part: number; parts: number }
-  | { kind: 'word-missing'; word: string }
-  | { kind: 'speech'; text: string }
+  | { kind: 'letter'; index: number; letter: string; clip: SignClip | null; signLanguage: SignLanguageCode }
+  | { kind: 'word'; clip: SignClip; part: number; parts: number; signLanguage: SignLanguageCode }
+  | { kind: 'word-missing'; word: string; signLanguage: SignLanguageCode }
+  | { kind: 'speech'; text: string; lang: string }
 
 export const WORD_MISSING_HOLD_MS = 1800
+
+/** Spoken text for every language (strings.ts + translations.ts). */
+export const I18N_TEXTS: LoopTexts = {
+  letter: (l, lang) => (isLangCode(lang) ? stringsFor(lang).letter(l) : l),
+  praise: (w, lang) => (isLangCode(lang) ? stringsFor(lang).praise(w) : null),
+  // The final word uses the translation; a word with no translation is skipped in that language.
+  say: (w, lang) => { if (!isLangCode(lang)) return null; const t = translate(w.toLowerCase(), lang); return t ? sayable(t) : null },
+}
 
 export interface UseWordLoopOptions {
   /** A specific verified clip for the whole word (featured-signer flashcards). null = force "sign clip needed". */
@@ -27,10 +39,16 @@ export interface UseWordLoopOptions {
   /** Override settings (tests). */
   pauseMs?: number
   speed?: number
-  speak?: (text: string, rate: number, onEnd: () => void) => void
+  speak?: (text: string, rate: number, onEnd: () => void, lang: string) => void
+  /** Override the languages that are on (tests). Default: the picker's choice. */
+  languages?: () => string[]
+  activeLanguage?: () => string
+  announceLetters?: boolean
 }
 
-/** Runs the shared WordLoop with real media: letter clips/cards, the word clip, speech. */
+interface LangPlan { letterClips: (SignClip | null)[]; wordClips: SignClip[] | null }
+
+/** Runs the shared WordLoop with real media: letter clips/cards, the word clip, speech, per language. */
 export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
   const [state, setState] = useState<LoopState | null>(null)
   const [view, setView] = useState<PanelView>({ kind: 'idle' })
@@ -44,15 +62,37 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
     let alive = true
     const source = optsRef.current.source ?? defaultSignSource()
     const settings = loadSettings()
-    ;(async () => {
-      const fs = await planFingerspell(word, source)
-      const letterClips = fs.items.flatMap((it) => (it.type === 'clip' ? [it.clip] : it.letters.map((l) => l.clip)))
-      let wordClips: SignClip[] | null
-      if (optsRef.current.wordClip !== undefined) wordClips = isPlayable(optsRef.current.wordClip) ? [optsRef.current.wordClip] : null // same policy: verified, licensed, real
-      else {
-        const sp = await planSigns(word.toLowerCase(), source)
-        wordClips = sp.items.length && sp.items.every((i) => i.type === 'clip') ? sp.items.map((i) => (i as { clip: SignClip }).clip) : null
+    const plans = new Map<SignLanguageCode, Promise<LangPlan>>()
+    const signLang = (lang: string): SignLanguageCode => (isLangCode(lang) ? signLanguageOf(lang) : DEFAULT_SIGN_LANGUAGE)
+
+    /** Clips for this word in one sign language. Missing clips stay null: never borrowed from another language. */
+    const planFor = (sl: SignLanguageCode) => {
+      let p = plans.get(sl)
+      if (!p) {
+        p = (async () => {
+          const fs = await planFingerspell(word, source, sl)
+          const letterClips = fs.items.flatMap((it) => (it.type === 'clip' ? [it.clip] : it.type === 'fingerspell' ? it.letters.map((l) => l.clip) : []))
+          let wordClips: SignClip[] | null
+          const given = optsRef.current.wordClip
+          if (given !== undefined) {
+            // A featured-signer clip is in one sign language; other languages use their own library.
+            const fits = given && (given.signLanguage ?? DEFAULT_SIGN_LANGUAGE) === sl
+            if (fits || sl === DEFAULT_SIGN_LANGUAGE) wordClips = fits && isPlayable(given) ? [given] : null
+            else wordClips = await wordFromLibrary(sl)
+          } else wordClips = await wordFromLibrary(sl)
+          return { letterClips, wordClips }
+        })()
+        plans.set(sl, p)
       }
+      return p
+    }
+    const wordFromLibrary = async (sl: SignLanguageCode) => {
+      const sp = await planSigns(word.toLowerCase(), source, sl)
+      return sp.items.length && sp.items.every((i) => i.type === 'clip') ? sp.items.map((i) => (i as { clip: SignClip }).clip) : null
+    }
+
+    ;(async () => {
+      await planFor(DEFAULT_SIGN_LANGUAGE)
       if (!alive) return
 
       /** Wait for the panel to report the media ended (or the step to be stopped). */
@@ -67,33 +107,43 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
       })
 
       const deps: WordLoopDeps = {
-        fingerspellLetter: async (letter, index, ctx) => {
-          const clip = letterClips[index] ?? null
-          setView({ kind: 'letter', index, letter, clip })
+        fingerspellLetter: async (letter, index, ctx, lang) => {
+          const sl = signLang(lang)
+          const clip = (await planFor(sl)).letterClips[index] ?? null
+          if (ctx.signal.aborted) return
+          setView({ kind: 'letter', index, letter, clip, signLanguage: sl })
           if (clip && clip.kind !== 'diagram') { if (clip.signerId) recordClipUse(clip.signerId); await untilEnded(ctx.signal) }
           else await hold(LETTER_CARD_MS / ctx.speed, ctx.signal)
         },
-        playWordSign: async (w, ctx) => {
-          if (!wordClips) { setView({ kind: 'word-missing', word: w }); await hold(WORD_MISSING_HOLD_MS / ctx.speed, ctx.signal); return }
+        playWordSign: async (w, ctx, lang) => {
+          const sl = signLang(lang)
+          const { wordClips } = await planFor(sl)
+          if (ctx.signal.aborted) return
+          if (!wordClips) { setView({ kind: 'word-missing', word: w, signLanguage: sl }); await hold(WORD_MISSING_HOLD_MS / ctx.speed, ctx.signal); return }
           for (let p = 0; p < wordClips.length && !ctx.signal.aborted; p++) {
             const clip = wordClips[p]
             if (clip.signerId) recordClipUse(clip.signerId)
-            setView({ kind: 'word', clip, part: p, parts: wordClips.length })
+            setView({ kind: 'word', clip, part: p, parts: wordClips.length, signLanguage: sl })
             await untilEnded(ctx.signal)
           }
         },
-        speak: (text, ctx) => new Promise<void>((resolve) => {
-          setView({ kind: 'speech', text })
+        speak: (text, ctx, lang) => new Promise<void>((resolve) => {
+          setView({ kind: 'speech', text, lang })
           const rate = Math.max(0.5, KID_RATE * ctx.speed)
-          ctx.signal.addEventListener('abort', () => { if (speechAvailable()) window.speechSynthesis.cancel(); resolve() }, { once: true })
           const custom = optsRef.current.speak
-          if (custom) custom(text, rate, resolve)
-          else speakNow(text, { rate, onEnd: resolve })
+          if (custom) {
+            ctx.signal.addEventListener('abort', () => resolve(), { once: true })
+            custom(text, rate, resolve, lang)
+          } else speakOne({ text, lang: isLangCode(lang) ? lang : 'en' }, { rate, signal: ctx.signal }).then(resolve)
         }),
       }
       const l = new WordLoop(word, deps, {
         pauseMs: optsRef.current.pauseMs ?? settings.stepPauseMs,
         speed,
+        languages: () => (optsRef.current.languages ?? getLanguages)(),
+        activeLanguage: () => (optsRef.current.activeLanguage ?? getActiveLanguage)(),
+        texts: I18N_TEXTS,
+        announceLetters: optsRef.current.announceLetters ?? settings.announceLetters,
         onChange: (s) => { if (alive) setState(s) },
         onComplete: (w, run) => optsRef.current.onComplete?.(w, run),
       })
@@ -110,12 +160,15 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
     speed,
     letterTraced: useCallback(() => {
       const l = loop.current
-      if (!l || l.state.phase !== 'trace') return
+      if (!l || l.state.phase !== 'trace' || l.state.announcing) return
       const i = l.state.index
       optsRef.current.onLetterTraced?.(l.state.letters[i], i)
       l.letterTraced()
     }, []),
+    /** Replay in the active language (both languages come back at the next word / trace again). */
     replay: useCallback(() => { loop.current?.replay() }, []),
+    /** The child tapped "again in <language>": that becomes the active language, and it replays in it. */
+    replayIn: useCallback((lang: LangCode) => { setActiveLanguage(lang); loop.current?.replay(lang) }, []),
     restart: useCallback(() => { loop.current?.restart(); setView({ kind: 'idle' }) }, []),
     /** The sign panel calls this when a clip ends (or fails to play). */
     mediaEnded: useCallback(() => { ended.current?.() }, []),

@@ -161,3 +161,88 @@ describe('WordLoop step order', () => {
     expect(sayable('THANK YOU')).toBe('Thank you')
   })
 })
+
+describe('WordLoop, two languages', () => {
+  /** Harness that records the language of every step. */
+  function biHarness() {
+    const log: string[] = []
+    let active = 0, maxActive = 0
+    const run = (step: string, ctx: StepContext) => new Promise<void>((resolve) => {
+      active++; maxActive = Math.max(maxActive, active); log.push(step)
+      const t = setTimeout(() => { active--; resolve() }, 100)
+      ctx.signal.addEventListener('abort', () => { clearTimeout(t); active--; resolve() }, { once: true })
+    })
+    const deps: WordLoopDeps = {
+      fingerspellLetter: (l, i, ctx, lang) => run(`fs-${lang}:${l}${i}`, ctx),
+      playWordSign: (w, ctx, lang) => run(`sign-${lang}:${w}`, ctx),
+      speak: (text, ctx, lang) => run(`say-${lang}:${text}`, ctx),
+    }
+    return { deps, log, get maxActive() { return maxActive } }
+  }
+  const texts = {
+    letter: (l: string, lang: string) => (lang === 'es' ? ({ A: 'a', P: 'pe', L: 'ele', E: 'e' } as Record<string, string>)[l] : l),
+    praise: (w: string, lang: string) => (lang === 'es' ? `¡Acabas de deletrear ${w.toLowerCase()}!` : `You just spelled ${w.toLowerCase()}, great job!`),
+    say: (w: string, lang: string) => (lang === 'es' ? (w === 'APPLE' ? 'Manzana' : null) : sayable(w)),
+  }
+
+  it('APPLE, EN+ES: letters said EN then ES while tracing; ASL fingerspell, LSM fingerspell; praise EN, ES; sign EN, ES; word EN, ES', async () => {
+    const h = biHarness()
+    let activeLang = 'en'
+    const loop = new WordLoop('APPLE', h.deps, { pauseMs: 200, languages: () => ['en', 'es'], activeLanguage: () => activeLang, texts, announceLetters: true })
+    for (let i = 0; i < 5; i++) { loop.letterTraced(); loop.letterTraced() /* ignored while announcing */; await vi.runAllTimersAsync() }
+    expect(h.log).toEqual([
+      'say-en:A', 'say-es:a', 'say-en:P', 'say-es:pe', 'say-en:P', 'say-es:pe', 'say-en:L', 'say-es:ele', 'say-en:E', 'say-es:e',
+      'fs-en:A0', 'fs-en:P1', 'fs-en:P2', 'fs-en:L3', 'fs-en:E4',
+      'fs-es:A0', 'fs-es:P1', 'fs-es:P2', 'fs-es:L3', 'fs-es:E4',
+      'say-en:You just spelled apple, great job!', 'say-es:¡Acabas de deletrear apple!',
+      'sign-en:APPLE', 'sign-es:APPLE',
+      'say-en:Apple', 'say-es:Manzana',
+    ])
+    expect(h.maxActive).toBe(1) // nothing ever overlaps
+    expect(loop.state).toMatchObject({ phase: 'done', runs: 1, langs: ['en', 'es'] })
+
+    // afterwards: replays use the ACTIVE language only
+    h.log.length = 0
+    activeLang = 'es'
+    loop.replay(); await vi.runAllTimersAsync()
+    expect(h.log).toEqual(['fs-es:A0', 'fs-es:P1', 'fs-es:P2', 'fs-es:L3', 'fs-es:E4', 'say-es:¡Acabas de deletrear apple!', 'sign-es:APPLE', 'say-es:Manzana'])
+    h.log.length = 0
+    loop.replay('en'); await vi.runAllTimersAsync()
+    expect(h.log).toEqual(['fs-en:A0', 'fs-en:P1', 'fs-en:P2', 'fs-en:L3', 'fs-en:E4', 'say-en:You just spelled apple, great job!', 'sign-en:APPLE', 'say-en:Apple'])
+
+    // "trace again" (the next loop) presents both languages again
+    h.log.length = 0
+    loop.restart()
+    for (let i = 0; i < 5; i++) { loop.letterTraced(); await vi.runAllTimersAsync() }
+    expect(h.log.filter((s) => s.startsWith('sign-'))).toEqual(['sign-en:APPLE', 'sign-es:APPLE'])
+  })
+
+  it('a word with no translation skips the second-language word only (praise and signs still run in both)', async () => {
+    const h = biHarness()
+    const loop = new WordLoop('PE', h.deps, { pauseMs: 0, languages: () => ['en', 'es'], texts })
+    loop.letterTraced(); loop.letterTraced(); await vi.runAllTimersAsync()
+    expect(h.log).toEqual(['fs-en:P0', 'fs-en:E1', 'fs-es:P0', 'fs-es:E1', 'say-en:You just spelled pe, great job!', 'say-es:¡Acabas de deletrear pe!', 'sign-en:PE', 'sign-es:PE', 'say-en:Pe'])
+  })
+
+  it('the praise in both languages comes before the first sign video, and the second language follows each English utterance', async () => {
+    const h = biHarness()
+    const loop = new WordLoop('APPLE', h.deps, { pauseMs: 0, languages: () => ['en', 'es'], texts })
+    for (let i = 0; i < 5; i++) loop.letterTraced()
+    await vi.runAllTimersAsync()
+    const firstSign = h.log.findIndex((s) => s.startsWith('sign-'))
+    expect(h.log.slice(0, firstSign).filter((s) => s.includes('spelled') || s.includes('deletrear'))).toHaveLength(2)
+    for (const [i, s] of h.log.entries()) if (s.startsWith('say-en:')) expect(h.log[i + 1]).toMatch(/^say-es:/)
+  })
+
+  it('slow mode with two languages stretches every pause (and the gap between languages)', async () => {
+    const h = biHarness()
+    const t0 = Date.now()
+    const loop = new WordLoop('A', h.deps, { pauseMs: 400, speed: 0.5, languages: () => ['en', 'zh'], texts: { ...texts, say: (w, l) => (l === 'zh' ? '苹果' : sayable(w)) } })
+    loop.letterTraced(); await vi.runAllTimersAsync()
+    // steps: fs-en, fs-zh, praise en, praise zh, sign en, sign zh, say en, say zh = 8 x 100ms
+    // pauses at 0.5x: 4 x 400/0.5 (between fingerspell sets, after fingerspell, after praise, after sign)
+    //               + 3 x 250/0.5 (gap between languages for praise, sign and word)
+    expect(Date.now() - t0).toBe(8 * 100 + 4 * 800 + 3 * 500)
+    expect(h.log.map((s) => s.split(':')[0])).toEqual(['fs-en', 'fs-zh', 'say-en', 'say-zh', 'sign-en', 'sign-zh', 'say-en', 'say-zh'])
+  })
+})

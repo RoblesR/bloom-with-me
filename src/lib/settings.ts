@@ -8,9 +8,11 @@ export interface Settings {
   traceCase: 'upper' | 'lower'
   /** Pause between word steps (fingerspell, praise, sign, say), in ms at normal speed. */
   stepPauseMs: number
+  /** Say each letter (in each spoken language that's on) as the child finishes tracing it. */
+  announceLetters: boolean
 }
 
-export const DEFAULT_SETTINGS: Settings = { traceTolerance: 'normal', traceSnap: 0.6, traceCase: 'upper', stepPauseMs: 600 }
+export const DEFAULT_SETTINGS: Settings = { traceTolerance: 'normal', traceSnap: 0.6, traceCase: 'upper', stepPauseMs: 600, announceLetters: true }
 const KEY = 'bloom:settings'
 
 export function loadSettings(): Settings {
