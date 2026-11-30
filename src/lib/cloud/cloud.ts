@@ -5,6 +5,7 @@ import { readConfig } from './config'
 import { SupabaseAuth, type AuthLike } from './supabaseAuth'
 import { SupabaseStorage, type SupabaseLike } from './supabaseStorage'
 import { SyncedStore, type SyncStatus } from './syncedStore'
+import { LocalClassroom, SupabaseClassroom, type ClassroomBackend, type ClassroomClient } from '../classroom/backend'
 
 /**
  * App-wide cloud wiring.
@@ -77,4 +78,18 @@ export async function stopFamilySync() {
   synced.setRemote('family', null)
   synced.setAdmin(false)
   await synced.clearFamily()
+}
+
+/* ───────── Classroom mode ───────── */
+let currentUserId: string | null = null
+/** App calls this whenever the signed-in user changes. */
+export function setCurrentUser(id: string | null) { currentUserId = id }
+export const classroom: ClassroomBackend = client
+  ? new SupabaseClassroom(client as unknown as ClassroomClient, () => currentUserId)
+  : new LocalClassroom(() => currentUserId)
+
+/** Is this signed-in user a teacher? (Supabase: listed in the teachers table. Demo: any signed-in parent.) */
+export async function checkTeacher(parent: ParentAccount | null): Promise<boolean> {
+  if (!parent) return false
+  try { return await classroom.isTeacher(parent.id) } catch { return false }
 }

@@ -154,3 +154,41 @@ main { padding: calc(var(--bar-h) + 1.25rem) 1.25rem 1.25rem; max-width: 1200px;
 .ink-region canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* While a stroke is in progress, nothing in the bar or the keyboard panel can be hit. */
 body.inking .topbar, body.inking .sideboard { pointer-events: none; }
+
+/* Classroom / big-screen mode (55–86" touch displays) */
+.btn.big { min-height: clamp(64px, 5.5vw, 110px); font-size: clamp(1.1rem, 1.5vw, 2rem); padding: 0 clamp(1rem, 1.6vw, 2.4rem); }
+.toolbar-gap { flex: 1; }
+.topbar.kiosk .brand span { font-size: clamp(1.3rem, 1.6vw, 2.2rem); }
+.topbar.kiosk .topbar-tools label, .topbar.kiosk .topbar-tools select { font-size: clamp(1rem, 1.3vw, 1.8rem); }
+.topbar.kiosk .topbar-tools select { min-height: clamp(52px, 4.5vw, 96px); }
+.bigscreen { font-size: clamp(1.1rem, 1.25vw, 2rem); }
+.bigscreen h1, .bigscreen-title { font-size: clamp(2rem, 3.2vw, 5rem); text-align: center; }
+.roster-grid { display: grid; gap: clamp(1rem, 1.5vw, 2.5rem); grid-template-columns: repeat(auto-fill, minmax(clamp(170px, 14vw, 340px), 1fr)); }
+.roster-card {
+  width: 100%; min-height: clamp(200px, 17vw, 400px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem;
+  background: var(--white); border: 5px solid var(--leaf); border-radius: 32px; cursor: pointer; font: inherit; color: var(--forest); padding: 1rem;
+  box-shadow: 0 6px 0 var(--leaf); position: relative;
+}
+.roster-card:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--leaf); }
+.roster-card.called { border-color: var(--gold); box-shadow: 0 0 0 8px rgba(200,146,42,.35), 0 6px 0 var(--gold); animation: called-pulse 1.4s ease-in-out infinite; }
+@keyframes called-pulse { 50% { box-shadow: 0 0 0 18px rgba(200,146,42,.15), 0 6px 0 var(--gold); } }
+.called-tag { position: absolute; top: -18px; background: var(--gold); color: var(--forest); font-weight: 800; border-radius: 999px; padding: .2rem .9rem; font-size: clamp(1rem, 1.2vw, 1.8rem); }
+.roster-name { font-family: 'Fredoka', system-ui; font-weight: 700; font-size: clamp(1.5rem, 2.2vw, 3.4rem); }
+.student-photo { border-radius: 50%; object-fit: cover; flex: none; }
+.student-initial { display: inline-flex; align-items: center; justify-content: center; background: var(--gold); color: var(--forest); font: 700 clamp(2.5rem, 4vw, 6rem) 'Fredoka', system-ui; }
+.picture-choices { display: grid; gap: clamp(1rem, 2vw, 3rem); grid-template-columns: repeat(4, minmax(150px, 1fr)); width: min(100%, 1400px); }
+@media (max-width: 760px) { .picture-choices { grid-template-columns: repeat(2, 1fr); } }
+.picture-choice { background: var(--white); border: 5px solid var(--leaf); border-radius: 28px; padding: 1rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: .5rem; font: 800 clamp(1.2rem, 1.6vw, 2.4rem) inherit; font-family: inherit; color: var(--forest); min-height: 180px; justify-content: center; }
+.picture-choice.small { min-height: 0; padding: .3rem; border-radius: 16px; }
+.picture-choice.on { border-color: var(--forest); background: var(--leaf); }
+.bigscreen-msg { font-size: clamp(1.5rem, 2.4vw, 3.4rem); font-weight: 800; color: var(--coral); }
+.bigscreen-celebrate { min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; }
+.bigscreen-celebrate h1 { font-size: clamp(2.4rem, 4.5vw, 6.5rem); }
+.session-head { display: flex; gap: 1.2rem; align-items: center; }
+.session-head h1 { text-align: left; margin: 0; }
+.bigscreen .trace-canvas { width: min(100%, 720px, calc(100dvh - var(--bar-h) - var(--dead-zone) - 220px)); }
+.bigscreen-trace { grid-template-columns: minmax(0, 760px) 1fr; }
+.bigscreen-phrases .phrase-btn { min-height: clamp(110px, 9vw, 200px); font-size: clamp(1.2rem, 1.6vw, 2.4rem); }
+.join-code { font-family: ui-monospace, monospace; font-size: 1.5rem; letter-spacing: .15em; background: var(--leaf); padding: .1rem .6rem; border-radius: 10px; }
+.consent span { font-weight: 600; }
+main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-right: clamp(1rem, 2.5vw, 4rem); }

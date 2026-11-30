@@ -7,6 +7,8 @@ import type { ChildProfile, ChildSex } from '../lib/profile/types'
 import { Pictogram } from '../components/Pictogram'
 import { restroomPictogram } from '../lib/board/concepts'
 import { speak } from '../lib/board/speech'
+import { ClassroomJoin } from '../components/classroom/ClassroomJoin'
+import { cloudConfigured } from '../lib/cloud/cloud'
 
 function ChildPhoto({ child }: { child: ChildProfile }) {
   const [url, setUrl] = useState<string | null>(null)
@@ -78,10 +80,11 @@ export function Profiles() {
               ))}
             </div>
           </fieldset>
-          <label>Photo (optional, stays on this device)<input type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} /></label>
+          <label>Photo (optional, {cloudConfigured ? 'private to your family account' : 'stays on this device'})<input type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} /></label>
           <button className="btn" type="submit">Add child</button>
         </form>
       )}
+      <ClassroomJoin kids={children} />
     </div>
   )
 }

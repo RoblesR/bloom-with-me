@@ -12,7 +12,7 @@ export interface NavItem { to: string; label: string }
  * Fixed top bar holding every action: nav, account/sync, the parent keyboard and the current
  * page's tools. Page content (including the writing areas) starts below it plus a dead-zone gap.
  */
-export function Layout({ nav, children, right }: { nav: NavItem[]; children: ReactNode; right?: ReactNode }) {
+export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]; children: ReactNode; right?: ReactNode; kiosk?: boolean }) {
   const bar = useRef<HTMLElement>(null)
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
   const handler = useRef<PhraseHandler | null>(null)
@@ -41,25 +41,27 @@ export function Layout({ nav, children, right }: { nav: NavItem[]; children: Rea
     <PhraseHandlerContext.Provider value={registry}>
       <TopBarSlot.Provider value={slot}>
         <a href="#main" className="sr-only">Skip to content</a>
-        <header className="topbar" ref={bar}>
+        <header className={`topbar ${kiosk ? 'kiosk' : ''}`} ref={bar}>
           <div className="topbar-row">
-            <Link to="/" className="brand" aria-label="Bloom With Me home">
+            <Link to={kiosk ? '#' : '/'} className="brand" aria-label="Bloom With Me home" onClick={kiosk ? (e) => e.preventDefault() : undefined}>
               <img src="/favicon.svg" alt="" />
               <span>Bloom With Me</span>
             </Link>
-            <nav className="app-nav" aria-label="Main">
-              {nav.map((n) => (
-                <NavLink key={n.to} to={n.to} end={n.to === '/'}>{n.label}</NavLink>
-              ))}
-            </nav>
-            {right}
+            {!kiosk && (
+              <nav className="app-nav" aria-label="Main">
+                {nav.map((n) => (
+                  <NavLink key={n.to} to={n.to} end={n.to === '/'}>{n.label}</NavLink>
+                ))}
+              </nav>
+            )}
+            {!kiosk && right}
           </div>
           <div className="topbar-row topbar-tools-row">
             <div className="topbar-tools" ref={setSlot} role="toolbar" aria-label="Page tools" />
-            <Sideboard onSubmit={onTyped} />
+            {!kiosk && <Sideboard onSubmit={onTyped} />}
           </div>
         </header>
-        <main id="main">{children}</main>
+        <main id="main" className={kiosk ? 'kiosk' : undefined}>{children}</main>
       </TopBarSlot.Provider>
     </PhraseHandlerContext.Provider>
   )

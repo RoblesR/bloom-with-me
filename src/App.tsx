@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, Route, Routes } from 'react-router-dom'
+import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { Layout, type NavItem } from './components/Layout'
 import { Home } from './pages/Home'
 import { Board } from './pages/Board'
@@ -14,10 +14,12 @@ import { SignersAdmin } from './pages/SignersAdmin'
 import { Payouts } from './pages/Payouts'
 import { Settings } from './pages/Settings'
 import { Homework } from './pages/Homework'
+import { ClassroomDashboard } from './pages/ClassroomDashboard'
+import { BigScreen } from './pages/BigScreen'
 import { CurrentChildContext } from './lib/profile/CurrentChild'
 import { SessionContext } from './lib/auth/Session'
 import type { ParentAccount } from './lib/auth/auth'
-import { auth, checkAdmin, cloudConfigured, onPulled, onSyncStatus, startFamilySync, startPublicSync, stopFamilySync } from './lib/cloud/cloud'
+import { auth, checkAdmin, checkTeacher, setCurrentUser, cloudConfigured, onPulled, onSyncStatus, startFamilySync, startPublicSync, stopFamilySync } from './lib/cloud/cloud'
 import type { SyncStatus } from './lib/cloud/syncedStore'
 import { greeting, listChildren } from './lib/profile/children'
 import type { ChildProfile } from './lib/profile/types'
@@ -43,6 +45,13 @@ const SYNC_LABEL: Record<SyncStatus, string> = {
   'local-only': 'Demo mode · this device only', idle: 'Cloud ready', syncing: 'Syncing…', synced: 'Synced', offline: 'Offline · will sync later', error: 'Sync problem · will retry',
 }
 
+function TeacherOnly({ isTeacher, parent, children }: { isTeacher: boolean | null; parent: ParentAccount | null; children: React.ReactNode }) {
+  if (!parent) return <Login />
+  if (isTeacher === null) return <p>Checking your classroom access…</p>
+  if (!isTeacher) return <div className="card stack"><h1>Teachers only</h1><p>Classroom mode is for teacher accounts. Ask the Bloom team to add you as a teacher. Parents: add your child to a class from the Children page.</p></div>
+  return <>{children}</>
+}
+
 function AdminOnly({ isAdmin, parent, children }: { isAdmin: boolean; parent: ParentAccount | null; children: React.ReactNode }) {
   if (!parent) return <Login />
   if (!isAdmin) return <div className="card stack"><h1>Bloom team only</h1><p>This page is for Bloom admins.</p></div>
@@ -52,6 +61,9 @@ function AdminOnly({ isAdmin, parent, children }: { isAdmin: boolean; parent: Pa
 export default function App() {
   const [parent, setParentState] = useState<ParentAccount | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
+  const [isTeacher, setIsTeacher] = useState<boolean | null>(null)
+  const location = useLocation()
+  const kiosk = /^\/classroom\/[^/]+\/screen/.test(location.pathname)
   const [child, setChild] = useState<ChildProfile | null>(null)
   const [sync, setSync] = useState<SyncStatus>('local-only')
   const [dataVersion, setDataVersion] = useState(0)
@@ -73,7 +85,10 @@ export default function App() {
   // When the signed-in parent changes: admin check + family sync.
   useEffect(() => {
     let alive = true
-    if (!parent) { setIsAdmin(false); return }
+    setCurrentUser(parent?.id ?? null)
+    if (!parent) { setIsAdmin(false); setIsTeacher(false); return }
+    setIsTeacher(null)
+    checkTeacher(parent).then((t) => { if (alive) setIsTeacher(t) })
     checkAdmin(parent).then(async (admin) => {
       if (!alive) return
       setIsAdmin(admin)
@@ -107,12 +122,12 @@ export default function App() {
     </div>
   )
 
-  const items = [...nav, ...(parent ? parentNav : []), ...(isAdmin ? adminNav : [])]
+  const items = [...nav, ...(parent ? parentNav : []), ...(isTeacher === true ? [{ to: '/classroom', label: 'Classroom' }] : []), ...(isAdmin ? adminNav : [])]
 
   return (
     <SessionContext.Provider value={{ parent, setParent, isAdmin, signOut }}>
       <CurrentChildContext.Provider value={{ child, setChild }}>
-        <Layout nav={items} right={right}>
+        <Layout nav={items} right={right} kiosk={kiosk}>
           <Routes key={dataVersion}>
             <Route path="/" element={<Home />} />
             <Route path="/board" element={<Board />} />
@@ -124,6 +139,8 @@ export default function App() {
             <Route path="/signers/:signerId/sessions/:sessionId" element={<Flashcards />} />
             <Route path="/review" element={parent ? <Review /> : <Login />} />
             <Route path="/settings" element={parent ? <Settings /> : <Login />} />
+            <Route path="/classroom" element={<TeacherOnly isTeacher={isTeacher} parent={parent}><ClassroomDashboard /></TeacherOnly>} />
+            <Route path="/classroom/:classroomId/screen" element={<TeacherOnly isTeacher={isTeacher} parent={parent}><BigScreen /></TeacherOnly>} />
             <Route path="/signs" element={<AdminOnly isAdmin={isAdmin} parent={parent}><SignLibrary /></AdminOnly>} />
             <Route path="/admin/signers" element={<AdminOnly isAdmin={isAdmin} parent={parent}><SignersAdmin /></AdminOnly>} />
             <Route path="/admin/payouts" element={<AdminOnly isAdmin={isAdmin} parent={parent}><Payouts /></AdminOnly>} />
