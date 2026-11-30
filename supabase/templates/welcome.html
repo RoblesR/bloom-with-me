@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Welcome to the Bloom family</title>
+</head>
+<body style="margin:0; padding:0; background:#F4EFE4; font-family:'Nunito','Helvetica Neue',Arial,sans-serif; color:#1E4A32;">
+<span style="display:none; max-height:0; overflow:hidden; opacity:0;">Welcome to the Bloom family! Confirm your email to start.</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4EFE4;">
+  <tr><td align="center" style="padding:28px 12px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px; background:#FFFDF8; border:3px solid #D7E4CB; border-radius:22px;">
+      <tr><td style="padding:22px 28px 8px; text-align:left;">
+        <p style="margin:0; font-size:22px; font-weight:800; color:#1E4A32;">&#127800; Bloom With Me</p>
+        <p style="margin:2px 0 0; font-size:13px; color:#4F6E45;">Signs, words and pictures for every kind of learner</p>
+      </td></tr>
+      <tr><td style="padding:14px 28px 6px;">
+        <h1 style="margin:0 0 10px; font-size:26px; line-height:1.2; color:#1E4A32;">Welcome to the Bloom family! &#127800;</h1>
+        <p style="margin:0 0 12px; font-size:16px; line-height:1.55;">Every child communicates. Bloom gives yours more ways to do it, and gives you a calm, simple place to help.</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 6px;">
+          <tr><td style="padding:4px 10px 4px 0; font-size:20px;">&#128172;</td><td style="font-size:15px; line-height:1.5;"><strong>Talk board:</strong> every phrase is spoken, signed and pictured at the same time.</td></tr>
+          <tr><td style="padding:4px 10px 4px 0; font-size:20px;">&#9999;&#65039;</td><td style="font-size:15px; line-height:1.5;"><strong>Trace &amp; sign:</strong> trace a word, watch it fingerspelled, then see the real sign.</td></tr>
+          <tr><td style="padding:4px 10px 4px 0; font-size:20px;">&#129311;</td><td style="font-size:15px; line-height:1.5;"><strong>Real signers:</strong> only verified clips from Deaf and fluent signers, never animated hands.</td></tr>
+        </table>
+        <p style="margin:10px 0 0; font-size:16px; line-height:1.55;">First, tap below to confirm your email.</p>
+      </td></tr>
+      <tr><td align="center" style="padding:6px 28px 18px;">
+        <a href="{{ .ConfirmationURL }}" style="display:inline-block; background:#6E8F62; color:#FFFFFF; text-decoration:none; font-size:18px; font-weight:800; padding:14px 30px; border-radius:999px; border:3px solid #1E4A32;">Confirm my email</a>
+      </td></tr>
+      <tr><td style="padding:0 28px 18px;">
+        <p style="margin:0 0 8px; font-size:15px; line-height:1.5;">Opened this email on a different device? Type this code on the Bloom sign-in screen instead:</p>
+        <p style="margin:0; text-align:center; font-size:34px; letter-spacing:8px; font-weight:800; color:#1E4A32; background:#D7E4CB; border-radius:14px; padding:12px 0;">{{ .Token }}</p>
+        <p style="margin:8px 0 0; font-size:13px; color:#4F6E45;">The link and code work once and expire soon.</p>
+      </td></tr>
+
+      <tr><td style="padding:18px 28px 24px; border-top:2px solid #D7E4CB;">
+        <p style="margin:0; font-size:13px; line-height:1.5; color:#4F6E45;">If you didn't ask for this email, you can safely ignore it. Nobody can sign in without this link or code.</p>
+        <p style="margin:8px 0 0; font-size:13px; color:#4F6E45;">With care, the Bloom team</p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

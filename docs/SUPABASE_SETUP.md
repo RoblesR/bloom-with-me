@@ -64,44 +64,64 @@ When a later version of the app adds a new migration file, run it the same way (
 
 ## 4. Tell Supabase where your app lives (Site URL and Redirect URLs)
 
-The sign-in link in the email must send parents back to your app.
+The sign-in link in the email must send parents back to your app. This is a dashboard-only step.
 
 1. Open **Authentication**, then **URL Configuration**.
-2. **Site URL**: your live address, for example `https://bloomwithme.org` (no trailing slash).
+2. **Site URL**: your live address with no trailing slash. For Bloom that is `https://bloom-with-me.grok.me`
+   once the new build is live there. Until then use `http://localhost:5173`.
 3. **Redirect URLs**: click **Add URL** and add each of these:
-   - `https://bloomwithme.org/login` (your live site + `/login`)
-   - `http://localhost:5173/login` (only needed if you run the app on your own computer)
-   - Optional: your host's preview address, e.g. `https://*.vercel.app/login` or `https://*.netlify.app/login`.
+   - `http://localhost:5173/login` (running the app on your own computer)
+   - `https://bloom-with-me.grok.me/login`
+   - `https://bloomwithme.grok.me/login`
+   - Optional, if you host on Vercel/Netlify too: `https://*.vercel.app/login` or `https://*.netlify.app/login`.
 4. Click **Save**.
 
 The app always asks Supabase to return to `<the site the parent is on>/login`, so that address must be on this list.
 
-## 5. Make the sign-in email friendly (email templates)
+## 5. Branded sign-in and welcome emails (needs your own email sender, SMTP)
 
-Supabase sends two kinds of sign-in email: **Confirm signup** for a parent's very first sign-in, and
-**Magic Link** after that. Customize **both** the same way.
+Supabase sends **Confirm signup** for a parent's very first sign-in and **Magic Link** after that.
+Bloom's branded versions are ready in `supabase/templates/`:
 
-1. Open **Authentication**, then **Emails** (or **Email Templates**).
-2. Choose **Magic Link**. Set the **Subject** to `Your Bloom With Me sign-in link`.
-3. Replace the body with this (keep the `{{ ... }}` parts exactly as written):
+| File | Use it for | Subject |
+| --- | --- | --- |
+| `magic_link.html` | **Magic Link** | `Your Bloom sign-in link` |
+| `confirm_signup.html` | **Confirm signup** | `Welcome to Bloom With Me, please confirm your email` |
+| `welcome.html` | Longer alternative for **Confirm signup** (tour of the app) | `Welcome to the Bloom family` |
 
-```html
-<h2 style="color:#1E4A32">Sign in to Bloom With Me</h2>
-<p>Hi! Tap the button below to sign in. This link works once and expires soon.</p>
-<p><a href="{{ .ConfirmationURL }}"
-      style="background:#6E8F62;color:#fff;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:bold">
-   Sign in to Bloom With Me</a></p>
-<p>Opened this email on a different device? Type this code on the sign-in screen instead:</p>
-<p style="font-size:28px;letter-spacing:6px;font-weight:bold;color:#1E4A32">{{ .Token }}</p>
-<p style="color:#555">If you didn't ask to sign in, you can ignore this email.</p>
-```
+Each one has the tap-to-sign-in button (`{{ .ConfirmationURL }}`) **and** the 6-digit code (`{{ .Token }}`).
+The 6-digit code only appears if a template that contains `{{ .Token }}` is in use. Supabase's default template has the link only.
 
-4. Click **Save**, then choose **Confirm signup**, paste the same body (subject:
-   `Welcome to Bloom With Me, confirm your email`), and save.
+**Why you need SMTP first.** Free-tier projects created on or after 3 June 2026 cannot edit email templates while
+they use Supabase's built-in sender (source: <https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier>).
+This project was created on 29 Nov 2026, so the template editor stays locked until you connect your own sender.
+The built-in sender also only delivers to your Supabase team's own addresses, about 2 emails per hour
+(<https://supabase.com/docs/guides/auth/auth-smtp>), so **real parents can't sign in until SMTP is set up** anyway.
 
-**Before real launch:** Supabase's built-in email sender only allows a few emails per hour and is meant for testing.
-Under **Authentication**, then **Emails**, then **SMTP Settings**, connect a real email service (Resend, Postmark, Amazon SES, SendGrid, …)
-and send from an address like `hello@bloomwithme.org`.
+### 5a. Set up Resend (free plan is fine)
+
+1. Create an account at <https://resend.com> and sign in.
+2. **Domains**, then **Add domain**: add a domain you own (e.g. `bloomwithme.org`). Add the DNS records Resend shows
+   (SPF/DKIM) at your domain registrar, then wait until Resend says **Verified**.
+3. **API Keys**, then **Create API key** with "Sending access". Copy it once and keep it private, because it is the SMTP password.
+4. In Supabase: **Authentication**, then **Emails**, then **SMTP Settings**, then turn on **Enable custom SMTP**:
+   - **Sender email**: e.g. `hello@bloomwithme.org` (must be on your verified domain)
+   - **Sender name**: `Bloom With Me`
+   - **Host**: `smtp.resend.com`
+   - **Port**: `465`
+   - **Username**: `resend`
+   - **Password**: the Resend API key from step 3
+5. Click **Save**. Supabase then starts at 30 emails per hour. Raise that under **Authentication**, then **Rate Limits**, if needed.
+
+### 5b. Paste the templates
+
+1. **Authentication**, then **Emails**, then **Templates**, then **Magic Link**. Set the subject from the table above,
+   paste the full contents of `supabase/templates/magic_link.html` into the body, and click **Save**.
+2. Same for **Confirm signup** with `confirm_signup.html` (or `welcome.html`).
+3. Send yourself a sign-in from the app. You should see the green Bloom email with a button and a 6-digit code.
+
+If you use the Supabase CLI for local development, `supabase/templates/config.toml.snippet` has the same settings
+(`[auth.email.template.*]` and `[auth.email.smtp]`) to copy into `supabase/config.toml`. Never commit the API key.
 
 ## 6. Make yourself an admin
 
@@ -232,6 +252,7 @@ We store the minimum needed for the app to work for a family:
 - **The email link goes to `localhost`.** Fix the **Site URL** (step 4).
 - **"Expired" or "invalid" link/code.** Links work once and expire. Send a new one. Email scanners that "pre-click" links can
   use them up; the 6-digit code avoids that.
-- **No email arrives.** Check spam. The built-in sender is rate-limited (step 5); set up SMTP.
+- **No email arrives.** Check spam. Without custom SMTP, Supabase only emails your own team's addresses, about 2 per hour (step 5).
+- **No 6-digit code in the email.** The branded template (with `{{ .Token }}`) isn't in use yet. See step 5.
 - **Admin pages don't show.** Run the step 6 SQL with the exact email you signed in with, then reload.
 - **Testing the database rules (developers):** `scripts/test-rls.sh` runs 26 row-level-security checks against a local Postgres.

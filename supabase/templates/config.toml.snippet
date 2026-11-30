@@ -1,0 +1,29 @@
+# Bloom With Me: auth email settings for supabase/config.toml (Supabase CLI).
+# Hosted projects: paste the same HTML in Dashboard > Authentication > Emails instead.
+# NOTE: free-tier projects created after 3 June 2026 can only use custom templates with custom SMTP.
+
+[auth]
+site_url = "https://bloom-with-me.grok.me"
+additional_redirect_urls = [
+  "http://localhost:5173/login",
+  "https://bloom-with-me.grok.me/login",
+  "https://bloomwithme.grok.me/login",
+]
+
+[auth.email.template.magic_link]
+subject = "Your Bloom sign-in link"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.confirmation]
+subject = "Welcome to Bloom With Me, please confirm your email"
+content_path = "./supabase/templates/confirm_signup.html"
+# Longer alternative: content_path = "./supabase/templates/welcome.html"
+
+[auth.email.smtp]
+enabled = true
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(RESEND_API_KEY)"        # never commit the real key
+admin_email = "hello@YOUR-DOMAIN"   # a verified sender on your Resend domain
+sender_name = "Bloom With Me"
