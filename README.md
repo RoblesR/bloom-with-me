@@ -18,7 +18,7 @@ confusion signal below).
 | Area | Route | What works now |
 |---|---|---|
 | **Talk board** (triple channel) | `/board` | Every phrase plays **voice** (Web Speech API at a slower 0.8 rate), a **sign panel** (real clips back-to-back), and a **main picture**, all at once. "X or Y" questions become big tappable choice cards, one per option. Parents can attach their own photo to any picture or place (e.g. the local restaurant). Places the parent names get a generic labeled storefront, never a company logo. Restroom phrases show a boy or girl restroom pictogram chosen from the logged-in child's profile, which is independence training for reading the real door. Yes/no questions get Yes/No answer cards. All pictograms are original SVGs |
-| **Sideboard keyboard** | `/board` (side tab) | Parent taps the side tab and a big on-screen keyboard slides out. A typed phrase is saved forever and played right away. Phrases are ranked by usage count plus a decaying recency boost, and come seeded with "Do you need to go to the restroom?", "Are you thirsty?", "Do you want some water?" and more |
+| **Sideboard keyboard** | every screen (top-bar button) | Parent taps **Type a phrase** in the top bar and a big on-screen keyboard slides out. A typed phrase is saved forever and played right away. Phrases are ranked by usage count plus a decaying recency boost, and come seeded with "Do you need to go to the restroom?", "Are you thirsty?", "Do you want some water?" and more |
 | **Trace & sign** | `/trace` | Letters A–Z and a–z are defined as ordered stroke paths with a tolerance corridor. Ink renders only inside the corridor (masked canvas), and off-path drawing is ignored. Progress follows stroke order and direction from numbered start dots with arrows, with gentle snapping. On each letter: spoken praise, then the letter's fingerspelling clip. At the end: "You just spelled apple, great job!", then the full-word sign |
 | **Homework** | `/homework` | Freeform crayon canvas for schoolwork, with an optional worksheet photo underneath |
 | **Grown-up sign in** | `/login`, `/profiles` | Email magic-link + 6-digit code sign-in via Supabase (labeled local demo mode when not configured), multiple child profiles (name, restroom sign: boy/girl/not set, optional photo), and a greeting by time of day: "Good morning, Jayden" / "Good afternoon, Eva" / "Good evening, …" |
@@ -26,6 +26,7 @@ confusion signal below).
 | **Sign library** | `/signs` | Upload a recorded clip per gloss (stored on the device), with signer, license/release, a consent checkbox, and a Deaf-reviewed toggle. Shows coverage of the starter list |
 | **Featured signers** | `/signers`, `/admin/signers` | Public **Meet our signers** page (for TikTok marketing). Admin can add, remove, and reorder signers (drag or ↑/↓, order saved), set profile, links, optional self-described identity, release status, and rate, and attach sessions with gloss-tagged clips (time ranges or separate files) that flow into the sign library. Flashcards per session |
 | **Payouts tracker** | `/admin/payouts` | Record keeping only: sessions per signer (date, hours, rate, default $125–$150/h), twice-monthly periods, optional bonus (manual or by rule: $ per verified clip / $ per 100 plays), CSV |
+| **Classroom / big screen** | `/classroom`, `/classroom/:id/screen` | Teacher classes with join codes, and parents add a child with explicit consent. Big-screen roster of photo cards: tap your own card, with an optional favorite-picture check (no cameras or face recognition). The teacher calls a child up ("Hey Jayden, come show what you learned!"), runs a tracing/signs/phrases turn, and logs ⭐ did it / needs help. Dashboard shows who has and hasn't gone today or this week, with CSV export. Returns to the roster after 90 s idle |
 | **Settings** | `/settings` | Tracing tolerance (gentle / normal / tight), snap strength, and upper or lower case |
 
 Accessibility: large tap targets (64 px buttons), WCAG AA colors on cream, `prefers-reduced-motion`
@@ -40,6 +41,9 @@ npm test         # Vitest (unit tests)
 npm run build    # type-check + production build to dist/
 npm run og       # regenerate public/og.jpg (Python 3 + Pillow)
 ```
+
+**Classroom / big-screen mode:** teachers run a class on a big touch display; children tap their own photo card
+(no face recognition), show tracing, signs and phrases, and the teacher logs each turn. See **[docs/CLASSROOM.md](docs/CLASSROOM.md)**.
 
 **Accounts and cloud sync:** copy `.env.example` to `.env` and fill in your Supabase Project URL and anon key.
 Without them the app runs in a clearly labeled **local demo mode** (simulated sign-in, data on this device only).
@@ -65,6 +69,8 @@ src/
   lib/auth/, lib/profile/  AuthBackend interface + demo auth, child profiles, greeting
   lib/cloud/               Supabase auth (magic link + code), SupabaseStorage, SyncedStore (local-first, LWW)
   lib/progress/            tracing progress events
+  lib/classroom/           roster + favorite-picture check, turn log + attendance + CSV, inactivity, Local/Supabase backends
+  lib/ui/                  ink guard (stroke isolation) + deliberate-tap top bar
   lib/confusion/           detector, log, date-range filter, CSV
   lib/signers/             featured signers, ordering, manifest integration, payouts
   components/, pages/      UI
@@ -73,6 +79,8 @@ sign-library/manifest.json clip manifest (ships EMPTY) + `wanted` starter glosse
 sign-library/gloss-map.json editable English → ASL gloss map
 docs/SIGN_LIBRARY.md       sign source options, license facts, recording spec
 docs/SIGNER_PROGRAM.md     featured signer program, session spec, release outline
+docs/SUPABASE_SETUP.md     accounts + sync setup walkthrough
+docs/CLASSROOM.md          classroom mode, teacher setup, consent, why no biometrics
 ```
 
 **Local-first data.** Everything persists through the tiny async `KVStore` interface

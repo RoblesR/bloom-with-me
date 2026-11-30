@@ -35,17 +35,22 @@ You'll copy and paste a few things. Supabase's free plan is enough to start.
 
 ## 3. Create the database tables and security rules (run the migration)
 
-The file `supabase/migrations/20261130000000_bloom_init.sql` creates everything: the tables, the
-row-level security rules, the admin list, and the private `bloom-media` storage bucket for photos and sign clips.
-It's safe to run more than once.
+There are two migration files in `supabase/migrations/`. Run them **in order**:
+
+1. `20261130000000_bloom_init.sql`: family data, the admin list, sync tables, and the private `bloom-media` storage bucket for photos and sign clips.
+2. `20261201000000_classroom.sql`: classroom mode (teachers, classes, parent consent, turn log). See `docs/CLASSROOM.md`.
+
+Both include their row-level security rules and are safe to run more than once.
 
 **Option A, in the browser (easiest):**
 1. In Supabase, open **SQL Editor**, then **New query**.
-2. Open the migration file on GitHub
+2. Open the first migration file on GitHub
    (`supabase/migrations/20261130000000_bloom_init.sql`), click **Raw**, select all, and copy.
 3. Paste it into the SQL editor and click **Run**. You should see "Success. No rows returned".
+   Then do the same with `20261201000000_classroom.sql` in a new query.
 4. Check: **Table Editor** should list `parents`, `admins`, `family_kv` and `org_kv`, each with a
-   shield icon or "RLS enabled". **Storage** should list a bucket named `bloom-media` (private).
+   shield icon or "RLS enabled", plus `teachers`, `classrooms`, `classroom_students` and `demonstrations`.
+   **Storage** should list a bucket named `bloom-media` (private).
 
 **Option B, with the Supabase CLI (for developers):**
 ```bash
@@ -115,6 +120,16 @@ on conflict do nothing;
 3. In the app, sign out and back in (or reload). The admin pages now appear in the menu.
 
 To remove an admin: `delete from public.admins where user_id = (select id from auth.users where email = 'them@example.com');`
+
+**Teachers** (classroom mode) are added the same way, after the teacher has signed in once:
+
+```sql
+insert into public.teachers (user_id, display_name)
+select id, 'Ms. Rivera' from auth.users where email = 'teacher@school.org'
+on conflict (user_id) do nothing;
+```
+
+Details: `docs/CLASSROOM.md`.
 
 ## 7. Add the two values to the app
 
@@ -204,7 +219,8 @@ We store the minimum needed for the app to work for a family:
 - **FERPA** (US schools): FERPA applies to *schools* and the education records they hold. If schools or teachers start
   using Bloom with students, Bloom may act as a "school official" processing records on the school's behalf.
   Expect schools to require a data-privacy agreement, often a state student-privacy DPA (e.g. California SOPIPA / AB 1584 terms).
-- **Biometrics:** Bloom does **not** use face recognition or any camera-based identification of children.
+- **Biometrics:** Bloom does **not** use face recognition or any camera-based identification of children (see `docs/CLASSROOM.md` for why: COPPA, FERPA, Illinois BIPA and other state laws).
+- **Classroom mode** shares a child with a teacher only after the parent opts in per class, shares only first name, optional photo, favorite picture, tracing progress and the turn log, and stops the moment consent is withdrawn.
 - Have a privacy lawyer review your privacy policy and any school agreements before launch.
 
 ## Troubleshooting
