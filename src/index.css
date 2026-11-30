@@ -131,3 +131,5 @@ main { padding: 1.25rem; max-width: 1200px; margin: 0 auto; }
 .drag-handle { cursor: grab; font-size: 1.5rem; padding: 0 .4rem; }
 .progress-bar { width: 100%; max-width: 420px; height: 14px; background: var(--leaf); border-radius: 999px; overflow: hidden; }
 .progress-bar span { display: block; height: 100%; background: var(--sage); transition: width .2s ease; }
+.homework-wrap { background: var(--white) center / contain no-repeat; border: 3px dashed var(--leaf); border-radius: 18px; }
+.homework-canvas { width: 100%; aspect-ratio: 10 / 7; display: block; touch-action: none; cursor: crosshair; }

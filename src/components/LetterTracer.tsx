@@ -80,8 +80,8 @@ export function LetterTracer({ char, onComplete }: { char: string; onComplete: (
         if (upto.length > 1) { strokePath(ctx, upto); ctx.stroke() }
       }
     })
-    // numbered start dots + arrow for the current stroke
-    letter.paths.forEach((p, i) => {
+    // numbered start dots + arrow for the current stroke (drawn last-to-first so the current dot is on top)
+    letter.paths.map((p, i) => [p, i] as const).reverse().forEach(([p, i]) => {
       if (st.done || i < st.stroke) return
       const g = strokeGuide(p)
       const x = g.start.x * SCALE, y = g.start.y * SCALE

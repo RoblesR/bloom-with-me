@@ -13,6 +13,7 @@ import { Flashcards } from './pages/Flashcards'
 import { SignersAdmin } from './pages/SignersAdmin'
 import { Payouts } from './pages/Payouts'
 import { Settings } from './pages/Settings'
+import { Homework } from './pages/Homework'
 import { CurrentChildContext } from './lib/profile/CurrentChild'
 import { SessionContext } from './lib/auth/Session'
 import { auth, type ParentAccount } from './lib/auth/auth'
@@ -23,6 +24,7 @@ const nav: NavItem[] = [
   { to: '/', label: 'Home' },
   { to: '/board', label: 'Talk board' },
   { to: '/trace', label: 'Trace & sign' },
+  { to: '/homework', label: 'Homework' },
   { to: '/signers', label: 'Meet our signers' },
 ]
 const grownUpNav: NavItem[] = [
@@ -58,6 +60,7 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/board" element={<Board />} />
             <Route path="/trace" element={<Trace />} />
+            <Route path="/homework" element={<Homework />} />
             <Route path="/signs" element={parent ? <SignLibrary /> : <Login />} />
             <Route path="/login" element={<Login />} />
             <Route path="/profiles" element={<Profiles />} />
