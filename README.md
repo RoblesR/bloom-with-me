@@ -19,7 +19,7 @@ confusion signal below).
 |---|---|---|
 | **Talk board** (triple channel) | `/board` | Every phrase plays **voice** (Web Speech API at a slower 0.8 rate), a **sign panel** (real clips back-to-back), and a **main picture**, all at once. "X or Y" questions become big tappable choice cards, one per option. Parents can attach their own photo to any picture or place (e.g. the local restaurant). Places the parent names get a generic labeled storefront, never a company logo. Restroom phrases show a boy or girl restroom pictogram chosen from the logged-in child's profile, which is independence training for reading the real door. Yes/no questions get Yes/No answer cards. All pictograms are original SVGs |
 | **Sideboard keyboard** | every screen (top-bar button) | Parent taps **Type a phrase** in the top bar and a big on-screen keyboard slides out. A typed phrase is saved forever and played right away. Phrases are ranked by usage count plus a decaying recency boost, and come seeded with "Do you need to go to the restroom?", "Are you thirsty?", "Do you want some water?" and more |
-| **Trace & sign** (WordLoop) | `/trace`, Homework words, flashcards, classroom turns | **Every word runs one shared sequence** (`src/lib/wordloop`): 1) the child traces each letter (constrained to stroke paths with a tolerance corridor, stroke order and direction, start dots and arrows, gentle snapping), with no fingerspelling yet; 2) the sign panel fingerspells the whole word letter by letter (verified letter clips, or labeled cards when a clip is missing), highlighting the current letter; 3) "You just spelled apple, great job!"; 4) the full-word sign (verified clip or "sign clip needed"); 5) the word is spoken. Each step waits for the previous one to end (clip/speech end events with a timeout fallback). Parents set the pause between steps and slow mode. Replay is in the top bar, and completion is logged to progress or the classroom turn |
+| **Trace & sign** (WordLoop) | `/trace`, Homework words, flashcards, classroom turns | **Every word runs one shared sequence** (`src/lib/wordloop`): 1) the child traces each letter (constrained to stroke paths with a tolerance corridor, stroke order and direction, start dots and arrows, gentle snapping), with no fingerspelling yet; 2) the sign panel fingerspells the whole word letter by letter (verified letter clips, or labeled cards when a clip is missing), highlighting the current letter; 3) "You just spelled apple, great job!"; 4) the full-word sign (verified clip or "sign clip needed"); 5) the word is spoken. Each step waits for the previous one to end (clip/speech end events with a timeout fallback). Parents set the pause between steps and slow mode. Replay is in the top bar, and completion is logged to progress or the classroom turn. **Bilingual:** with two spoken languages on, each letter is said in both, then ASL fingerspelling, then LSM/CSL, both praises, ASL then LSM/CSL word sign, and the word in both; replays follow the child's active language ([docs/LANGUAGES.md](docs/LANGUAGES.md)) |
 | **Homework** | `/homework` | Freeform crayon canvas for schoolwork, with an optional worksheet photo underneath |
 | **Grown-up sign in** | `/login`, `/profiles` | Email magic-link + 6-digit code sign-in via Supabase (labeled local demo mode when not configured), multiple child profiles (name, restroom sign: boy/girl/not set, optional photo), and a greeting by time of day: "Good morning, Jayden" / "Good afternoon, Eva" / "Good evening, …" |
 | **Confusion signal** | `/review` | Logged quietly, never shown to the child, when a question gets no response within 10 s, the child taps away within 3 s, or the same phrase repeats within 20 s. The parent review page filters by date range, lists phrases to practice, and exports **CSV** (`child, phrase, timestamp, signal`) for quarterly progress and grant impact reports |
@@ -31,6 +31,14 @@ confusion signal below).
 
 Accessibility: large tap targets (64 px buttons), WCAG AA colors on cream, `prefers-reduced-motion`
 respected globally, labeled controls and live regions for screen readers, keyboard support, and a skip link.
+
+## Languages
+
+Pick one or two spoken languages (English, Español, 中文) with one tap in the top bar (🗣). Every spoken
+element plays in both (primary first), and signs follow: English = ASL, Spanish = LSM (Mexican Sign Language),
+Chinese = CSL. A family's home languages (on the child profile) are the suggested pair. LSM and CSL clips are
+not recorded yet, so they show "not yet recorded": ASL is never substituted and nothing is generated.
+**Spanish and Chinese text needs native-speaker review.** See **[docs/LANGUAGES.md](docs/LANGUAGES.md)**.
 
 ## Setup
 
@@ -81,6 +89,7 @@ docs/SIGN_LIBRARY.md       sign source options, license facts, recording spec
 docs/SIGNER_PROGRAM.md     featured signer program, session spec, release outline
 docs/SUPABASE_SETUP.md     accounts + sync setup walkthrough
 docs/CLASSROOM.md          classroom mode, teacher setup, consent, why no biometrics
+docs/LANGUAGES.md          spoken languages + sign languages (ASL/LSM/CSL), bilingual order, voices, translation review
 ```
 
 **Local-first data.** Everything persists through the tiny async `KVStore` interface
