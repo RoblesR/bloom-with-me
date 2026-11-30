@@ -12,5 +12,8 @@ P=(psql -h "$DIR" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q)
 "${P[@]}" -c "create database t"
 cd "$(dirname "$0")/.."
 "${P[@]}" -d t -f supabase/tests/supabase_shim.sql
-for f in supabase/migrations/*.sql; do "${P[@]}" -d t -f "$f" 2>/dev/null; done
-"${P[@]}" -d t -f supabase/tests/rls_test.sql 2>&1 | grep -E "ok:|FAIL|PASSED|ERROR"
+# applied twice to prove the migrations are idempotent
+for pass in 1 2; do for f in supabase/migrations/*.sql; do "${P[@]}" -d t -f "$f" 2>/dev/null; done; done
+for t in supabase/tests/rls_test.sql supabase/tests/classroom_rls_test.sql; do
+  "${P[@]}" -d t -f "$t" 2>&1 | grep -E "ok:|FAIL|PASSED|ERROR"
+done
