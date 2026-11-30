@@ -117,3 +117,5 @@ main { padding: 1.25rem; max-width: 1200px; margin: 0 auto; }
 .osk-row { display: flex; gap: .35rem; justify-content: center; }
 .osk-key { flex: 1; min-height: 56px; min-width: 0; border-radius: 12px; border: 3px solid var(--leaf); background: var(--white); color: var(--forest); font: 800 1.2rem inherit; font-family: inherit; cursor: pointer; }
 .osk-key.wide { flex: 1.6; } .osk-key.space { flex: 5; } .osk-key.on { background: var(--leaf); }
+.avatar { width: 120px; height: 120px; border-radius: 50%; background: var(--gold); color: var(--forest); display: flex; align-items: center; justify-content: center; font: 700 3.5rem 'Fredoka', system-ui; }
+.greeting { font-family: 'Fredoka', system-ui; font-size: 1.3rem; font-weight: 700; }

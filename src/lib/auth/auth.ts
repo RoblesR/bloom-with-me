@@ -1,0 +1,59 @@
+import { getStore, uid } from '../storage/store'
+
+/**
+ * Parent auth by email magic link.
+ *
+ * ⚠️ STUB: LocalMagicLinkAuth runs entirely in the browser. It does NOT send email and
+ * offers no real security. It exists so the flow can be built and tested. Replace it with a
+ * real backend (e.g. Supabase Auth `signInWithOtp`, or Auth.js email provider) before any
+ * real family data is stored. The AuthBackend interface is the seam.
+ */
+export interface ParentAccount { id: string; email: string; createdAt: number }
+
+export interface MagicLinkRequest { email: string; token: string; expiresAt: number; /** Only the stub returns this. */ devLink?: string }
+
+export interface AuthBackend {
+  requestMagicLink(email: string): Promise<MagicLinkRequest>
+  verify(token: string): Promise<ParentAccount>
+  current(): Promise<ParentAccount | null>
+  signOut(): Promise<void>
+}
+
+const LINK_TTL = 15 * 60_000
+export const isValidEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim())
+
+export class LocalMagicLinkAuth implements AuthBackend {
+  async requestMagicLink(email: string): Promise<MagicLinkRequest> {
+    const clean = email.trim().toLowerCase()
+    if (!isValidEmail(clean)) throw new Error('Please enter a valid email.')
+    const token = uid('ml_')
+    const req: MagicLinkRequest = { email: clean, token, expiresAt: Date.now() + LINK_TTL }
+    await getStore().set(`magic:${token}`, req)
+    return { ...req, devLink: `/login?token=${encodeURIComponent(token)}` }
+  }
+
+  async verify(token: string): Promise<ParentAccount> {
+    const store = getStore()
+    const req = await store.get<MagicLinkRequest>(`magic:${token}`)
+    if (!req) throw new Error('This sign-in link is not valid.')
+    await store.del(`magic:${token}`)
+    if (Date.now() > req.expiresAt) throw new Error('This sign-in link expired. Please ask for a new one.')
+    let parent = await store.get<ParentAccount>(`parent:${req.email}`)
+    if (!parent) {
+      parent = { id: uid('parent_'), email: req.email, createdAt: Date.now() }
+      await store.set(`parent:${req.email}`, parent)
+    }
+    await store.set('session', parent.email)
+    return parent
+  }
+
+  async current() {
+    const store = getStore()
+    const email = await store.get<string>('session')
+    return email ? ((await store.get<ParentAccount>(`parent:${email}`)) ?? null) : null
+  }
+
+  async signOut() { await getStore().del('session') }
+}
+
+export const auth: AuthBackend = new LocalMagicLinkAuth()
