@@ -21,7 +21,7 @@ confusion signal below).
 | **Sideboard keyboard** | `/board` (side tab) | Parent taps the side tab and a big on-screen keyboard slides out. A typed phrase is saved forever and played right away. Phrases are ranked by usage count plus a decaying recency boost, and come seeded with "Do you need to go to the restroom?", "Are you thirsty?", "Do you want some water?" and more |
 | **Trace & sign** | `/trace` | Letters A–Z and a–z are defined as ordered stroke paths with a tolerance corridor. Ink renders only inside the corridor (masked canvas), and off-path drawing is ignored. Progress follows stroke order and direction from numbered start dots with arrows, with gentle snapping. On each letter: spoken praise, then the letter's fingerspelling clip. At the end: "You just spelled apple, great job!", then the full-word sign |
 | **Homework** | `/homework` | Freeform crayon canvas for schoolwork, with an optional worksheet photo underneath |
-| **Grown-up sign in** | `/login`, `/profiles` | Email magic-link flow (**stubbed locally**, see below), multiple child profiles (name, restroom sign: boy/girl/not set, optional photo), and a greeting by time of day: "Good morning, Jayden" / "Good afternoon, Eva" / "Good evening, …" |
+| **Grown-up sign in** | `/login`, `/profiles` | Email magic-link + 6-digit code sign-in via Supabase (labeled local demo mode when not configured), multiple child profiles (name, restroom sign: boy/girl/not set, optional photo), and a greeting by time of day: "Good morning, Jayden" / "Good afternoon, Eva" / "Good evening, …" |
 | **Confusion signal** | `/review` | Logged quietly, never shown to the child, when a question gets no response within 10 s, the child taps away within 3 s, or the same phrase repeats within 20 s. The parent review page filters by date range, lists phrases to practice, and exports **CSV** (`child, phrase, timestamp, signal`) for quarterly progress and grant impact reports |
 | **Sign library** | `/signs` | Upload a recorded clip per gloss (stored on the device), with signer, license/release, a consent checkbox, and a Deaf-reviewed toggle. Shows coverage of the starter list |
 | **Featured signers** | `/signers`, `/admin/signers` | Public **Meet our signers** page (for TikTok marketing). Admin can add, remove, and reorder signers (drag or ↑/↓, order saved), set profile, links, optional self-described identity, release status, and rate, and attach sessions with gloss-tagged clips (time ranges or separate files) that flow into the sign library. Flashcards per session |
@@ -41,6 +41,10 @@ npm run build    # type-check + production build to dist/
 npm run og       # regenerate public/og.jpg (Python 3 + Pillow)
 ```
 
+**Accounts and cloud sync:** copy `.env.example` to `.env` and fill in your Supabase Project URL and anon key.
+Without them the app runs in a clearly labeled **local demo mode** (simulated sign-in, data on this device only).
+Step-by-step, non-developer setup: **[docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md)**.
+
 Brand: cream `#F4EFE4`, sage `#6E8F62`, forest `#1E4A32`, leaf `#D7E4CB`, coral `#B84332`, gold `#C8922A`.
 Assets: hand-authored `public/favicon.svg`, programmatic 1200×630 `public/og.jpg` (`scripts/make_og.py`), and
 `src/lib/og/site.json` (title, description, URL, og image). Non-game config, so there is no `x:game` meta
@@ -58,10 +62,13 @@ src/
                            playback policy (verified + licensed + non-synthetic only), playback steps
   lib/trace/               letter stroke paths (A–Z, a–z), corridor geometry, stroke-progress engine, praise
   lib/phrases/             phrase memory + ranking
-  lib/auth/, lib/profile/  magic-link auth (stub), child profiles, greeting
+  lib/auth/, lib/profile/  AuthBackend interface + demo auth, child profiles, greeting
+  lib/cloud/               Supabase auth (magic link + code), SupabaseStorage, SyncedStore (local-first, LWW)
+  lib/progress/            tracing progress events
   lib/confusion/           detector, log, date-range filter, CSV
   lib/signers/             featured signers, ordering, manifest integration, payouts
   components/, pages/      UI
+supabase/migrations/      tables, RLS, admins, kv_put, bloom-media bucket policies
 sign-library/manifest.json clip manifest (ships EMPTY) + `wanted` starter glosses
 sign-library/gloss-map.json editable English → ASL gloss map
 docs/SIGN_LIBRARY.md       sign source options, license facts, recording spec
@@ -69,15 +76,16 @@ docs/SIGNER_PROGRAM.md     featured signer program, session spec, release outlin
 ```
 
 **Local-first data.** Everything persists through the tiny async `KVStore` interface
-(`get / set / del / keys`) in IndexedDB on the device, and photos and clips are stored as Blobs. To move to a
-backend, implement `KVStore` (or replace the per-feature modules) with e.g. **Supabase**: Postgres tables for
-parents, children, phrases, confusion events, signers, sessions, and payouts; Storage buckets for photos and
-clips; Row Level Security per parent; then call `setStore(new SupabaseStore())`. Feature code doesn't change.
+(`get / set / del / keys`). In Supabase mode the app uses `SyncedStore`: IndexedDB on the device first, with changes
+pushed about a second later to Supabase (`family_kv` per parent, `org_kv` for admin-published content, and photos and clips in the
+private `bloom-media` bucket). Data is pulled and merged on sign-in. Conflicts resolve **last-write-wins by `updated_at`**, per key.
+Practice history is append-only, so it never conflicts. Details and caveats: [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md#how-syncing-works-plain-language).
 
-**Auth is a stub.** `LocalMagicLinkAuth` runs in the browser, shows the "magic link" on screen instead of
-emailing it, and provides no security. It sits behind the `AuthBackend` interface. Replace it with Supabase
-Auth (`signInWithOtp`) or similar **before storing any real family data**. Admin pages (sign library,
-signers, payouts, review, settings) currently require only a signed-in parent. Real admin roles are needed.
+**Auth.** Supabase mode: `signInWithOtp` sends a magic link that also includes a 6-digit code, for signing in on another device. There is
+no on-screen link. Demo mode (no env vars): `LocalMagicLinkAuth` simulates sign-in in the browser, provides no security,
+and the UI labels it everywhere. **Admin pages** (sign library, signers, payouts) require a row in the `admins`
+table. The UI guards and the database RLS both enforce it. Review and Settings require a signed-in parent and only ever show that
+parent's own data.
 
 ## Sign library plan (summary, full detail in `docs/SIGN_LIBRARY.md`)
 
@@ -108,8 +116,8 @@ See `docs/SIGNER_PROGRAM.md`. Clips from a signer enter the sign library only on
 1. **Record the starter sign library** with paid Deaf signers (first featured-signer sessions), then Deaf
    review, then `verified: true`. Today no sign clips ship, so every sign shows "Sign clip needed" plus
    fingerspelling letter cards.
-2. **Real auth + backend** (Supabase Auth + Postgres + Storage + RLS), admin roles, and family sharing across
-   devices.
+2. ~~Real auth + backend~~ Done: Supabase Auth, sync, RLS and admin roles. Next: finer-grained phrase merge
+   (per-phrase counters), a server-side signer play counter, and inviting a second parent to the same family.
 3. Host clips on a CDN. Move featured-signer session videos off-device.
 4. Deaf review of `gloss-map.json` and phrase-level clips (`PHRASE-…`) for common questions.
 5. Original static handshape diagrams for A–Z (still images, Deaf-reviewed) as a fingerspelling fallback.
