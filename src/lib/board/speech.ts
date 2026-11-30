@@ -22,7 +22,7 @@ export function speak(text: string, opts: SpeakOptions = {}): boolean {
   u.lang = 'en-US'
   const voice = pickVoice(synth.getVoices())
   if (voice) u.voice = voice
-  if (opts.onEnd) u.onend = () => opts.onEnd?.()
+  if (opts.onEnd) { let fired = false; const end = () => { if (!fired) { fired = true; opts.onEnd?.() } }; u.onend = end; u.onerror = end }
   synth.speak(u)
   return true
 }

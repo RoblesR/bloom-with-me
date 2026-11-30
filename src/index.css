@@ -192,3 +192,4 @@ body.inking .topbar, body.inking .sideboard { pointer-events: none; }
 .join-code { font-family: ui-monospace, monospace; font-size: 1.5rem; letter-spacing: .15em; background: var(--leaf); padding: .1rem .6rem; border-radius: 10px; }
 .consent span { font-weight: 600; }
 main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-right: clamp(1rem, 2.5vw, 4rem); }
+.word-progress .spelling { background: var(--gold); color: var(--forest); border-radius: 10px; border-color: var(--forest); transform: scale(1.15); transition: transform .15s ease; }

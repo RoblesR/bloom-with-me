@@ -6,9 +6,11 @@ export interface Settings {
   /** 0 to 1: how strongly ink snaps onto the letter's path (helps kids with motor challenges). */
   traceSnap: number
   traceCase: 'upper' | 'lower'
+  /** Pause between word steps (fingerspell, praise, sign, say), in ms at normal speed. */
+  stepPauseMs: number
 }
 
-export const DEFAULT_SETTINGS: Settings = { traceTolerance: 'normal', traceSnap: 0.6, traceCase: 'upper' }
+export const DEFAULT_SETTINGS: Settings = { traceTolerance: 'normal', traceSnap: 0.6, traceCase: 'upper', stepPauseMs: 600 }
 const KEY = 'bloom:settings'
 
 export function loadSettings(): Settings {
