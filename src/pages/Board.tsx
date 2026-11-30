@@ -1,17 +1,30 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { TripleOutput } from '../components/TripleOutput'
 import { Pictogram } from '../components/Pictogram'
-import { PRESET_PHRASES } from '../lib/board/presets'
+import { Sideboard } from '../components/Sideboard'
 import { pictogramFor } from '../lib/board/concepts'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
+import { addPhrase, deletePhrase, listPhrases, rankPhrases, recordUse, type SavedPhrase } from '../lib/phrases/phrases'
 
 export function Board() {
   const { child } = useCurrentChild()
   const [current, setCurrent] = useState<{ phrase: string; nonce: number } | null>(null)
   const [parentMode, setParentMode] = useState(false)
-  const [draft, setDraft] = useState('')
+  const [phrases, setPhrases] = useState<SavedPhrase[]>([])
 
-  const play = (phrase: string) => setCurrent({ phrase, nonce: Date.now() })
+  const refresh = useCallback(async () => setPhrases(rankPhrases(await listPhrases())), [])
+  useEffect(() => { refresh() }, [refresh])
+
+  const play = async (p: SavedPhrase) => {
+    setCurrent({ phrase: p.text, nonce: Date.now() })
+    await recordUse(p.id)
+    refresh()
+  }
+
+  const typed = async (text: string) => {
+    const p = await addPhrase(text, undefined)
+    await play(p)
+  }
 
   return (
     <div className="stack">
@@ -19,29 +32,27 @@ export function Board() {
         <h1>Talk board</h1>
         <label className="row" style={{ flexDirection: 'row', fontWeight: 700 }}>
           <input type="checkbox" checked={parentMode} onChange={(e) => setParentMode(e.target.checked)} style={{ width: 28, minHeight: 28 }} />
-          Grown-up mode (add photos)
+          Grown-up mode (add photos, remove phrases)
         </label>
       </div>
-      {current && (
-        <TripleOutput phrase={current.phrase} nonce={current.nonce} parentMode={parentMode} />
-      )}
-      <form className="row" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) play(draft.trim()) }}>
-        <label style={{ flex: 1 }}>
-          <span className="sr-only">Type a phrase to say</span>
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Type anything, e.g. Do you want pizza or tacos?" style={{ width: '100%' }} />
-        </label>
-        <button className="btn" type="submit">Say it</button>
-      </form>
-      <div className="phrase-grid" role="list" aria-label="Phrases">
-        {PRESET_PHRASES.map((p) => (
-          <div role="listitem" key={p}>
+      {current && <TripleOutput phrase={current.phrase} nonce={current.nonce} parentMode={parentMode} />}
+      <h2 className="sr-only">Saved phrases, most used first</h2>
+      <div className="phrase-grid" role="list" aria-label="Saved phrases, most used first">
+        {phrases.map((p) => (
+          <div role="listitem" key={p.id} className="stack" style={{ gap: '.3rem' }}>
             <button type="button" className="phrase-btn" onClick={() => play(p)} style={{ width: '100%' }}>
-              <Pictogram id={pictogramFor(p, child?.sex)} size={56} label="" />
-              <span>{p}</span>
+              <Pictogram id={pictogramFor(p.text, child?.sex)} size={56} label="" />
+              <span>{p.text}</span>
             </button>
+            {parentMode && (
+              <button type="button" className="btn small secondary" onClick={async () => { await deletePhrase(p.id); refresh() }}>
+                Remove<span className="sr-only"> {p.text}</span>
+              </button>
+            )}
           </div>
         ))}
       </div>
+      <Sideboard onSubmit={typed} />
     </div>
   )
 }
