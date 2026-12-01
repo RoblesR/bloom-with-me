@@ -77,6 +77,9 @@ describe('conflict rule', () => {
   it('routes keys to the right scope', () => {
     expect(scopeOf('children:abc')).toBe('family')
     expect(scopeOf('phrases')).toBe('family')
+    expect(scopeOf('lessons:week:1')).toBe('family')
+    expect(scopeOf('lessons:progress:c1')).toBe('family')
+    expect(scopeOf('public:lessons:week:1')).toBe('org')
     expect(scopeOf('confusion:cf_1')).toBe('family')
     expect(scopeOf('tracing:c1:tr_1')).toBe('family')
     expect(scopeOf('photo:mcdonald-s')).toBe('family')
