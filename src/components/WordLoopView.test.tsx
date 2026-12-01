@@ -132,3 +132,24 @@ describe('WordLoopView (real sign panel)', () => {
     expect(done).toHaveBeenLastCalledWith('DOG', 2)
   })
 })
+
+describe('WordLoop layout (word card + signer + tracer)', () => {
+  it('puts the word card and sign panel side by side above the isolated tracing area', async () => {
+    await mount('APPLE')
+    const card = document.querySelector('.word-card') as HTMLElement
+    const stage = document.querySelector('[data-testid="sign-stage"]') as HTMLElement
+    const ink = document.querySelector('.ink-region') as HTMLElement
+    const top = document.querySelector('.wordloop-top') as HTMLElement
+    const section = document.querySelector('.trace-section') as HTMLElement
+    expect(card).toBeTruthy()
+    expect(top).toContainElement(card)
+    expect(top).toContainElement(stage)
+    expect(section).toContainElement(ink)
+    expect(ink.contains(top)).toBe(false)
+    expect(card).toContainElement(document.querySelector('.word-progress')!)
+    expect(screen.getByText('Trace the word:')).toBeInTheDocument()
+    expect(section.contains(screen.getByText('Trace the word:'))).toBe(true)
+    expect(ink.contains(screen.getByText('Trace the word:'))).toBe(false)
+    expect(card.querySelector('[data-pictogram="apple"]')).toBeTruthy()
+  })
+})

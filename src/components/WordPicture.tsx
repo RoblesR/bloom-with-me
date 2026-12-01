@@ -1,0 +1,72 @@
+import { Pictogram, PICTOGRAM_LABELS } from './Pictogram'
+import { pictogramFor } from '../lib/board/concepts'
+
+const F = '#1E4A32', S = '#6E8F62', C = '#B84332', G = '#C8922A', W = '#FFFDF8'
+const stroke = { stroke: F, strokeWidth: 5, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
+
+/** Original smiling apple — Bloom palette, not clip art. */
+function Apple({ label, size }: { label: string; size: number }) {
+  return (
+    <svg viewBox="0 0 120 120" width={size} height={size} role="img" aria-label={label} data-pictogram="apple">
+      <g {...stroke}>
+        <path d="M60 28 c-22 2 -38 24 -38 48 c0 26 16 38 38 38 c22 0 38 -12 38 -38 c0 -24 -16 -46 -38 -48 z" fill={C} />
+        <path d="M60 28 c-8 14 -4 24 0 28 c4 -4 8 -14 0 -28 z" fill="#8B2A22" stroke="none" />
+        <path d="M60 22 v-8" />
+        <path d="M60 22 q18 -14 28 4 q-16 8 -28 4 z" fill={S} />
+        <path d="M44 64 q8 10 16 0" fill="none" stroke={W} strokeWidth={4} />
+        <circle cx="46" cy="54" r="3.2" fill={W} stroke="none" />
+        <circle cx="70" cy="54" r="3.2" fill={W} stroke="none" />
+        <path d="M52 72 q8 8 16 0" fill="none" stroke={W} strokeWidth={4} />
+        <ellipse cx="40" cy="48" rx="6" ry="3" fill={G} stroke="none" opacity="0.7" />
+      </g>
+    </svg>
+  )
+}
+
+function Dog({ label, size }: { label: string; size: number }) {
+  return (
+    <svg viewBox="0 0 120 120" width={size} height={size} role="img" aria-label={label} data-pictogram="dog">
+      <g {...stroke}>
+        <path d="M28 58 q8 -28 32 -28 q24 0 32 28 v28 q0 12 -16 12 h-32 q-16 0 -16 -12 z" fill={G} />
+        <path d="M36 40 l-16 -18 q-2 20 10 28" fill={C} />
+        <path d="M84 40 l16 -18 q2 20 -10 28" fill={C} />
+        <circle cx="50" cy="62" r="3.5" fill={F} stroke="none" />
+        <circle cx="70" cy="62" r="3.5" fill={F} stroke="none" />
+        <path d="M56 74 q4 6 8 0" fill="none" />
+        <ellipse cx="60" cy="72" rx="5" ry="3.5" fill={C} stroke="none" />
+      </g>
+    </svg>
+  )
+}
+
+function Cat({ label, size }: { label: string; size: number }) {
+  return (
+    <svg viewBox="0 0 120 120" width={size} height={size} role="img" aria-label={label} data-pictogram="cat">
+      <g {...stroke}>
+        <circle cx="60" cy="66" r="32" fill={G} />
+        <path d="M32 58 l8 -32 l22 20 z M88 58 l-8 -32 l-22 20 z" fill={C} />
+        <circle cx="48" cy="64" r="3.5" fill={F} stroke="none" />
+        <circle cx="72" cy="64" r="3.5" fill={F} stroke="none" />
+        <path d="M60 70 l-6 8 h12 z" fill={C} stroke="none" />
+        <path d="M54 82 q6 6 12 0" fill="none" />
+        <path d="M28 70 h-16 M28 78 h-14 M92 70 h16 M92 78 h14" fill="none" stroke={S} />
+      </g>
+    </svg>
+  )
+}
+
+/**
+ * Original pictures for the word card. Known words get a dedicated drawing; everything
+ * else reuses the board pictogram for that idea. No third-party or generated art.
+ */
+export function WordPicture({ word, size = 160 }: { word: string; size?: number }) {
+  const label = word.trim() || 'word'
+  const key = word.toUpperCase().replace(/[^A-Z]/g, '')
+  if (key === 'APPLE') return <Apple label={label} size={size} />
+  if (key === 'DOG') return <Dog label={label} size={size} />
+  if (key === 'CAT') return <Cat label={label} size={size} />
+  const id = pictogramFor(word)
+  return <Pictogram id={id} label={label} size={size} />
+}
+
+export { PICTOGRAM_LABELS }

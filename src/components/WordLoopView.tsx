@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom'
 import { TopBarTools } from './TopBar'
 import { InkRegion } from './InkRegion'
 import { LetterTracer } from './LetterTracer'
+import { WordPicture } from './WordPicture'
 import { useWordLoop, type PanelView, type UseWordLoopOptions } from '../lib/wordloop/useWordLoop'
 import type { LoopState } from '../lib/wordloop/wordLoop'
 import { loadSettings } from '../lib/settings'
 import { useLanguages } from '../lib/i18n/langPrefs'
 import { LANGUAGES, isLangCode, type SignLanguageCode } from '../lib/i18n/languages'
+import { letterColor, LETTER_PENDING } from '../lib/trace/letterColors'
 
 /** Which sign language is on the panel: always labeled, so an LSM gap is never mistaken for ASL. */
 function SlBadge({ sl }: { sl: SignLanguageCode }) {
@@ -16,6 +18,13 @@ function SlBadge({ sl }: { sl: SignLanguageCode }) {
 
 const PHASE_TEXT: Record<LoopState['phase'], string> = {
   trace: 'Trace each letter', fingerspell: 'Watch the fingerspelling', praise: 'Great job!', sign: 'Now the sign for the word', say: 'Say it!', done: 'All done!',
+}
+
+/** Centered lesson title when we know the word set; otherwise a short Sign & Trace label. */
+export function lessonHeading(word: string): string {
+  const w = word.toUpperCase().replace(/[^A-Z]/g, '')
+  if (w === 'APPLE') return 'Level 1: Fruits — Sign & Trace'
+  return 'Sign & Trace'
 }
 
 function Media(props: { view: PanelView; speed: number; onEnded: () => void }) {
@@ -69,10 +78,12 @@ export interface WordLoopViewProps extends UseWordLoopOptions {
   word: string
   /** Region label for screen readers. */
   label?: string
+  /** Optional back link, shown in the top bar when there is room. */
+  backTo?: string
 }
 
 /** The shared word experience: trace each letter, then fingerspell, praise, sign, say. */
-export function WordLoopView({ word, label, ...opts }: WordLoopViewProps) {
+export function WordLoopView({ word, label, backTo, ...opts }: WordLoopViewProps) {
   const loop = useWordLoop(word, opts)
   const { state, view } = loop
   const { langs, active } = useLanguages()
@@ -82,10 +93,18 @@ export function WordLoopView({ word, label, ...opts }: WordLoopViewProps) {
   const { letters, phase, index } = state
   const tracing = phase === 'trace'
   const show = (l: string) => (lower ? l.toLowerCase() : l)
+  const title = lessonHeading(word)
+  const letterCls = (k: number) => tracing ? (k < index ? 'done' : k === index ? 'now' : 'pending') : phase === 'fingerspell' ? (k === index ? 'now spelling' : k < index ? 'done' : 'pending') : 'done'
+  const letterStyle = (l: string, k: number) => {
+    const pending = (tracing && k > index) || (phase === 'fingerspell' && k > index)
+    return { color: pending ? LETTER_PENDING : letterColor(l, k, word) }
+  }
 
   return (
-    <div className="stack wordloop" data-phase={phase}>
+    <div className="wordloop" data-phase={phase}>
       <TopBarTools>
+        {backTo && <Link to={backTo} className="wordloop-back" aria-label="Back">←</Link>}
+        <p className="lesson-title">{title}</p>
         <button type="button" className="btn small" onClick={loop.replay} disabled={tracing || state.traced < letters.length}
           aria-label={bilingual ? `Replay in ${LANGUAGES[active].name}` : 'Replay'}>↻ Replay{bilingual ? ` (${LANGUAGES[active].short})` : ''}</button>
         <button type="button" className="btn small secondary" onClick={loop.restart}>Trace again</button>
@@ -98,21 +117,16 @@ export function WordLoopView({ word, label, ...opts }: WordLoopViewProps) {
           </span>
         )}
       </TopBarTools>
-      <p className="word-progress" aria-label={`${word}: ${PHASE_TEXT[phase]}`}>
-        {letters.map((l, k) => {
-          const cls = tracing ? (k < index ? 'done' : k === index ? 'now' : '') : phase === 'fingerspell' ? (k === index ? 'now spelling' : k < index ? 'done' : '') : 'done'
-          return <span key={k} className={cls} aria-current={(tracing || phase === 'fingerspell') && k === index ? 'true' : undefined}>{show(l)}</span>
-        })}
-      </p>
-      <div className="trace-layout">
-        <InkRegion label={label ?? `Tracing area for ${word.toLowerCase()}`}>
-          {tracing
-            ? <LetterTracer key={`${word}-${index}-${state.runs}`} char={show(letters[index])} onComplete={loop.letterTraced} />
-            : <div className="letter-card" style={{ minHeight: 300, justifyContent: 'center' }}><span className="letter" style={{ fontSize: 'clamp(3rem, 8vw, 7rem)' }}>{show(state.word)}</span></div>}
-        </InkRegion>
-        <section className="card stack sign-panel" aria-label="Sign panel">
-          <h2 style={{ margin: 0 }}>{tracing ? `Trace the letter ${show(letters[index])}` : PHASE_TEXT[phase]}</h2>
-          {tracing && <p>Start at the gold dot and follow the arrow. Letter {index + 1} of {letters.length}.</p>}
+      <div className="wordloop-top">
+        <article className="word-card" aria-label={`Word ${word}`}>
+          <WordPicture word={word} size={160} />
+          <p className="word-progress" aria-label={`${word}: ${PHASE_TEXT[phase]}`}>
+            {letters.map((l, k) => (
+              <span key={k} className={letterCls(k)} style={letterStyle(l, k)} aria-current={(tracing || phase === 'fingerspell') && k === index ? 'true' : undefined}>{show(l)}</span>
+            ))}
+          </p>
+        </article>
+        <section className="sign-panel" aria-label="Sign panel">
           <div className="sign-stage" aria-live="polite" data-testid="sign-stage">
             <Media view={view} speed={loop.speed} onEnded={loop.mediaEnded} />
           </div>
@@ -121,6 +135,17 @@ export function WordLoopView({ word, label, ...opts }: WordLoopViewProps) {
             <p className="muted small-print">Now: {LANGUAGES[state.lang].nativeName}{phase === 'fingerspell' || phase === 'sign' ? ` · ${LANGUAGES[state.lang].signLanguage}` : ''}</p>
           )}
         </section>
+      </div>
+      <div className="trace-section">
+        <div className="trace-section-bar">
+          <p className="trace-label">{tracing ? `Trace the word:` : PHASE_TEXT[phase]}</p>
+          {tracing && <p className="muted small-print">Letter {show(letters[index])}, {index + 1} of {letters.length}. Start at the gold dot and follow the arrow.</p>}
+        </div>
+        <InkRegion label={label ?? `Tracing area for ${word.toLowerCase()}`}>
+          {tracing
+            ? <LetterTracer key={`${word}-${index}-${state.runs}`} char={show(letters[index])} onComplete={loop.letterTraced} />
+            : <div className="letter-card" style={{ minHeight: 0, justifyContent: 'center' }}><span className="letter" style={{ fontSize: 'clamp(2rem, 6vw, 5rem)' }}>{show(state.word)}</span></div>}
+        </InkRegion>
       </div>
     </div>
   )

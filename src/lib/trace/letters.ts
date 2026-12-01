@@ -4,7 +4,11 @@ import type { Pt } from './geometry'
  * Letter shapes as ordered strokes in a 100x100 box (y grows downward), drawn in school
  * stroke order and direction. Uppercase: cap height 15 to 85. Lowercase: x-height 45 to 85,
  * ascenders to 15, descenders to about 98. Edit here to match your school's handwriting program.
+ *
+ * Ruled handwriting lines are drawn at these y values. Letters are not moved to fit the lines.
  */
+export const LETTER_LINES = { cap: 15, xHeight: 45, baseline: 85, descender: 98 } as const
+
 type Seg = Pt[]
 
 /** Straight line from (x1,y1) to (x2,y2). */

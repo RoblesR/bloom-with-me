@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { initialState, letterProgress, makeLetter, step, strokeGuide, TOLERANCE, type TraceState } from '../lib/trace/tracer'
+import { LETTER_LINES } from '../lib/trace/letters'
 import type { Pt } from '../lib/trace/geometry'
 import { loadSettings } from '../lib/settings'
 import { useInkPointer } from '../lib/ui/useInkPointer'
@@ -51,6 +52,22 @@ export function LetterTracer({ char, onComplete }: { char: string; onComplete: (
     const st = state.current
     ctx.clearRect(0, 0, PX, PX)
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+    // Kindergarten handwriting paper (cosmetic). Lines sit on existing letter metrics.
+    ctx.fillStyle = C.white
+    ctx.fillRect(0, 0, PX, PX)
+    const yCap = LETTER_LINES.cap * SCALE
+    const yMid = LETTER_LINES.xHeight * SCALE
+    const yBase = LETTER_LINES.baseline * SCALE
+    ctx.strokeStyle = '#C4473A'
+    ctx.lineWidth = 2.5
+    ctx.setLineDash([])
+    ctx.beginPath(); ctx.moveTo(0, yCap); ctx.lineTo(PX, yCap); ctx.stroke()
+    ctx.beginPath(); ctx.moveTo(0, yBase); ctx.lineTo(PX, yBase); ctx.stroke()
+    ctx.strokeStyle = '#8AA0B4'
+    ctx.lineWidth = 2
+    ctx.setLineDash([7, 7])
+    ctx.beginPath(); ctx.moveTo(0, yMid); ctx.lineTo(PX, yMid); ctx.stroke()
+    ctx.setLineDash([])
     // corridor
     ctx.strokeStyle = C.leaf; ctx.lineWidth = tol * 2 * SCALE
     letter.paths.forEach((p) => { strokePath(ctx, p.pts); ctx.stroke() })
@@ -137,12 +154,12 @@ export function LetterTracer({ char, onComplete }: { char: string; onComplete: (
   if (!letter) return <p className="notice">No tracing path for “{char}” yet.</p>
   const strokes = letter.paths.length
   return (
-    <div className="stack" style={{ alignItems: 'center', gap: '.5rem' }}>
+    <div className="letter-tracer">
       <canvas
         ref={canvas}
         width={PX}
         height={PX}
-        className="trace-canvas"
+        className="trace-canvas handwriting-paper"
         role="img"
         aria-label={`Trace the letter ${char}. Start at the gold dot number ${strokeNo} and follow the arrow. Stroke ${Math.min(strokeNo, strokes)} of ${strokes}.`}
         {...pointer}

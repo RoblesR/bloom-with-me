@@ -38,7 +38,7 @@ export function Trace() {
         {parent && <Link className="btn small secondary" to="/settings">Tracing settings</Link>}
       </TopBarTools>
       <h1 className="sr-only">Trace and sign</h1>
-      <WordLoopView key={word} word={word}
+      <WordLoopView key={word} word={word} backTo="/"
         onLetterTraced={(l) => recordTracing(child?.id, 'letter', l)}
         onComplete={(w, run) => { if (run === 1) recordTracing(child?.id, 'word', w) }} />
     </div>

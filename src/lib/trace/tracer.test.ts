@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { UPPER, LOWER } from './letters'
 import { inCorridor, initialState, letterProgress, makeLetter, step, strokeGuide, type Letter, type TraceState } from './tracer'
 import { pointAt } from './geometry'
+import { LETTER_LINES, UPPER, LOWER } from './letters'
 
 const opts = { tolerance: 10, snap: 0 }
 
@@ -96,5 +96,20 @@ describe('stroke progress', () => {
       for (let i = 0; i < L.paths.length; i++) st = traceStroke(L, st, i)
       expect(st.done, ch).toBe(true)
     }
+  })
+})
+
+
+describe('handwriting line metrics', () => {
+  it('keeps cap, x-height, and baseline at the documented letter-box coordinates', () => {
+    expect(LETTER_LINES).toEqual({ cap: 15, xHeight: 45, baseline: 85, descender: 98 })
+    const aTop = Math.min(...UPPER.A.flat().map((p) => p.y))
+    const aBase = Math.max(...UPPER.A.flat().map((p) => p.y))
+    expect(aTop).toBe(LETTER_LINES.cap)
+    expect(aBase).toBe(LETTER_LINES.baseline)
+    const xTop = Math.min(...LOWER.x.flat().map((p) => p.y))
+    const xBase = Math.max(...LOWER.x.flat().map((p) => p.y))
+    expect(xTop).toBe(LETTER_LINES.xHeight)
+    expect(xBase).toBe(LETTER_LINES.baseline)
   })
 })

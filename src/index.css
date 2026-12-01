@@ -200,14 +200,104 @@ main {
 .gloss { background: var(--forest); color: var(--cream); border-radius: 8px; padding: .1rem .5rem; font-weight: 800; letter-spacing: .03em; font-size: .9rem; }
 .small-print { font-size: .9rem; margin: 0; }
 
-/* Tracing */
+/* Tracing — outer WordLoop layout (word card + signer on top, tracer underneath). */
+.wordloop {
+  display: flex; flex-direction: column; gap: .7rem; min-height: 0;
+  height: calc(100dvh - var(--bar-h) - var(--dead-zone) - 1.25rem);
+  overflow: hidden;
+}
+.wordloop-top {
+  display: grid; grid-template-columns: 3fr 2fr; gap: .8rem;
+  flex: 0 1 42%; min-height: 0; max-height: 46%;
+}
+.word-card {
+  display: flex; align-items: center; gap: 1rem; min-width: 0; min-height: 0;
+  background: var(--cream); border: 6px solid var(--gold); border-radius: 22px;
+  padding: .6rem 1rem; overflow: hidden;
+}
+.word-card svg, .word-card img { flex: 0 0 auto; width: auto; height: min(160px, 100%); max-height: 100%; }
+.word-progress {
+  display: flex; gap: .15em; font-family: 'Fredoka', system-ui;
+  font-size: clamp(2.2rem, 6vw, 4.8rem); font-weight: 700; margin: 0; line-height: 1;
+  letter-spacing: .02em; flex-wrap: wrap; align-items: baseline;
+  /* dark outline keeps bright letter colors readable on cream */
+  -webkit-text-stroke: 1.5px var(--forest);
+  paint-order: stroke fill;
+}
+.word-progress span { min-width: .7em; text-align: center; }
+.word-progress .now { transform: scale(1.08); }
+.word-progress .spelling { background: transparent; transform: scale(1.12); }
+.sign-panel {
+  display: flex; flex-direction: column; gap: .35rem; min-width: 0; min-height: 0;
+  background: var(--leaf); border-radius: 22px; padding: .45rem; overflow: hidden;
+}
+.wordloop .sign-stage {
+  flex: 1 1 auto; aspect-ratio: auto; min-height: 0; height: auto;
+  background: #1a1a1a; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.wordloop .sign-stage .letter-card, .wordloop .sign-stage .stack { color: var(--cream); }
+.wordloop .sign-stage .muted { color: #E8E0D4; }
+.trace-section { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: .3rem; }
+.trace-section-bar { display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap; flex: 0 0 auto; }
+.trace-label { font-family: 'Fredoka', system-ui; font-size: 1.25rem; font-weight: 700; margin: 0; }
+.trace-section .ink-region { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+.letter-tracer {
+  height: 100%; max-height: 100%; min-height: 0; width: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem;
+}
+.letter-tracer .progress-bar { flex: 0 0 auto; width: min(100%, 280px); }
+
 .trace-layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, 420px) 1fr; }
 @media (max-width: 760px) { .trace-layout { grid-template-columns: 1fr; } }
-.trace-canvas { width: min(100%, 420px, calc(100dvh - var(--bar-h) - var(--dead-zone) - 120px)); min-width: 220px; aspect-ratio: 1; touch-action: none; background: var(--white); border-radius: 18px; border: 3px dashed var(--leaf); cursor: crosshair; }
-.word-progress { display: flex; gap: .4rem; font-family: 'Fredoka', system-ui; font-size: 2.4rem; font-weight: 700; margin: 0; }
-.word-progress span { min-width: 2.2rem; text-align: center; border-bottom: 5px solid var(--leaf); color: var(--sage-dark); }
-.word-progress .now { border-color: var(--gold); color: var(--forest); }
-.word-progress .done { border-color: var(--sage); color: var(--forest); }
+.trace-canvas {
+  width: auto; height: auto; flex: 0 1 auto;
+  max-height: min(100%, calc(100% - 1.25rem), 420px);
+  max-width: 100%;
+  min-width: 120px; min-height: 120px;
+  aspect-ratio: 1; touch-action: none; cursor: crosshair;
+  background: var(--white); border-radius: 16px; border: 1px solid #E4DDD0;
+  box-shadow: 0 1px 0 rgba(30,74,50,.06);
+}
+.trace-canvas.handwriting-paper { background: #FFFDF8; }
+.wordloop-back {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; min-width: 44px; border-radius: 50%;
+  background: var(--forest); color: var(--cream); text-decoration: none;
+  font: 700 1.2rem/1 'Fredoka', system-ui; flex: 0 0 auto;
+}
+.lesson-title {
+  margin: 0; font-family: 'Fredoka', system-ui; font-size: 1.15rem; font-weight: 700;
+  white-space: nowrap; flex: 1 1 auto; text-align: center;
+}
+
+/* Phone: compact word card + signer side by side, tracer below. */
+@media (max-width: 700px) {
+  .wordloop-top { grid-template-columns: 1fr 1fr; flex-basis: 34%; max-height: 38%; }
+  .word-card { flex-direction: column; justify-content: center; gap: .3rem; padding: .45rem; border-width: 4px; }
+  .word-card svg, .word-card img { height: min(72px, 30%); }
+  .word-progress { font-size: clamp(1.5rem, 7vw, 2.2rem); -webkit-text-stroke-width: 1px; }
+  .lesson-title { display: none; } /* keep the compact bar at 51/46px */
+  .trace-canvas { min-width: 140px; min-height: 140px; }
+}
+
+/* Phone landscape: a short top row so the tracing paper stays on screen. */
+@media (max-height: 500px) {
+  .wordloop { gap: .3rem; }
+  .wordloop-top { flex: 0 0 auto; max-height: 42%; min-height: 88px; }
+  .word-card { padding: .3rem .5rem; border-width: 4px; gap: .4rem; }
+  .word-card svg, .word-card img { height: min(64px, 80%); }
+  .word-progress { font-size: clamp(1.4rem, 5vh, 2rem); }
+  .trace-label { font-size: 1rem; }
+  .lesson-title { display: none; }
+  .trace-canvas { min-width: 100px; min-height: 100px; }
+  .trace-section-bar .small-print { display: none; }
+}
+
+/* Tablet portrait: side-by-side if it fits (768px). */
+@media (min-width: 701px) and (max-width: 900px) and (min-height: 501px) {
+  .wordloop-top { grid-template-columns: 3fr 2fr; max-height: 36%; }
+}
 
 /* Sideboard keyboard */
 .sideboard-tab { white-space: nowrap; }
@@ -285,7 +375,7 @@ body.inking .topbar, body.inking .sideboard { pointer-events: none; }
 .join-code { font-family: ui-monospace, monospace; font-size: 1.5rem; letter-spacing: .15em; background: var(--leaf); padding: .1rem .6rem; border-radius: 10px; }
 .consent span { font-weight: 600; }
 main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-right: clamp(1rem, 2.5vw, 4rem); }
-.word-progress .spelling { background: var(--gold); color: var(--forest); border-radius: 10px; border-color: var(--forest); transform: scale(1.15); transition: transform .15s ease; }
+.wordloop .word-progress .spelling { background: transparent; transform: scale(1.12); }
 
 /* Spoken-language picker (top bar). Its options open inside the bar, never over the page. */
 .lang-picker { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; position: relative; }
