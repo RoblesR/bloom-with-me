@@ -7,6 +7,9 @@ import './lib/cloud/cloud'
 import App from './App.tsx'
 // Registers featured signers' released clips as a sign library source.
 import './lib/signers/store'
+import { registerServiceWorker } from './lib/pwa/register'
+
+registerServiceWorker()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

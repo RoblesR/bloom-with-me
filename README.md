@@ -57,6 +57,8 @@ npm run og       # regenerate public/og.jpg (Python 3 + Pillow)
 Without them the app runs in a clearly labeled **local demo mode** (simulated sign-in, data on this device only).
 Step-by-step, non-developer setup: **[docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md)**.
 
+**Install on a phone:** this repo has a web app manifest, icons, and a service worker (`public/sw.js`). A commit does not update grok.me. See **[docs/PWA.md](docs/PWA.md)**.
+
 Brand: cream `#F4EFE4`, sage `#6E8F62`, forest `#1E4A32`, leaf `#D7E4CB`, coral `#B84332`, gold `#C8922A`.
 Assets: hand-authored `public/favicon.svg`, programmatic 1200×630 `public/og.jpg` (`scripts/make_og.py`), and
 `src/lib/og/site.json` (title, description, URL, og image). Non-game config, so there is no `x:game` meta
@@ -90,6 +92,7 @@ docs/SIGNER_PROGRAM.md     featured signer program, session spec, release outlin
 docs/SUPABASE_SETUP.md     accounts + sync setup walkthrough
 docs/CLASSROOM.md          classroom mode, teacher setup, consent, why no biometrics
 docs/LANGUAGES.md          spoken languages + sign languages (ASL/LSM/CSL), bilingual order, voices, translation review
+docs/PWA.md                install on iPhone/Android, service worker rules, site URL for link previews, how to go live
 ```
 
 **Local-first data.** Everything persists through the tiny async `KVStore` interface
