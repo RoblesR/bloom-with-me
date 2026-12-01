@@ -77,8 +77,8 @@ Same technical spec as `SIGN_LIBRARY.md` → *Recording spec*, plus:
 3. **Grant of rights:** use of the recordings and the signer's name, image, voice, and likeness in the app,
    website, social media (including TikTok), grant applications, and impact reports. State the term,
    territory, media, and whether the grant is exclusive.
-4. **Commercial context, disclosed plainly:** the app is free for participating schools and families, has a
-   paid tier, and takes donations. Bloom may use clips in marketing.
+4. **Commercial context, disclosed plainly:** the app is free for people who join the Bloom program.
+   Schools outside the program pay for access. Bloom may use clips in marketing.
 5. **Edits:** Bloom may trim clips into individual signs and slow down playback. It may not alter
    handshapes or facial grammar, create synthetic or AI-generated likenesses, or train generative models on
    the signer's recordings without separate written consent.

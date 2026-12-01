@@ -19,8 +19,8 @@ export function Home() {
       <section className="card">
         <h2>Part of Bloom</h2>
         <p>
-          Bloom With Me is the front door to <strong>Bloom</strong>, a nonprofit program. It is free for participating
-          schools and families. A paid tier and donations keep it running.
+          Bloom With Me is the front door to <strong>Bloom</strong>, a nonprofit program. It is free for people who
+          join the Bloom program. Schools outside the program pay for access.
         </p>
       </section>
     </div>

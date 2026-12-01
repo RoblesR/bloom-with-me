@@ -2,8 +2,8 @@
 
 **Sign, speak, and see it together.** A calm sign language and communication web app for kids with
 Down syndrome, autism, and speech differences, and the grown-ups who love them. Built by Ricardo Robles as the
-front door to **Bloom**, a nonprofit program. It is free for participating schools and families, with a paid
-tier and donations funding operations. State grants need impact reporting, and the app produces it (see the
+front door to **Bloom**, a nonprofit program. It is free for people who join the Bloom program. Schools
+outside the program pay for access. State grants need impact reporting, and the app produces it (see the
 confusion signal below).
 
 > **No generated or animated signing. Anywhere.** Every sign is a real person: a recorded Deaf or native ASL
