@@ -39,8 +39,10 @@ export function Sideboard({ onSubmit }: { onSubmit: (text: string) => void }) {
 
   return (
     <>
-      <button type="button" className="btn small coral sideboard-tab" aria-expanded={open} aria-controls="sideboard" onClick={() => setOpen((o) => !o)}>
-        <span aria-hidden="true">⌨</span> {open ? 'Close' : 'Type a phrase'}
+      <button type="button" className="btn small coral sideboard-tab" aria-expanded={open} aria-controls="sideboard"
+        aria-label={open ? 'Close' : 'Type a phrase'} onClick={() => setOpen((o) => !o)}>
+        <span aria-hidden="true">⌨</span>
+        <span className="sideboard-tab-label">{open ? 'Close' : 'Type a phrase'}</span>
       </button>
       <aside ref={panel} id="sideboard" className={`sideboard ${open ? 'open' : ''}`} aria-label="Parent keyboard" aria-hidden={!open} inert={!open}>
         <h2>Type a phrase</h2>

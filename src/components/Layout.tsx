@@ -1,4 +1,4 @@
-import { NavLink, Link } from 'react-router-dom'
+import { NavLink, Link, useLocation } from 'react-router-dom'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Sideboard } from './Sideboard'
 import { PhraseHandlerContext, TopBarSlot, type PhraseHandler } from './TopBar'
@@ -8,7 +8,26 @@ import { LanguagePicker } from './LanguagePicker'
 import { detectLanguage, getLanguages, setActiveLanguage } from '../lib/i18n/langPrefs'
 import { sayPhrase } from '../lib/i18n/say'
 
-export interface NavItem { to: string; label: string }
+export interface NavItem { to: string; label: string; short?: string; icon?: string }
+
+/** Icons and short labels for the compact (phone / short-landscape) bar. */
+const NAV_META: Record<string, { short: string; icon: string }> = {
+  '/': { short: 'Home', icon: '🏠' },
+  '/board': { short: 'Talk', icon: '💬' },
+  '/trace': { short: 'Trace', icon: '✍️' },
+  '/homework': { short: 'Homework', icon: '📝' },
+  '/signers': { short: 'Meet', icon: '👋' },
+  '/profiles': { short: 'Children', icon: '👪' },
+  '/review': { short: 'Review', icon: '📋' },
+  '/settings': { short: 'Settings', icon: '⚙️' },
+  '/classroom': { short: 'Class', icon: '🏫' },
+  '/signs': { short: 'Signs', icon: '🖐️' },
+  '/admin/signers': { short: 'Signers', icon: '⭐' },
+}
+const PRIMARY = new Set(['/', '/board', '/trace', '/homework', '/signers'])
+const meta = (n: NavItem) => ({ short: n.short ?? NAV_META[n.to]?.short ?? n.label, icon: n.icon ?? NAV_META[n.to]?.icon ?? '•' })
+
+const SHORT_LANDSCAPE = '(max-height: 500px) and (orientation: landscape)'
 
 /**
  * Fixed top bar holding every action: nav, account/sync, the parent keyboard and the current
@@ -18,22 +37,55 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
   const bar = useRef<HTMLElement>(null)
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
   const handler = useRef<PhraseHandler | null>(null)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [away, setAway] = useState(false)
+  const location = useLocation()
   useDeliberateTaps(bar)
+
+  const primary = nav.filter((n) => PRIMARY.has(n.to))
+  const secondary = nav.filter((n) => !PRIMARY.has(n.to))
+  // If a page isn't in the primary set (unknown item), keep it in the main nav so it isn't lost.
+  const extraPrimary = nav.filter((n) => !PRIMARY.has(n.to) && !NAV_META[n.to])
+  const mainNav = [...primary, ...extraPrimary]
+
+  useEffect(() => { setMoreOpen(false); setAway(false) }, [location.pathname])
 
   useLayoutEffect(() => {
     const el = bar.current
     if (!el) return
-    const apply = () => document.documentElement.style.setProperty('--bar-h', `${Math.ceil(el.getBoundingClientRect().height)}px`)
+    const apply = () => {
+      const peek = el.classList.contains('is-away')
+      const h = peek ? 0 : Math.ceil(el.getBoundingClientRect().height)
+      document.documentElement.style.setProperty('--bar-h', `${h}px`)
+    }
     apply()
     if (typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver(apply)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+  }, [away, moreOpen])
+
+  useEffect(() => {
+    const main = document.getElementById('main')
+    if (!main || kiosk) return
+    let last = 0
+    const onScroll = () => {
+      const short = window.matchMedia?.(SHORT_LANDSCAPE)?.matches ?? false
+      if (!short) { setAway(false); return }
+      const y = main.scrollTop
+      if (y > last && y > 20) { setMoreOpen(false); setAway(true) }
+      else if (y < last - 8) setAway(false)
+      last = y
+    }
+    main.addEventListener('scroll', onScroll, { passive: true })
+    const mq = window.matchMedia?.(SHORT_LANDSCAPE)
+    const onMq = () => { if (!mq?.matches) setAway(false) }
+    mq?.addEventListener?.('change', onMq)
+    return () => { main.removeEventListener('scroll', onScroll); mq?.removeEventListener?.('change', onMq) }
+  }, [kiosk])
 
   const registry = useRef({ set: (h: PhraseHandler | null) => { handler.current = h } }).current
   const onTyped = useCallback(async (text: string) => {
-    // Typing in a language makes it the active one (e.g. a parent types in Spanish).
     const typedIn = detectLanguage(text, getLanguages())
     setActiveLanguage(typedIn)
     if (handler.current) return handler.current(text)
@@ -42,31 +94,70 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
   }, [])
   useEffect(() => () => { handler.current = null }, [])
 
+  const link = (n: NavItem) => {
+    const m = meta(n)
+    return (
+      <NavLink key={n.to} to={n.to} end={n.to === '/'} aria-label={n.label} className="nav-link">
+        <span className="nav-icon" aria-hidden="true">{m.icon}</span>
+        <span className="nav-label-full">{n.label}</span>
+        <span className="nav-label-short">{m.short}</span>
+      </NavLink>
+    )
+  }
+
   return (
     <PhraseHandlerContext.Provider value={registry}>
       <TopBarSlot.Provider value={slot}>
         <a href="#main" className="sr-only">Skip to content</a>
-        <header className={`topbar ${kiosk ? 'kiosk' : ''}`} ref={bar}>
-          <div className="topbar-row">
+        <header className={`topbar ${kiosk ? 'kiosk' : ''} ${away ? 'is-away' : ''}`} ref={bar}>
+          <div className="topbar-inner">
             <Link to={kiosk ? '#' : '/'} className="brand" aria-label="Bloom With Me home" onClick={kiosk ? (e) => e.preventDefault() : undefined}>
               <img src="/favicon.svg" alt="" />
-              <span>Bloom With Me</span>
+              <span className="brand-name">Bloom With Me</span>
             </Link>
             {!kiosk && (
               <nav className="app-nav" aria-label="Main">
-                {nav.map((n) => (
-                  <NavLink key={n.to} to={n.to} end={n.to === '/'}>{n.label}</NavLink>
-                ))}
+                {mainNav.map(link)}
+                {secondary.map((n) => {
+                  const m = meta(n)
+                  return (
+                    <NavLink key={n.to} to={n.to} end={n.to === '/'} aria-label={n.label} className="nav-link nav-desktop-only">
+                      <span className="nav-icon" aria-hidden="true">{m.icon}</span>
+                      <span className="nav-label-full">{n.label}</span>
+                      <span className="nav-label-short">{m.short}</span>
+                    </NavLink>
+                  )
+                })}
               </nav>
             )}
-            {!kiosk && right}
-          </div>
-          <div className="topbar-row topbar-tools-row">
+            {!kiosk && right && <div className="topbar-account">{right}</div>}
+            <div className="topbar-break" aria-hidden="true" />
             <div className="topbar-tools" ref={setSlot} role="toolbar" aria-label="Page tools" />
-            <LanguagePicker />
-            {!kiosk && <Sideboard onSubmit={onTyped} />}
+            <div className="topbar-end">
+              <LanguagePicker />
+              {!kiosk && <Sideboard onSubmit={onTyped} />}
+              {!kiosk && (
+                <button type="button" className="topbar-more-btn" aria-expanded={moreOpen} aria-controls="topbar-more"
+                  onClick={() => { setAway(false); setMoreOpen((o) => !o) }}>
+                  {moreOpen ? '✕' : 'More'}
+                </button>
+              )}
+            </div>
           </div>
+          {moreOpen && !kiosk && (
+            <div id="topbar-more" className="topbar-more-panel" role="region" aria-label="More">
+              {secondary.length > 0 && (
+                <nav className="topbar-more-nav" aria-label="More pages">
+                  {secondary.map(link)}
+                </nav>
+              )}
+              {right && <div className="topbar-more-account">{right}</div>}
+            </div>
+          )}
         </header>
+        {away && !kiosk && (
+          <button type="button" className="topbar-reveal" aria-label="Show menu" onClick={() => setAway(false)}>☰ Menu</button>
+        )}
         <main id="main" className={kiosk ? 'kiosk' : undefined}>{children}</main>
       </TopBarSlot.Provider>
     </PhraseHandlerContext.Provider>
