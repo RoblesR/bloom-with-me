@@ -9,8 +9,11 @@ import type { SignSource } from '../lib/sign/signSource'
 import type { SignClip } from '../lib/sign/types'
 
 // Tracing itself is covered by the tracer tests; here a button stands in for "letter traced".
-vi.mock('./LetterTracer', () => ({
-  LetterTracer: ({ char, onComplete }: { char: string; onComplete: () => void }) => <button type="button" onClick={onComplete}>trace {char}</button>,
+vi.mock('./WordTraceLine', () => ({
+  WordTraceLine: ({ letters, index, onComplete }: { letters: string[]; index: number; onComplete: () => void }) =>
+    index < letters.length
+      ? <button type="button" onClick={onComplete}>trace {letters[index]}</button>
+      : <div data-testid="word-trace-done">word complete</div>,
 }))
 
 const clip = (gloss: string, extra: Partial<SignClip> = {}): SignClip => ({ gloss, videoUrl: `https://cdn.example/${gloss}.mp4`, signer: 'Maria', license: 'Bloom talent release v1', source: 'test', verified: true, kind: 'fingerspell', ...extra })
@@ -29,7 +32,10 @@ const tick = async (ms: number) => { await act(async () => { await vi.advanceTim
 const stage = () => screen.getByTestId('sign-stage')
 const current = () => document.querySelector('.word-progress [aria-current="true"]')?.textContent ?? null
 
-beforeEach(() => { vi.useFakeTimers(); spoken = []; pendingSpeech = null; localStorage.clear() })
+beforeEach(() => {
+    vi.useFakeTimers(); spoken = []; pendingSpeech = null; localStorage.clear()
+    localStorage.setItem('bloom:settings', JSON.stringify({ celebrateAnimations: false }))
+  })
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
 async function mount(word: string, extra: { speed?: number; onComplete?: (w: string, r: number) => void } = {}) {
@@ -151,5 +157,28 @@ describe('WordLoop layout (word card + signer + tracer)', () => {
     expect(section.contains(screen.getByText('Trace the word:'))).toBe(true)
     expect(ink.contains(screen.getByText('Trace the word:'))).toBe(false)
     expect(card.querySelector('[data-pictogram="apple"]')).toBeTruthy()
+  })
+})
+
+
+describe('lesson title and celebration', () => {
+  it('uses the weekly subject title instead of a hardcoded fruits heading', async () => {
+    render(<MemoryRouter><Layout nav={[]}><WordLoopView word="APPLE" lessonTitle="Week 1: Food — Sign & Trace" source={source} pauseMs={0} speak={speak} languages={() => ['en']} announceLetters={false} /></Layout></MemoryRouter>)
+    await tick(0)
+    expect(screen.getByText('Week 1: Food — Sign & Trace')).toBeInTheDocument()
+    expect(screen.queryByText(/Level 1: Fruits/)).toBeNull()
+  })
+
+  it('applies the celebration class at the praise step and removes it after 1.6s', async () => {
+    localStorage.setItem('bloom:settings', JSON.stringify({ celebrateAnimations: true }))
+    await mount('DOG')
+    const art = () => screen.getByTestId('word-card-art')
+    expect(art()).not.toHaveClass('is-celebrating')
+    await traceWord('DOG')
+    await tick(3 * (LETTER_CARD_MS + 300))
+    expect(spoken[0]).toMatch(/great job/i)
+    expect(art()).toHaveClass('is-celebrating')
+    await tick(1600)
+    expect(art()).not.toHaveClass('is-celebrating')
   })
 })

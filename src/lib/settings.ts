@@ -10,9 +10,11 @@ export interface Settings {
   stepPauseMs: number
   /** Say each letter (in each spoken language that's on) as the child finishes tracing it. */
   announceLetters: boolean
+  /** Short hop on the word-card picture at the praise step. Default on. */
+  celebrateAnimations: boolean
 }
 
-export const DEFAULT_SETTINGS: Settings = { traceTolerance: 'normal', traceSnap: 0.6, traceCase: 'upper', stepPauseMs: 600, announceLetters: true }
+export const DEFAULT_SETTINGS: Settings = { traceTolerance: 'normal', traceSnap: 0.6, traceCase: 'upper', stepPauseMs: 600, announceLetters: true, celebrateAnimations: true }
 const KEY = 'bloom:settings'
 
 export function loadSettings(): Settings {

@@ -40,6 +40,10 @@ export function Settings() {
           <input type="checkbox" checked={s.announceLetters} onChange={(e) => update({ announceLetters: e.target.checked })} style={{ width: 28, minHeight: 28 }} />
           Say each letter out loud as it is traced (in each spoken language)
         </label>
+        <label style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <input type="checkbox" checked={s.celebrateAnimations !== false} onChange={(e) => update({ celebrateAnimations: e.target.checked })} style={{ width: 28, minHeight: 28 }} />
+          Celebration animation (a short hop on the picture when the word is finished)
+        </label>
         <label>Pause between steps: {(s.stepPauseMs / 1000).toFixed(1)} s
           <input type="range" min={0} max={3000} step={100} value={s.stepPauseMs} onChange={(e) => update({ stepPauseMs: Number(e.target.value) })} aria-label="Pause between steps in milliseconds" />
           <span className="muted" style={{ fontWeight: 400 }}>A longer pause gives your child more time to watch and process each step.</span>

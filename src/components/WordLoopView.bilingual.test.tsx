@@ -9,8 +9,11 @@ import { resetLanguageStore, setLanguages } from '../lib/i18n/langPrefs'
 import type { SignSource } from '../lib/sign/signSource'
 import type { SignClip } from '../lib/sign/types'
 
-vi.mock('./LetterTracer', () => ({
-  LetterTracer: ({ char, onComplete }: { char: string; onComplete: () => void }) => <button type="button" onClick={onComplete}>trace {char}</button>,
+vi.mock('./WordTraceLine', () => ({
+  WordTraceLine: ({ letters, index, onComplete }: { letters: string[]; index: number; onComplete: () => void }) =>
+    index < letters.length
+      ? <button type="button" onClick={onComplete}>trace {letters[index]}</button>
+      : <div data-testid="word-trace-done">word complete</div>,
 }))
 
 const clip = (id: string, extra: Partial<SignClip> = {}): SignClip => ({ gloss: id.split(':').pop()!, videoUrl: `https://cdn.example/${id.replace(':', '-')}.mp4`, signer: 'Signer', license: 'Bloom talent release v1', source: 'test', verified: true, kind: 'fingerspell', ...extra })
@@ -32,7 +35,7 @@ const finishSpeech = async () => { await act(async () => { const f = pending; pe
 const tick = async (ms: number) => { await act(async () => { await vi.advanceTimersByTimeAsync(ms) }) }
 const badge = () => screen.getByTestId('sign-language').textContent
 
-beforeEach(() => { vi.useFakeTimers(); spoken = []; pending = null; localStorage.clear(); sessionStorage.clear(); resetLanguageStore() })
+beforeEach(() => { vi.useFakeTimers(); spoken = []; pending = null; localStorage.clear(); localStorage.setItem('bloom:settings', JSON.stringify({ celebrateAnimations: false })); sessionStorage.clear(); resetLanguageStore() })
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
 async function mount(word: string) {
