@@ -10,6 +10,8 @@ export interface SavedPhrase {
   createdAt: number
   /** Optional: phrase is specific to one child; undefined = shared across the family. */
   childId?: string
+  /** Original starter-phrase text, if this row began as a preloaded phrase. */
+  seedOf?: string
 }
 
 const DAY = 86_400_000
@@ -42,13 +44,18 @@ export async function listPhrases(): Promise<SavedPhrase[]> {
   let list = await store.get<SavedPhrase[]>(KEY)
   if (!list) {
     const now = Date.now()
-    list = SEED_PHRASES.map((text, i) => ({ id: uid('p_'), text, uses: 0, lastUsed: null, createdAt: now - i }))
+    list = SEED_PHRASES.map((text, i) => ({ id: uid('p_'), text, uses: 0, lastUsed: null, createdAt: now - i, seedOf: text }))
+    await store.set(KEY, list)
+  } else if (list.some((p) => !p.seedOf && SEED_PHRASES.some((t) => t.toLowerCase() === p.text.toLowerCase()))) {
+    list = list.map((p) => p.seedOf ? p : (SEED_PHRASES.find((t) => t.toLowerCase() === p.text.toLowerCase()) ? { ...p, seedOf: SEED_PHRASES.find((t) => t.toLowerCase() === p.text.toLowerCase()) } : p))
     await store.set(KEY, list)
   }
   return list
 }
 
-async function save(list: SavedPhrase[]) { await getStore().set(KEY, list) }
+const listeners = new Set<() => void>()
+export function onPhrasesChange(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn) } }
+async function save(list: SavedPhrase[]) { await getStore().set(KEY, list); listeners.forEach((f) => f()) }
 
 /** Adds a phrase (or returns the existing one, matched case-insensitively). */
 export async function addPhrase(text: string, childId?: string): Promise<SavedPhrase> {
@@ -67,6 +74,61 @@ export async function recordUse(id: string, now = Date.now()): Promise<void> {
   await save(list.map((p) => (p.id === id ? { ...p, uses: p.uses + 1, lastUsed: now } : p)))
 }
 
-export async function deletePhrase(id: string): Promise<void> {
-  await save((await listPhrases()).filter((p) => p.id !== id))
+
+
+/** Rewrite a saved phrase's text (custom or preloaded). Does not change its id, so sync updates the same row. */
+export async function updatePhrase(id: string, text: string): Promise<SavedPhrase | null> {
+  const clean = normalizePhrase(text)
+  if (!clean) return null
+  const list = await listPhrases()
+  const cur = list.find((p) => p.id === id)
+  if (!cur) return null
+  const next = list.map((p) => (p.id === id ? { ...p, text: clean } : p))
+  await save(next)
+  return next.find((p) => p.id === id) ?? null
+}
+
+let lastDeleted: SavedPhrase | null = null
+
+export async function deletePhrase(id: string): Promise<SavedPhrase | null> {
+  const list = await listPhrases()
+  const gone = list.find((p) => p.id === id) ?? null
+  if (!gone) return null
+  lastDeleted = gone
+  await save(list.filter((p) => p.id !== id))
+  return gone
+}
+
+/** Restore the last deleted phrase (undo). */
+export async function undoDeletePhrase(): Promise<SavedPhrase | null> {
+  const p = lastDeleted
+  if (!p) return null
+  lastDeleted = null
+  const list = await listPhrases()
+  if (list.some((x) => x.id === p.id)) return p
+  await save([...list, p])
+  return p
+}
+
+export function isSeedPhrase(p: SavedPhrase): boolean {
+  return !!p.seedOf
+}
+
+/** Put a preloaded phrase back to its original wording, or restore any missing starter phrases. */
+export async function resetSeedPhrases(): Promise<SavedPhrase[]> {
+  const list = await listPhrases()
+  const now = Date.now()
+  const bySeed = new Map(list.filter((p) => p.seedOf).map((p) => [p.seedOf!.toLowerCase(), p]))
+  const next = [...list]
+  for (const text of SEED_PHRASES) {
+    const cur = bySeed.get(text.toLowerCase())
+    if (cur) {
+      const i = next.findIndex((p) => p.id === cur.id)
+      if (i >= 0) next[i] = { ...cur, text }
+    } else if (!next.some((p) => p.text.toLowerCase() === text.toLowerCase())) {
+      next.push({ id: uid('p_'), text, uses: 0, lastUsed: null, createdAt: now, seedOf: text })
+    }
+  }
+  await save(next)
+  return next
 }

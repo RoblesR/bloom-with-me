@@ -4,6 +4,7 @@ import { Sideboard } from './Sideboard'
 import { PhraseHandlerContext, TopBarSlot, type PhraseHandler } from './TopBar'
 import { useDeliberateTaps } from '../lib/ui/useDeliberateTaps'
 import { addPhrase } from '../lib/phrases/phrases'
+import { CommunicatorOverlay, SavePhrasePrompt } from './Communicator'
 import { LanguagePicker } from './LanguagePicker'
 import { detectLanguage, getLanguages, setActiveLanguage } from '../lib/i18n/langPrefs'
 import { sayPhrase } from '../lib/i18n/say'
@@ -85,14 +86,20 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
   }, [kiosk])
 
   const registry = useRef({ set: (h: PhraseHandler | null) => { handler.current = h } }).current
+  const [live, setLive] = useState<{ text: string; nonce: number } | null>(null)
+  const [askSave, setAskSave] = useState<string | null>(null)
   const onTyped = useCallback(async (text: string) => {
     const typedIn = detectLanguage(text, getLanguages())
     setActiveLanguage(typedIn)
-    if (handler.current) return handler.current(text)
-    await addPhrase(text)
+    // Never auto-save. Speak, sign, and show a flashcard; ask before adding to the list.
     sayPhrase(text, 'both', typedIn)
+    setLive({ text, nonce: Date.now() })
+    setAskSave(text)
+    // Pages may listen (e.g. to highlight the board) but must not save.
+    handler.current?.(text)
   }, [])
   useEffect(() => () => { handler.current = null }, [])
+  const dismissAsk = useCallback(() => setAskSave(null), [])
 
   const link = (n: NavItem) => {
     const m = meta(n)
@@ -135,7 +142,7 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
             <div className="topbar-tools" ref={setSlot} role="toolbar" aria-label="Page tools" />
             <div className="topbar-end">
               <LanguagePicker />
-              {!kiosk && <Sideboard onSubmit={onTyped} />}
+              {!kiosk && <Sideboard onSubmit={onTyped} onTyping={dismissAsk} />}
               {!kiosk && (
                 <button type="button" className="topbar-more-btn" aria-expanded={moreOpen} aria-controls="topbar-more"
                   onClick={() => { setAway(false); setMoreOpen((o) => !o) }}>
@@ -159,6 +166,12 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
           <button type="button" className="topbar-reveal" aria-label="Show menu" onClick={() => setAway(false)}>☰ Menu</button>
         )}
         <main id="main" className={kiosk ? 'kiosk' : undefined}>{children}</main>
+        {live && !kiosk && <CommunicatorOverlay text={live.text} nonce={live.nonce} onClose={() => setLive(null)} />}
+        {askSave && !kiosk && (
+          <SavePhrasePrompt text={askSave}
+            onYes={async () => { await addPhrase(askSave); setAskSave(null) }}
+            onNo={dismissAsk} />
+        )}
       </TopBarSlot.Provider>
     </PhraseHandlerContext.Provider>
   )

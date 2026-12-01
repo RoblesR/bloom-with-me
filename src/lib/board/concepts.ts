@@ -5,6 +5,9 @@ export type PictogramId =
   | 'food' | 'drink' | 'restroom-boy' | 'restroom-girl' | 'restroom-any'
   | 'sleep' | 'play' | 'outside' | 'car' | 'home' | 'school' | 'help'
   | 'yes' | 'no' | 'hurt' | 'place' | 'talk'
+  | 'apple' | 'banana' | 'orange' | 'grapes' | 'carrot' | 'broccoli'
+  | 'restaurant' | 'park' | 'store'
+  | 'dog' | 'cat' | 'bird' | 'fish' | 'horse' | 'cow'
 
 export type Concept = Exclude<PictogramId, 'restroom-boy' | 'restroom-girl' | 'restroom-any' | 'place' | 'talk'> | 'restroom'
 

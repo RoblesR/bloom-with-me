@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { addPhrase, listPhrases, rankPhrases, recordUse, deletePhrase, type SavedPhrase } from './phrases'
+import { addPhrase, listPhrases, rankPhrases, recordUse, deletePhrase, updatePhrase, undoDeletePhrase, resetSeedPhrases, isSeedPhrase, type SavedPhrase } from './phrases'
 import { MemoryStore, setStore } from '../storage/store'
 
 const DAY = 86_400_000
@@ -33,5 +33,37 @@ describe('phrase memory', () => {
     expect(ranked[0]).toMatchObject({ id: p.id, uses: 2 })
     await deletePhrase(p.id)
     expect((await listPhrases()).some((x) => x.id === p.id)).toBe(false)
+  })
+})
+
+
+describe('edit, delete with undo, and reset starter phrases', () => {
+  beforeEach(() => setStore(new MemoryStore()))
+
+  it('rewrites text but keeps the same id so sync updates the same row', async () => {
+    const p = await addPhrase('do you want to mcdonalds')
+    const edited = await updatePhrase(p.id, "Do you want to go to McDonald's?")
+    expect(edited?.id).toBe(p.id)
+    expect(edited?.text).toBe("Do you want to go to McDonald's?")
+    expect((await listPhrases()).find((x) => x.id === p.id)?.text).toBe("Do you want to go to McDonald's?")
+  })
+
+  it('deletes a phrase and restores it with undo', async () => {
+    const p = await addPhrase('Oops typo')
+    await deletePhrase(p.id)
+    expect((await listPhrases()).some((x) => x.id === p.id)).toBe(false)
+    const back = await undoDeletePhrase()
+    expect(back?.id).toBe(p.id)
+    expect((await listPhrases()).some((x) => x.id === p.id)).toBe(true)
+  })
+
+  it('resets a preloaded phrase back to its original wording', async () => {
+    const list = await listPhrases()
+    const seed = list.find((p) => isSeedPhrase(p) && p.seedOf === 'Are you thirsty?')
+    expect(seed).toBeTruthy()
+    await updatePhrase(seed!.id, 'Are you thursty?')
+    await resetSeedPhrases()
+    const after = (await listPhrases()).find((p) => p.id === seed!.id)
+    expect(after?.text).toBe('Are you thirsty?')
   })
 })

@@ -389,3 +389,68 @@ main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-ri
 .lang-more { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; padding: .4rem 0 .2rem; }
 .sl-badge { border-color: var(--forest); font-size: .8rem; letter-spacing: .05em; }
 .topbar.kiosk .lang-chip { min-height: clamp(52px, 4.5vw, 96px); min-width: clamp(60px, 5vw, 110px); font-size: clamp(1rem, 1.3vw, 1.8rem); }
+
+/* Live communicator (Speak): signer + subject flashcard. */
+.communicator-overlay { position: fixed; inset: var(--bar-h) 0 0; z-index: 50; background: rgba(30, 74, 50, .35); display: flex; align-items: stretch; justify-content: center; padding: .8rem; pointer-events: auto; }
+.communicator-card { background: var(--cream); border: 4px solid var(--forest); border-radius: 24px; padding: 1rem; width: min(720px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+.subject-flashcard { background: var(--white); border: 5px solid var(--gold); border-radius: 28px; padding: 1rem 1.2rem; min-width: min(280px, 100%); display: flex; flex-direction: column; align-items: center; gap: .4rem; }
+.subject-flashcard-label { margin: 0; font-size: clamp(1.4rem, 3vw, 2.2rem); font-weight: 800; color: var(--forest); }
+.communicator-sign { width: 100%; }
+.save-phrase-prompt { position: fixed; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; background: var(--white); border: 4px solid var(--forest); border-radius: 20px; padding: .8rem 1rem; box-shadow: 0 8px 24px rgba(30, 74, 50, .2); width: min(420px, calc(100vw - 1.6rem)); text-align: center; }
+.save-phrase-prompt p { margin: 0 0 .6rem; font-weight: 800; font-size: 1.15rem; color: var(--forest); }
+.save-phrase-prompt .btn { min-width: 7rem; min-height: 52px; font-size: 1.2rem; }
+
+/* Whole-word kindergarten tracing line. Override the 1:1 letter-box canvas rules. */
+.word-trace { width: 100%; min-width: 0; }
+.word-trace-scroller { width: 100%; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+.trace-canvas.word-trace-canvas {
+  aspect-ratio: auto; max-width: none; width: auto; height: auto;
+  min-width: 0; min-height: 72px; display: block;
+  touch-action: none;
+}
+
+/* Celebration on the word-card picture at the praise beat. One hop in ~1.6s; never flashes. */
+.word-card-art { display: inline-block; position: relative; line-height: 0; }
+.word-card-art.is-celebrating { animation: bloom-hop 1.6s ease-in-out 1; }
+.celebrate-petals { pointer-events: none; position: absolute; inset: -12%; border-radius: 50%; }
+.word-card-art.is-celebrating .celebrate-petals::before,
+.word-card-art.is-celebrating .celebrate-petals::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background:
+    radial-gradient(circle at 20% 20%, #C8922A 0 6px, transparent 7px),
+    radial-gradient(circle at 80% 25%, #B84332 0 5px, transparent 6px),
+    radial-gradient(circle at 70% 80%, #6E8F62 0 6px, transparent 7px),
+    radial-gradient(circle at 25% 75%, #D7E4CB 0 5px, transparent 6px);
+  animation: bloom-petals 1.6s ease-out 1; opacity: 0;
+}
+.word-card-art.is-celebrating .celebrate-petals::after { transform: rotate(35deg); animation-delay: .15s; }
+@keyframes bloom-hop {
+  0% { transform: scale(1) rotate(0); }
+  18% { transform: scale(1.12, 0.88) translateY(6px); }
+  40% { transform: scale(0.92, 1.12) translateY(-14px) rotate(-6deg); }
+  58% { transform: scale(1.06, 0.96) translateY(-4px) rotate(5deg); }
+  76% { transform: scale(0.98, 1.04) translateY(-10px) rotate(-3deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes bloom-petals {
+  0% { opacity: 0; transform: scale(.4); }
+  25% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+@keyframes bloom-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 transparent); transform: scale(1); }
+  50% { filter: drop-shadow(0 0 10px #C8922A); transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .word-card-art.is-celebrating { animation: bloom-glow 1.6s ease-in-out 1; }
+  .word-card-art.is-celebrating .celebrate-petals::before,
+  .word-card-art.is-celebrating .celebrate-petals::after { animation: none; display: none; }
+}
+
+/* Weekly lessons */
+.week-subjects { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.subject-tile { background: var(--white); border: 4px solid var(--leaf); border-radius: 24px; padding: 1rem; text-align: center; cursor: pointer; color: var(--forest); font: inherit; }
+.subject-tile h2 { margin: 0 0 .3rem; }
+.lesson-cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.lesson-frame, .lesson-sentence { background: var(--white); border: 4px solid var(--gold); border-radius: 24px; padding: 1rem; display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+.edit-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
