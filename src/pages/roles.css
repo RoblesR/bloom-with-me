@@ -1,0 +1,49 @@
+/* Staff dashboard and parent progress view. Brand palette only. */
+.roles-page { max-width: 1200px; }
+.roles-error { color: var(--coral); font-weight: 700; margin: 0; }
+.roles-ok { color: var(--sage-dark); font-weight: 700; margin: 0; }
+.roles-filters input[type=search] { min-height: 44px; }
+.roles-roster { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.roles-student {
+  width: 100%; text-align: left; font: inherit; color: var(--forest); cursor: pointer;
+  background: var(--white); border: 3px solid var(--leaf); border-radius: var(--radius); padding: 1rem;
+  display: grid; grid-template-columns: auto 1fr; gap: .4rem .8rem; align-items: center; min-height: var(--tap);
+}
+.roles-student:hover, .roles-student:focus-visible { border-color: var(--sage); }
+.roles-student-main { display: flex; flex-direction: column; }
+.roles-student-main strong { font-size: 1.2rem; }
+.roles-mini, .roles-student-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem .9rem; font-weight: 700; }
+.roles-student-foot { justify-content: space-between; align-items: center; font-weight: 400; }
+.roles-mini .flagged, .roles-stats .flagged strong { color: var(--coral); }
+.roles-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--sage); color: var(--cream); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem; flex: none; }
+.roles-avatar.big { width: 64px; height: 64px; font-size: 1.5rem; }
+.roles-status { display: inline-block; border-radius: 999px; padding: .1rem .7rem; font-weight: 700; font-size: .9rem; border: 2px solid var(--sage); background: var(--leaf); color: var(--forest); }
+.roles-status.needs-practice { border-color: var(--coral); background: #F6DED9; color: var(--coral); }
+.roles-status.great-week { border-color: var(--gold); background: #FBEFD9; color: var(--forest); }
+.roles-status.none { border-style: dashed; background: transparent; color: var(--sage-dark); }
+.roles-work { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.roles-panel h3 { margin: 0; }
+.roles-stats { display: flex; gap: .75rem; flex-wrap: wrap; }
+.roles-stats > div { background: var(--cream); border-radius: 16px; padding: .5rem .9rem; display: flex; flex-direction: column; min-width: 84px; }
+.roles-stats strong { font-size: 1.6rem; line-height: 1.1; }
+.roles-stats span { font-size: .9rem; }
+.roles-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.roles-chips li { background: var(--leaf); border-radius: 999px; padding: .15rem .7rem; font-weight: 700; letter-spacing: .04em; }
+.roles-chips.small li { font-size: .85rem; }
+.roles-weeks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .8rem; }
+.roles-bar { height: 12px; border-radius: 999px; background: var(--leaf); overflow: hidden; margin: .3rem 0; }
+.roles-bar span { display: block; height: 100%; background: var(--sage); border-radius: 999px; }
+.roles-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.roles-table th, .roles-table td { text-align: left; padding: .4rem .5rem; border-bottom: 2px solid var(--leaf); vertical-align: top; }
+.roles-history { margin: 0; padding-left: 1.1rem; }
+.roles-review-bar .roles-review-great-week { background: var(--gold); border-color: var(--gold); color: var(--forest); }
+.roles-review-bar .roles-review-needs-practice { color: var(--coral); border-color: var(--coral); }
+.roles-codes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
+.roles-codes code { font-size: 1.3rem; letter-spacing: .15em; }
+.roles-scope { border: 2px solid var(--leaf); border-radius: 16px; padding: .6rem 1rem; }
+.roles-tabs { gap: .5rem; }
+@media (max-width: 600px) {
+  .roles-roster { grid-template-columns: 1fr; }
+  .roles-table { font-size: .85rem; }
+  .roles-stats > div { min-width: 70px; padding: .4rem .6rem; }
+}

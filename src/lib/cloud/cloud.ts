@@ -6,6 +6,8 @@ import { SupabaseAuth, type AuthLike } from './supabaseAuth'
 import { SupabaseStorage, type SupabaseLike } from './supabaseStorage'
 import { SyncedStore, type SyncStatus } from './syncedStore'
 import { LocalClassroom, SupabaseClassroom, type ClassroomBackend, type ClassroomClient } from '../classroom/backend'
+import { LocalRoles, SupabaseRoles, type RolesBackend, type RolesClient } from '../roles/backend'
+import type { MyRoles } from '../roles/types'
 
 /**
  * App-wide cloud wiring.
@@ -92,4 +94,16 @@ export const classroom: ClassroomBackend = client
 export async function checkTeacher(parent: ParentAccount | null): Promise<boolean> {
   if (!parent) return false
   try { return await classroom.isTeacher(parent.id) } catch { return false }
+}
+
+/* ───────── Staff and parent roles ───────── */
+export const roles: RolesBackend = client
+  ? new SupabaseRoles(client as unknown as RolesClient, () => currentUserId)
+  : new LocalRoles(() => currentUserId)
+
+const NO_ROLES: MyRoles = { staff: null, isAdmin: false, linkedChildren: 0 }
+/** Staff record, admin flag and linked-children count for the signed-in grown-up. Never throws. */
+export async function checkRoles(parent: ParentAccount | null): Promise<MyRoles> {
+  if (!parent) return NO_ROLES
+  try { return await roles.myRoles() } catch { return NO_ROLES }
 }

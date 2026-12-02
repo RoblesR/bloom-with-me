@@ -22,8 +22,16 @@ export function DemoModeNotice() {
   )
 }
 
+type SignInAs = 'family' | 'staff'
+const AS_KEY = 'bloom:signin-as'
+const readAs = (): SignInAs => { try { return localStorage.getItem(AS_KEY) === 'staff' ? 'staff' : 'family' } catch { return 'family' } }
+/** Where to land after signing in: staff go to their dashboard, families to their children. */
+export const afterSignIn = (as: SignInAs = readAs()) => (as === 'staff' ? '/staff' : '/profiles')
+
 export function Login() {
-  const { parent, setParent, signOut } = useSession()
+  const { parent, setParent, signOut, isStaff } = useSession()
+  const [as, setAsState] = useState<SignInAs>(readAs)
+  const setAs = (a: SignInAs) => { setAsState(a); try { localStorage.setItem(AS_KEY, a) } catch { /* private mode */ } }
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
@@ -34,10 +42,10 @@ export function Login() {
 
   useEffect(() => {
     if (!token || auth.mode !== 'demo') return
-    auth.verify(token).then((p) => { setParent(p); navigate('/profiles') }).catch((e) => setError(friendly(e)))
+    auth.verify(token).then((p) => { setParent(p); navigate(afterSignIn()) }).catch((e) => setError(friendly(e)))
   }, [token, setParent, navigate])
 
-  useEffect(() => { if (parent && sent) navigate('/profiles') }, [parent, sent, navigate])
+  useEffect(() => { if (parent && sent) navigate(afterSignIn()) }, [parent, sent, navigate])
 
   if (parent) return (
     <div className="card stack">
@@ -45,7 +53,9 @@ export function Login() {
       <p>{parent.email}</p>
       <DemoModeNotice />
       <div className="row">
-        <Link className="btn" to="/profiles">Choose a child</Link>
+        {isStaff && <Link className="btn" to="/staff">Open staff dashboard</Link>}
+        <Link className={`btn ${isStaff ? 'secondary' : ''}`} to="/profiles">Choose a child</Link>
+        <Link className="btn secondary" to="/family">My child's progress</Link>
         <button className="btn secondary" onClick={signOut}>Sign out</button>
       </div>
     </div>
@@ -55,7 +65,13 @@ export function Login() {
     <div className="card stack" style={{ maxWidth: 620 }}>
       <h1>Grown-up sign in</h1>
       <DemoModeNotice />
-      <p>Enter your email and we'll send you a sign-in link. There's no password to remember.</p>
+      <div className="row" role="radiogroup" aria-label="I'm signing in as">
+        <button type="button" role="radio" aria-checked={as === 'family'} className={`btn small ${as === 'family' ? '' : 'secondary'}`} onClick={() => setAs('family')}>Parent or family</button>
+        <button type="button" role="radio" aria-checked={as === 'staff'} className={`btn small ${as === 'staff' ? '' : 'secondary'}`} onClick={() => setAs('staff')}>Teacher, BII or staff</button>
+      </div>
+      <p>Enter your email and we'll send you a sign-in link. There's no password to remember.
+        {as === 'staff' ? ' Staff access is turned on by a Bloom admin.' : ' Got a link code from your child\u2019s teacher? Enter it on My child\u2019s progress after you sign in.'}</p>
+      <p className="muted" style={{ margin: 0 }}>Kids don't sign in here. In classroom mode they tap their own photo card.</p>
       <form className="stack" onSubmit={async (e) => {
         e.preventDefault(); setError('')
         try { setSent(await auth.requestMagicLink(email)) } catch (err) { setError(friendly(err)) }
@@ -70,7 +86,7 @@ export function Login() {
           another device, type the 6-digit code from the email here instead.</p>
           <form className="row" onSubmit={async (e) => {
             e.preventDefault(); setError('')
-            try { setParent(await auth.verify(code, sent.email)); navigate('/profiles') } catch (err) { setError(friendly(err)) }
+            try { setParent(await auth.verify(code, sent.email)); navigate(afterSignIn()) } catch (err) { setError(friendly(err)) }
           }}>
             <label>6-digit code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" value={code} onChange={(e) => setCode(e.target.value)} /></label>
             <button className="btn" type="submit" disabled={code.trim().length < 6}>Sign in</button>

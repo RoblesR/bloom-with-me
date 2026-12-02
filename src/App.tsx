@@ -16,10 +16,14 @@ import { Settings } from './pages/Settings'
 import { Homework } from './pages/Homework'
 import { ClassroomDashboard } from './pages/ClassroomDashboard'
 import { BigScreen } from './pages/BigScreen'
+import { StaffDashboard } from './pages/StaffDashboard'
+import { ParentProgress } from './pages/ParentProgress'
+import { canOpenStaff } from './lib/roles/work'
+import type { MyRoles } from './lib/roles/types'
 import { CurrentChildContext } from './lib/profile/CurrentChild'
 import { SessionContext } from './lib/auth/Session'
 import type { ParentAccount } from './lib/auth/auth'
-import { auth, checkAdmin, checkTeacher, setCurrentUser, cloudConfigured, onPulled, onSyncStatus, startFamilySync, startPublicSync, stopFamilySync } from './lib/cloud/cloud'
+import { auth, checkAdmin, checkRoles, checkTeacher, setCurrentUser, cloudConfigured, onPulled, onSyncStatus, startFamilySync, startPublicSync, stopFamilySync } from './lib/cloud/cloud'
 import type { SyncStatus } from './lib/cloud/syncedStore'
 import { greeting, listChildren } from './lib/profile/children'
 import type { ChildProfile } from './lib/profile/types'
@@ -35,6 +39,7 @@ const parentNav: NavItem[] = [
   { to: '/profiles', label: 'Children' },
   { to: '/review', label: 'Review' },
   { to: '/settings', label: 'Settings' },
+  { to: '/family', label: "My child's progress" },
 ]
 const adminNav: NavItem[] = [
   { to: '/signs', label: 'Sign library' },
@@ -62,6 +67,7 @@ export default function App() {
   const [parent, setParentState] = useState<ParentAccount | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
   const [isTeacher, setIsTeacher] = useState<boolean | null>(null)
+  const [roles, setRoles] = useState<MyRoles | null>(null)
   const location = useLocation()
   const kiosk = /^\/classroom\/[^/]+\/screen/.test(location.pathname)
   const [child, setChild] = useState<ChildProfile | null>(null)
@@ -86,9 +92,10 @@ export default function App() {
   useEffect(() => {
     let alive = true
     setCurrentUser(parent?.id ?? null)
-    if (!parent) { setIsAdmin(false); setIsTeacher(false); return }
+    if (!parent) { setIsAdmin(false); setIsTeacher(false); setRoles(null); return }
     setIsTeacher(null)
     checkTeacher(parent).then((t) => { if (alive) setIsTeacher(t) })
+    checkRoles(parent).then((r) => { if (alive) setRoles(r) })
     checkAdmin(parent).then(async (admin) => {
       if (!alive) return
       setIsAdmin(admin)
@@ -122,10 +129,11 @@ export default function App() {
     </div>
   )
 
-  const items = [...nav, ...(parent ? parentNav : []), ...(isTeacher === true ? [{ to: '/classroom', label: 'Classroom' }] : []), ...(isAdmin ? adminNav : [])]
+  const isStaff = canOpenStaff(roles)
+  const items = [...nav, ...(parent ? parentNav : []), ...(isTeacher === true ? [{ to: '/classroom', label: 'Classroom' }] : []), ...(isStaff ? [{ to: '/staff', label: 'Staff dashboard' }] : []), ...(isAdmin ? adminNav : [])]
 
   return (
-    <SessionContext.Provider value={{ parent, setParent, isAdmin, signOut }}>
+    <SessionContext.Provider value={{ parent, setParent, isAdmin, isStaff, signOut }}>
       <CurrentChildContext.Provider value={{ child, setChild }}>
         <Layout nav={items} right={right} kiosk={kiosk}>
           <Routes key={dataVersion}>
@@ -141,6 +149,8 @@ export default function App() {
             <Route path="/settings" element={parent ? <Settings /> : <Login />} />
             <Route path="/classroom" element={<TeacherOnly isTeacher={isTeacher} parent={parent}><ClassroomDashboard /></TeacherOnly>} />
             <Route path="/classroom/:classroomId/screen" element={<TeacherOnly isTeacher={isTeacher} parent={parent}><BigScreen /></TeacherOnly>} />
+            <Route path="/staff" element={parent ? <StaffDashboard /> : <Login />} />
+            <Route path="/family" element={parent ? <ParentProgress /> : <Login />} />
             <Route path="/signs" element={<AdminOnly isAdmin={isAdmin} parent={parent}><SignLibrary /></AdminOnly>} />
             <Route path="/admin/signers" element={<AdminOnly isAdmin={isAdmin} parent={parent}><SignersAdmin /></AdminOnly>} />
             <Route path="/admin/payouts" element={<AdminOnly isAdmin={isAdmin} parent={parent}><Payouts /></AdminOnly>} />

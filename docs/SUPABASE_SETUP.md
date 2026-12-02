@@ -256,3 +256,7 @@ We store the minimum needed for the app to work for a family:
 - **No 6-digit code in the email.** The branded template (with `{{ .Token }}`) isn't in use yet. See step 5.
 - **Admin pages don't show.** Run the step 6 SQL with the exact email you signed in with, then reload.
 - **Testing the database rules (developers):** `scripts/test-rls.sh` runs 26 row-level-security checks against a local Postgres.
+
+## Staff and parent roles
+
+Run `supabase/migrations/20261202000000_roles.sql` after the classroom migration. It adds staff (BII / teacher / staff) and linked-parent sign-in. See `docs/ROLES.md` for what each role can see and how to make someone staff.

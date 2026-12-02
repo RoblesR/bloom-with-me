@@ -1,0 +1,223 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { MemoryStore, getStore, setStore } from '../storage/store'
+import { LocalClassroom } from '../classroom/backend'
+import { LocalRoles, SupabaseRoles, type RolesClient } from './backend'
+import { canOpenStaff, normInviteCode, staffScope, summarizeWork, visibleStudents } from './work'
+import type { StaffMember, StudentRef } from './types'
+import { seedDemoClass } from './demoSeed'
+
+const staff = (over: Partial<StaffMember> = {}): StaffMember => ({ userId: 'me', displayName: 'Ms. S', role: 'bii', allClasses: false, classroomIds: [], ...over })
+
+describe('role gating', () => {
+  it('only staff or admins can open the staff dashboard', () => {
+    expect(canOpenStaff(null)).toBe(false)
+    expect(canOpenStaff({ staff: null, isAdmin: false })).toBe(false)
+    expect(canOpenStaff({ staff: staff(), isAdmin: false })).toBe(true)
+    expect(canOpenStaff({ staff: null, isAdmin: true })).toBe(true)
+  })
+  it('scopes staff to assigned classes plus classes they teach; all-classes staff and admins see every class', () => {
+    const rooms = [{ id: 'r1', teacherId: 't' }, { id: 'r2', teacherId: 'me' }, { id: 'r3', teacherId: 't' }]
+    expect([...staffScope('me', null, false, rooms)]).toEqual([])
+    expect([...staffScope('me', staff({ classroomIds: ['r1'] }), false, rooms)].sort()).toEqual(['r1', 'r2'])
+    expect([...staffScope('me', staff({ allClasses: true }), false, rooms)].sort()).toEqual(['r1', 'r2', 'r3'])
+    expect([...staffScope('me', null, true, rooms)].sort()).toEqual(['r1', 'r2', 'r3'])
+  })
+  it('never shows students without parent consent', () => {
+    const s = [{ classroomId: 'r1', parentConsent: true, n: 'a' }, { classroomId: 'r1', parentConsent: false, n: 'b' }, { classroomId: 'r2', parentConsent: true, n: 'c' }]
+    expect(visibleStudents(new Set(['r1']), s).map((x) => x.n)).toEqual(['a'])
+  })
+  it('normalizes typed link codes', () => { expect(normInviteCode(' k7q2-mxpa ')).toBe('K7Q2MXPA') })
+})
+
+describe('summarizeWork (data scoping)', () => {
+  const rows = [
+    { key: 'tracing:c1:a', value: { kind: 'letter', value: 'A', timestamp: 1, childId: 'c1' } },
+    { key: 'tracing:c1:b', value: { kind: 'word', value: 'DOG', timestamp: 3, childId: 'c1' } },
+    { key: 'tracing:c1:c', value: { kind: 'word', value: 'DOG', timestamp: 4, childId: 'c1' } },
+    { key: 'tracing:c2:z', value: { kind: 'word', value: 'CAT', timestamp: 9, childId: 'c2' } },
+    { key: 'confusion:x', value: { id: 'x', childId: 'c1', childName: 'A', phrase: 'Water', signal: 'repeat', timestamp: 5 } },
+    { key: 'confusion:y', value: { id: 'y', childId: 'c2', childName: 'B', phrase: 'Bath', signal: 'no-response', timestamp: 6 } },
+    { key: 'lessons:week:1', value: { week: 1, subjects: [{ cards: [{ id: 'k1', word: 'APPLE' }, { id: 'k2', word: 'DOG' }] }] } },
+    { key: 'lessons:progress:c1', value: [{ childId: 'c1', week: 1, done: ['k1'] }] },
+    { key: 'lessons:progress:c2', value: [{ childId: 'c2', week: 1, done: ['k1', 'k2'] }] },
+  ]
+  it('counts only the chosen child, even if other rows come back', () => {
+    const w = summarizeWork('c1', rows)
+    expect(w.tracing).toMatchObject({ letters: 1, words: 2, distinctWords: ['DOG'], lastAt: 4 })
+    expect(w.confusion.total).toBe(1)
+    expect(w.confusion.recent[0].phrase).toBe('Water')
+    expect(w.homework).toEqual([{ week: 1, done: 1, total: 2, words: ['APPLE'] }])
+    expect(w.lastActive).toBe(5)
+  })
+  it('returns an empty summary for a child with no rows', () => {
+    const w = summarizeWork('nobody', rows)
+    expect(w.tracing.letters + w.tracing.words + w.confusion.total + w.homework.length).toBe(0)
+  })
+})
+
+describe('LocalRoles (demo backend)', () => {
+  let user = 'teacher'
+  const who = () => user
+  let classes: LocalClassroom
+  let r1 = '', r2 = ''
+  beforeEach(async () => {
+    setStore(new MemoryStore())
+    user = 'teacher'
+    classes = new LocalClassroom(who)
+    const a = await classes.createClassroom('Room 4'); r1 = a.id
+    const b = await classes.createClassroom('Room 9'); r2 = b.id
+    user = 'fam-1'
+    await classes.join({ code: a.joinCode, childId: 'c_j', displayName: 'Jayden', consent: true })
+    await classes.join({ code: b.joinCode, childId: 'c_e', displayName: 'Eva', consent: true })
+    await classes.join({ code: a.joinCode, childId: 'c_m', displayName: 'Mia', consent: true })
+    await classes.setConsent(r1, 'c_m', false)
+    await getStore().set('tracing:c_j:t1', { id: 't1', childId: 'c_j', kind: 'word', value: 'DOG', timestamp: 1 })
+    await getStore().set('tracing:c_e:t2', { id: 't2', childId: 'c_e', kind: 'word', value: 'CAT', timestamp: 2 })
+    user = 'staff-s'
+  })
+  const jayden: StudentRef = { ownerId: 'fam-1', childId: 'c_j', displayName: 'Jayden' }
+  const eva: StudentRef = { ownerId: 'fam-1', childId: 'c_e', displayName: 'Eva' }
+
+  it('a non-staff account gets no roster and cannot review', async () => {
+    const roles = new LocalRoles(who, { demoIsAdmin: false })
+    expect(canOpenStaff(await roles.myRoles())).toBe(false)
+    expect(await roles.staffRoster()).toEqual([])
+    await expect(roles.markReviewed(jayden, 'on-track')).rejects.toThrow(/not in your classes/)
+    await expect(roles.studentWork(jayden)).rejects.toThrow()
+  })
+  it('class-scoped staff see only consented students in their classes', async () => {
+    await getStore().set('roles:staff', [staff({ userId: 'staff-s', classroomIds: [r1] })])
+    const roles = new LocalRoles(who, { demoIsAdmin: false })
+    expect((await roles.staffRoster()).map((s) => s.displayName)).toEqual(['Jayden'])
+    expect((await roles.studentWork(jayden)).tracing.distinctWords).toEqual(['DOG'])
+    await expect(roles.studentWork(eva)).rejects.toThrow(/not in your classes/)
+    await expect(roles.createInvite(eva)).rejects.toThrow(/not in your classes/)
+  })
+  it('all-classes staff see every consented student', async () => {
+    await getStore().set('roles:staff', [staff({ userId: 'staff-s', allClasses: true })])
+    const roles = new LocalRoles(who, { demoIsAdmin: false })
+    expect((await roles.staffRoster()).map((s) => s.displayName).sort()).toEqual(['Eva', 'Jayden'])
+    expect((await roles.staffClassrooms()).map((r) => r.id).sort()).toEqual([r1, r2].sort())
+  })
+  it('a parent links with a one-time code and sees only that child, read-only', async () => {
+    await getStore().set('roles:staff', [staff({ userId: 'staff-s', classroomIds: [r1] })])
+    const roles = new LocalRoles(who, { demoIsAdmin: false })
+    await roles.markReviewed(jayden, 'great-week')
+    const inv = await roles.createInvite(jayden)
+    expect(inv.code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/)
+
+    user = 'parent-p'
+    expect(canOpenStaff(await roles.myRoles())).toBe(false)
+    await expect(roles.studentWork(jayden)).rejects.toThrow()
+    const link = await roles.redeemInvite(inv.code.toLowerCase())
+    expect(link).toMatchObject({ ownerId: 'fam-1', childId: 'c_j', displayName: 'Jayden' })
+    expect((await roles.myRoles()).linkedChildren).toBe(1)
+    const w = await roles.studentWork(jayden)
+    expect(w.tracing.distinctWords).toEqual(['DOG'])
+    expect(w.reviews[0]).toMatchObject({ status: 'great-week', reviewerName: 'Ms. S' })
+    await expect(roles.studentWork(eva)).rejects.toThrow()
+    await expect(roles.markReviewed(jayden, 'on-track')).rejects.toThrow()
+
+    user = 'parent-q'
+    await expect(roles.redeemInvite(inv.code)).rejects.toThrow(/not valid or has expired/)
+    expect(await roles.myLinks()).toEqual([])
+
+    user = 'parent-p'
+    await roles.unlink(jayden)
+    await expect(roles.studentWork(jayden)).rejects.toThrow()
+  })
+  it('rejects expired and malformed codes', async () => {
+    let now = 1_000
+    const roles = new LocalRoles(who, { now: () => now })
+    const inv = await roles.createInvite(jayden)
+    now += 15 * 86_400_000
+    user = 'parent-p'
+    await expect(roles.redeemInvite(inv.code)).rejects.toThrow(/expired/)
+    await expect(roles.redeemInvite('nope')).rejects.toThrow(/not valid/)
+  })
+  it('only admins manage staff', async () => {
+    const notAdmin = new LocalRoles(who, { demoIsAdmin: false })
+    await expect(notAdmin.addStaff({ email: 'a@b.co', displayName: 'A', role: 'teacher', allClasses: false, classroomIds: [] })).rejects.toThrow(/admins/)
+    const admin = new LocalRoles(who)
+    await admin.addStaff({ email: 'T@School.org ', displayName: 'Ms. T', role: 'teacher', allClasses: false, classroomIds: [r1] })
+    expect(await admin.listStaff()).toMatchObject([{ email: 't@school.org', role: 'teacher', classroomIds: [r1] }])
+  })
+  it('the demo sample class seeds a roster with work', async () => {
+    user = 'demo-teacher'
+    await seedDemoClass('demo-teacher')
+    await seedDemoClass('demo-teacher') // idempotent
+    const roles = new LocalRoles(who)
+    const roster = (await roles.staffRoster()).filter((s) => s.classroomName === 'Room 4 (sample)')
+    expect(roster).toHaveLength(6)
+    const w = await roles.studentWork(roster.find((s) => s.displayName === 'Mia')!)
+    expect(w.confusion.total).toBe(2)
+    expect(w.homework[0]).toMatchObject({ week: 1, done: 3 })
+  })
+})
+
+/** Records every query so tests can check that the app always scopes by owner, child and signed-in user. */
+function fakeClient(data: Record<string, unknown>, errors: Record<string, { message: string; code?: string }> = {}) {
+  const calls: { table: string; ops: [string, ...unknown[]][] }[] = []
+  const client: RolesClient = {
+    from(table: string) {
+      const rec = { table, ops: [] as [string, ...unknown[]][] }
+      calls.push(rec)
+      const q: Record<string, unknown> = {}
+      for (const op of ['select', 'insert', 'update', 'delete', 'eq', 'in', 'like', 'order', 'single', 'maybeSingle']) {
+        q[op] = (...args: unknown[]) => { rec.ops.push([op, ...args]); return q }
+      }
+      q.then = (res: (v: unknown) => unknown) => Promise.resolve(errors[table] ? { data: null, error: errors[table] } : { data: data[table] ?? null, error: null }).then(res)
+      return q as never
+    },
+  }
+  return { client, calls }
+}
+
+describe('SupabaseRoles (mocked client)', () => {
+  it('reads a child\'s work only from that account\'s rows, by child key', async () => {
+    const { client, calls } = fakeClient({ family_kv: [], student_reviews: [] })
+    await new SupabaseRoles(client, () => 'staff-s').studentWork({ ownerId: 'fam-1', childId: 'child_a', displayName: 'A' })
+    const fam = calls.filter((c) => c.table === 'family_kv')
+    expect(fam).toHaveLength(4)
+    for (const c of fam) expect(c.ops).toContainEqual(['eq', 'parent_id', 'fam-1'])
+    expect(fam.map((c) => c.ops.find((o) => o[0] === 'like' || (o[0] === 'eq' && o[1] === 'key'))?.[2])).toEqual(['tracing:child\\_a:%', 'lessons:progress:child_a', 'confusion:%', 'lessons:week:%'])
+    expect(calls.find((c) => c.table === 'student_reviews')!.ops).toEqual(expect.arrayContaining([['eq', 'owner_id', 'fam-1'], ['eq', 'child_id', 'child_a']]))
+  })
+  it('redeems a code by sending only the code (the database fills in the child)', async () => {
+    const { client, calls } = fakeClient({ parent_links: { owner_id: 'o', child_id: 'c', display_name: 'Jayden', created_at: '2026-12-01T00:00:00Z' } })
+    const link = await new SupabaseRoles(client, () => 'parent-p').redeemInvite('jayd-2345')
+    expect(link.displayName).toBe('Jayden')
+    expect(calls[0].ops[0]).toEqual(['insert', { invite_code: 'JAYD2345' }])
+  })
+  it('shows a friendly message when the database rejects a code', async () => {
+    const { client } = fakeClient({}, { parent_links: { message: 'raw', code: '22023' } })
+    await expect(new SupabaseRoles(client, () => 'p').redeemInvite('JAYD2345')).rejects.toThrow(/not valid or has expired/)
+  })
+  it('lists and removes only the signed-in parent\'s links', async () => {
+    const { client, calls } = fakeClient({ parent_links: [] })
+    const b = new SupabaseRoles(client, () => 'parent-p')
+    await b.myLinks()
+    await b.unlink({ ownerId: 'o', childId: 'c' })
+    expect(calls[0].ops).toContainEqual(['eq', 'parent_user_id', 'parent-p'])
+    expect(calls[1].ops).toEqual(expect.arrayContaining([['delete'], ['eq', 'parent_user_id', 'parent-p'], ['eq', 'owner_id', 'o'], ['eq', 'child_id', 'c']]))
+  })
+  it('non-staff get an empty roster without querying students', async () => {
+    const { client, calls } = fakeClient({ staff_members: null, admins: null, parent_links: [], staff_classrooms: [] })
+    expect(await new SupabaseRoles(client, () => 'parent-p').staffRoster()).toEqual([])
+    expect(calls.some((c) => c.table === 'classroom_students')).toBe(false)
+  })
+  it('staff roster keeps only consented students in classes the database returned', async () => {
+    const { client, calls } = fakeClient({
+      staff_members: { user_id: 's', display_name: 'Ms. S', role: 'bii', all_classes: false }, admins: null, parent_links: [], staff_classrooms: [{ classroom_id: 'r1' }],
+      classrooms: [{ id: 'r1', name: 'Room 4' }],
+      classroom_students: [{ classroom_id: 'r1', child_id: 'c_j', parent_id: 'o', display_name: 'Jayden' }, { classroom_id: 'r9', child_id: 'c_own', parent_id: 's', display_name: 'Own kid' }],
+    })
+    const roster = await new SupabaseRoles(client, () => 's').staffRoster()
+    expect(roster).toEqual([{ ownerId: 'o', childId: 'c_j', displayName: 'Jayden', classroomId: 'r1', classroomName: 'Room 4' }])
+    expect(calls.find((c) => c.table === 'classroom_students')!.ops).toContainEqual(['eq', 'parent_consent', true])
+  })
+  it('adding staff needs an existing account', async () => {
+    const { client } = fakeClient({ parents: null })
+    await expect(new SupabaseRoles(client, () => 'admin').addStaff({ email: 'new@school.org', displayName: '', role: 'teacher', allClasses: true, classroomIds: [] })).rejects.toThrow(/sign in once/)
+  })
+})

@@ -14,6 +14,6 @@ cd "$(dirname "$0")/.."
 "${P[@]}" -d t -f supabase/tests/supabase_shim.sql
 # applied twice to prove the migrations are idempotent
 for pass in 1 2; do for f in supabase/migrations/*.sql; do "${P[@]}" -d t -f "$f" 2>/dev/null; done; done
-for t in supabase/tests/rls_test.sql supabase/tests/classroom_rls_test.sql; do
+for t in supabase/tests/rls_test.sql supabase/tests/classroom_rls_test.sql supabase/tests/roles_rls_test.sql; do
   "${P[@]}" -d t -f "$t" 2>&1 | grep -E "ok:|FAIL|PASSED|ERROR"
 done

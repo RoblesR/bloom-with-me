@@ -1,0 +1,235 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { roles as defaultBackend } from '../lib/cloud/cloud'
+import type { RolesBackend } from '../lib/roles/backend'
+import { INVITE_DAYS } from '../lib/roles/backend'
+import { canOpenStaff, studentKey } from '../lib/roles/work'
+import { REVIEW_LABEL, STAFF_ROLE_LABEL, type Invite, type MyRoles, type ReviewStatus, type StaffMember, type StaffRole, type StudentRef, type StudentWork } from '../lib/roles/types'
+import { StudentWorkView, when } from '../components/roles/StudentWorkView'
+import { seedDemoClass } from '../lib/roles/demoSeed'
+import { useSession } from '../lib/auth/Session'
+import './roles.css'
+
+const initials = (n: string) => n.trim().split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase()
+
+/** Staff (BII, teachers, staff): roster across their classes, per-student drill-down and review. Admins also manage staff. */
+export function StaffDashboard({ backend = defaultBackend }: { backend?: RolesBackend }) {
+  const { parent } = useSession()
+  const [me, setMe] = useState<MyRoles | null>(null)
+  const [rooms, setRooms] = useState<{ id: string; name: string }[]>([])
+  const [roster, setRoster] = useState<StudentRef[]>([])
+  const [work, setWork] = useState<Record<string, StudentWork>>({})
+  const [room, setRoom] = useState('all')
+  const [query, setQuery] = useState('')
+  const [error, setError] = useState('')
+  const [params, setParams] = useSearchParams()
+  const selectedKey = params.get('student')
+
+  const load = useCallback(async () => {
+    try {
+      const r = await backend.myRoles(); setMe(r)
+      if (!canOpenStaff(r)) return
+      const [rs, st] = await Promise.all([backend.staffClassrooms(), backend.staffRoster()])
+      setRooms(rs); setRoster(st)
+      const entries = await Promise.all(st.map(async (s) => [studentKey(s), await backend.studentWork(s).catch(() => null)] as const))
+      setWork(Object.fromEntries(entries.filter((e) => e[1]) as [string, StudentWork][]))
+    } catch (e) { setError((e as Error).message) }
+  }, [backend])
+  useEffect(() => { load() }, [load, parent?.id])
+
+  const shown = useMemo(() => roster.filter((s) => (room === 'all' || s.classroomId === room) && s.displayName.toLowerCase().includes(query.trim().toLowerCase())), [roster, room, query])
+  const selected = roster.find((s) => studentKey(s) === selectedKey) ?? null
+
+  if (!me) return <p>Checking your staff access…</p>
+  if (!canOpenStaff(me)) return (
+    <div className="card stack" style={{ maxWidth: 640 }}>
+      <h1>Staff only</h1>
+      <p>This dashboard is for Bloom staff, BII and teachers. Ask a Bloom admin to add your account as staff.</p>
+      <p>Parents and guardians: see your child's work on <Link to="/family">My child's progress</Link>.</p>
+    </div>
+  )
+
+  const roleLabel = me.staff ? `${STAFF_ROLE_LABEL[me.staff.role]} · ${me.staff.allClasses ? 'all classes' : `${rooms.length} class${rooms.length === 1 ? '' : 'es'}`}` : 'Bloom admin · all classes'
+
+  if (selected) return (
+    <StudentDetail backend={backend} student={selected} onBack={() => { params.delete('student'); setParams(params); load() }} />
+  )
+
+  return (
+    <div className="stack roles-page">
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h1 style={{ margin: 0 }}>Staff dashboard</h1>
+        <span className="badge">{roleLabel}</span>
+      </div>
+      {backend.mode === 'demo' && (
+        <div className="notice stack" role="status">
+          <p style={{ margin: 0 }}>Demo mode: this dashboard reads children on this device only. With Supabase, only accounts a Bloom admin made staff can open it, and they see only consented students in their classes.</p>
+          {parent && <div><button type="button" className="btn small secondary" onClick={async () => { await seedDemoClass(parent.id); load() }}>Load a sample class</button></div>}
+        </div>
+      )}
+      {error && <p role="alert" className="roles-error">{error}</p>}
+
+      <div className="card row roles-filters">
+        <label className="row" style={{ flexDirection: 'row' }}>Class
+          <select value={room} onChange={(e) => setRoom(e.target.value)}>
+            <option value="all">All my classes ({roster.length})</option>
+            {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+          </select>
+        </label>
+        <label className="row" style={{ flexDirection: 'row' }}><span className="sr-only">Find a student</span>
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a student" />
+        </label>
+      </div>
+
+      {shown.length === 0 ? (
+        <div className="card"><p className="muted" style={{ margin: 0 }}>No students yet. Students appear here once their parent adds them to one of your classes and gives consent.</p></div>
+      ) : (
+        <ul className="roles-roster" aria-label="Students">
+          {shown.map((s) => {
+            const w = work[studentKey(s)]
+            const thisWeek = w?.homework[0]
+            const review = w?.reviews[0]
+            return (
+              <li key={`${s.classroomId}-${studentKey(s)}`}>
+                <button type="button" className="roles-student" onClick={() => { params.set('student', studentKey(s)); setParams(params) }} aria-label={`Open ${s.displayName}'s work`}>
+                  <span className="roles-avatar" aria-hidden="true">{initials(s.displayName)}</span>
+                  <span className="roles-student-main">
+                    <strong>{s.displayName}</strong>
+                    <span className="muted">{s.classroomName ?? 'Class'}</span>
+                  </span>
+                  <span className="roles-mini">
+                    <span title="Letters traced">✍️ {w?.tracing.letters ?? 0}</span>
+                    <span title="Words traced">🔤 {w?.tracing.words ?? 0}</span>
+                    <span title="Homework cards this week">📝 {thisWeek ? `${thisWeek.done}${thisWeek.total ? `/${thisWeek.total}` : ''}` : '0'}</span>
+                    <span title="Confusion flags" className={w?.confusion.total ? 'flagged' : ''}>🚩 {w?.confusion.total ?? 0}</span>
+                  </span>
+                  <span className="roles-student-foot">
+                    {review ? <span className={`roles-status ${review.status}`}>{REVIEW_LABEL[review.status]}</span> : <span className="roles-status none">Not reviewed</span>}
+                    <span className="muted">Active {when(w?.lastActive)}</span>
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      {me.isAdmin && <AdminStaffPanel backend={backend} rooms={rooms} />}
+    </div>
+  )
+}
+
+function StudentDetail({ backend, student, onBack }: { backend: RolesBackend; student: StudentRef; onBack: () => void }) {
+  const [work, setWork] = useState<StudentWork | null>(null)
+  const [invites, setInvites] = useState<Invite[]>([])
+  const [linked, setLinked] = useState(0)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const load = useCallback(async () => {
+    try {
+      const [w, inv, n] = await Promise.all([backend.studentWork(student), backend.listInvites(student), backend.linkedParentCount(student)])
+      setWork(w); setInvites(inv); setLinked(n)
+    } catch (e) { setError((e as Error).message) }
+  }, [backend, student])
+  useEffect(() => { load() }, [load])
+  const review = async (s: ReviewStatus) => {
+    try { await backend.markReviewed(student, s); setNotice(`Marked “${REVIEW_LABEL[s]}”.`); load() } catch (e) { setError((e as Error).message) }
+  }
+  const [now] = useState(() => Date.now())
+  const active = invites.filter((i) => !i.redeemedAt && i.expiresAt > now)
+
+  return (
+    <div className="stack roles-page">
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <div className="row">
+          <button type="button" className="btn small secondary" onClick={onBack}>← All students</button>
+          <span className="roles-avatar big" aria-hidden="true">{initials(student.displayName)}</span>
+          <div>
+            <h1 style={{ margin: 0 }}>{student.displayName}</h1>
+            <p className="muted" style={{ margin: 0 }}>{student.classroomName ?? 'Class'} · read-only view of this child's work</p>
+          </div>
+        </div>
+      </div>
+      {error && <p role="alert" className="roles-error">{error}</p>}
+      {notice && <p role="status" className="roles-ok">{notice}</p>}
+
+      <div className="card row roles-review-bar" role="group" aria-label="Mark this week">
+        <strong>Mark this week:</strong>
+        {(Object.keys(REVIEW_LABEL) as ReviewStatus[]).map((s) => (
+          <button key={s} type="button" className={`btn small ${s === 'needs-practice' ? 'secondary' : ''} roles-review-${s}`} onClick={() => review(s)}>{REVIEW_LABEL[s]}</button>
+        ))}
+      </div>
+
+      {work ? <StudentWorkView work={work} /> : <p>Loading {student.displayName}'s work…</p>}
+
+      <section className="card stack" aria-labelledby="p-access">
+        <h3 id="p-access" style={{ margin: 0 }}>👪 Parent access</h3>
+        <p style={{ margin: 0 }}>Give a parent or guardian a one-time link code. They sign in, open <em>My child's progress</em> and type it in. They'll see only {student.displayName}'s work, read-only. Codes last {INVITE_DAYS} days and work once.</p>
+        <p className="muted" style={{ margin: 0 }}>Linked grown-ups: {linked}</p>
+        <div className="row">
+          <button type="button" className="btn small" onClick={async () => { try { const i = await backend.createInvite(student); setNotice(`New link code for ${student.displayName}: ${i.code}`); load() } catch (e) { setError((e as Error).message) } }}>Create a parent link code</button>
+        </div>
+        {active.length > 0 && (
+          <ul className="roles-codes">{active.map((i) => <li key={i.code}><code className="join-code">{i.code}</code> <span className="muted">expires {when(i.expiresAt)}</span></li>)}</ul>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function AdminStaffPanel({ backend, rooms }: { backend: RolesBackend; rooms: { id: string; name: string }[] }) {
+  const [staff, setStaff] = useState<StaffMember[]>([])
+  const [email, setEmail] = useState('')
+  const [name, setName] = useState('')
+  const [role, setRole] = useState<StaffRole>('teacher')
+  const [all, setAll] = useState(false)
+  const [picked, setPicked] = useState<string[]>([])
+  const [error, setError] = useState('')
+  const load = useCallback(async () => { try { setStaff(await backend.listStaff()) } catch (e) { setError((e as Error).message) } }, [backend])
+  useEffect(() => { load() }, [load])
+  const roomName = (id: string) => rooms.find((r) => r.id === id)?.name ?? 'a class'
+
+  return (
+    <section className="card stack" aria-labelledby="admin-staff">
+      <h2 id="admin-staff" style={{ margin: 0 }}>Staff accounts <span className="badge">Bloom admins</span></h2>
+      <p className="muted" style={{ margin: 0 }}>Staff see consented students in their classes: every class, or the classes you pick plus any they teach. The person must have signed in once with that email.</p>
+      {error && <p role="alert" className="roles-error">{error}</p>}
+      {staff.length > 0 && (
+        <table className="roles-table">
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Classes</th><th><span className="sr-only">Actions</span></th></tr></thead>
+          <tbody>{staff.map((s) => (
+            <tr key={s.userId}>
+              <td>{s.displayName || '—'}</td><td>{s.email ?? '—'}</td><td>{STAFF_ROLE_LABEL[s.role]}</td>
+              <td>{s.allClasses ? 'All classes' : s.classroomIds.map(roomName).join(', ') || 'Only classes they teach'}</td>
+              <td><button type="button" className="btn small secondary" onClick={async () => { if (confirm(`Remove ${s.displayName || s.email} as staff?`)) { try { await backend.removeStaff(s.userId); load() } catch (e) { setError((e as Error).message) } } }}>Remove</button></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+      <form className="stack" onSubmit={async (e) => {
+        e.preventDefault(); setError('')
+        try { await backend.addStaff({ email, displayName: name, role, allClasses: all, classroomIds: picked }); setEmail(''); setName(''); setPicked([]); setAll(false); load() } catch (err) { setError((err as Error).message) }
+      }}>
+        <div className="row">
+          <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="teacher@school.org" /></label>
+          <label>Name shown to parents<input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Ms. Rivera" /></label>
+          <label>Role
+            <select value={role} onChange={(e) => setRole(e.target.value as StaffRole)}>
+              {(Object.keys(STAFF_ROLE_LABEL) as StaffRole[]).map((r) => <option key={r} value={r}>{STAFF_ROLE_LABEL[r]}</option>)}
+            </select>
+          </label>
+        </div>
+        <fieldset className="row roles-scope">
+          <legend>Classes</legend>
+          <label className="row" style={{ flexDirection: 'row' }}><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> All classes</label>
+          {!all && rooms.map((r) => (
+            <label key={r.id} className="row" style={{ flexDirection: 'row' }}>
+              <input type="checkbox" checked={picked.includes(r.id)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, r.id] : p.filter((x) => x !== r.id)))} /> {r.name}
+            </label>
+          ))}
+        </fieldset>
+        <div><button className="btn small" type="submit">Add staff member</button></div>
+      </form>
+    </section>
+  )
+}

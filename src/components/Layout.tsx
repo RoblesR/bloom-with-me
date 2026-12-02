@@ -22,6 +22,8 @@ const NAV_META: Record<string, { short: string; icon: string }> = {
   '/review': { short: 'Review', icon: '📋' },
   '/settings': { short: 'Settings', icon: '⚙️' },
   '/classroom': { short: 'Class', icon: '🏫' },
+  '/staff': { short: 'Staff', icon: '🧑‍🏫' },
+  '/family': { short: 'My child', icon: '🌱' },
   '/signs': { short: 'Signs', icon: '🖐️' },
   '/admin/signers': { short: 'Signers', icon: '⭐' },
 }
