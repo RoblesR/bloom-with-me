@@ -1,12 +1,14 @@
 /* Bloom With Me service worker.
  * Policy is documented and tested in src/lib/pwa/cachePolicy.ts — keep them in lockstep.
  * Never cache Supabase (including Auth: magic links, tokens, /auth/v1).
+ * Never cache Vercel endpoints such as Speed Insights (/_vercel/*).
  */
 const VERSION = 'bloom-pwa-v1'
 const STATIC_CACHE = VERSION + '-static'
 const SUPABASE_HOST = /(^|\.)supabase\.(co|in)$/i
 const AUTH_PATH = /\/auth\/v1(\/|$)/i
 const AUTH_HINT = /access_token|refresh_token|token_hash|type=magiclink|type=signup|type=recovery|type=email/i
+const VERCEL_PATH = /^\/_vercel(\/|$)/i
 
 function isAuthOrPrivateUrl(url) {
   try {
@@ -14,6 +16,7 @@ function isAuthOrPrivateUrl(url) {
     if (SUPABASE_HOST.test(u.hostname)) return true
     if (AUTH_PATH.test(u.pathname)) return true
     if (AUTH_HINT.test(u.search) || AUTH_HINT.test(u.hash) || AUTH_HINT.test(u.href)) return true
+    if (VERCEL_PATH.test(u.pathname)) return true
     return false
   } catch {
     return true

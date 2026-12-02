@@ -8,6 +8,7 @@ import App from './App.tsx'
 // Registers featured signers' released clips as a sign library source.
 import './lib/signers/store'
 import { registerServiceWorker } from './lib/pwa/register'
+import { SpeedInsights } from '@vercel/speed-insights/react'
 
 registerServiceWorker()
 
@@ -15,6 +16,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <App />
+      <SpeedInsights />
     </BrowserRouter>
   </StrictMode>,
 )

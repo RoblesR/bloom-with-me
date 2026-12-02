@@ -28,6 +28,12 @@ describe('service worker cache policy', () => {
     expect(canCache({ url: 'https://app.example/assets/index-abc.js', method: 'GET' })).toBe(true)
     expect(canCache({ url: 'https://app.example/', method: 'GET' })).toBe(true)
   })
+  it('never caches Vercel Speed Insights or other /_vercel/ endpoints', () => {
+    expect(isAuthOrPrivateUrl('https://app.example/_vercel/speed-insights/vitals')).toBe(true)
+    expect(isAuthOrPrivateUrl('https://app.example/_vercel/insights')).toBe(true)
+    expect(canCache({ url: 'https://app.example/_vercel/speed-insights/vitals', method: 'GET' })).toBe(false)
+    expect(canCache({ url: 'https://app.example/assets/index-abc.js', method: 'GET' })).toBe(true)
+  })
   it('public/sw.js uses the same version and the same deny rules (it cannot import this module)', () => {
     expect(sw).toContain(`VERSION = '${SW_VERSION}'`)
     expect(sw).toContain('supabase\\.(co|in)')
@@ -36,6 +42,7 @@ describe('service worker cache policy', () => {
     expect(sw).toContain('refresh_token')
     expect(sw).toContain("request.method !== 'GET'")
     expect(sw).toContain("headers.get('authorization')")
+    expect(sw).toContain('/_vercel')
     expect(sw).not.toMatch(/caches\.match\(\s*event\.request\s*\)\.then/) // not a naive cache-first-everything
   })
 })
