@@ -2,7 +2,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-const DEFAULT_SITE_URL = 'https://bloom-with-me.grok.me'
+const DEFAULT_SITE_URL = 'https://bloom-with-me-blue.vercel.app'
 
 export default defineConfig({
   plugins: [
