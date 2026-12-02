@@ -203,7 +203,7 @@ main {
 /* Tracing — outer WordLoop layout (word card + signer on top, tracer underneath). */
 .wordloop {
   display: flex; flex-direction: column; gap: .7rem; min-height: 0;
-  height: calc(100dvh - var(--bar-h) - var(--dead-zone) - 1.25rem);
+  height: calc(100dvh - var(--bar-h) - var(--dead-zone) - 1.25rem - env(safe-area-inset-bottom, 0px));
   overflow: hidden;
 }
 .wordloop-top {
@@ -416,10 +416,14 @@ main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-ri
 /* Whole-word kindergarten tracing line. Override the 1:1 letter-box canvas rules. */
 .word-trace { width: 100%; height: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; }
 .word-trace-scroller { flex: 0 1 auto; min-height: 0; width: 100%; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+/* Landscape: the word is fitted to the visible area, so nothing may scroll or clip. */
+.word-trace-scroller.is-fit { overflow: hidden; }
+.word-trace-scroller { border-radius: 16px; box-shadow: 0 0 0 1px #E4DDD0; background: #FFFDF8; }
+@media (orientation: landscape) { .word-trace { justify-content: center; } }
 .word-trace .progress-bar { flex: 0 0 auto; max-width: none; margin-top: .25rem; }
 .trace-canvas.word-trace-canvas {
   aspect-ratio: auto; max-width: none; max-height: none; width: auto; height: auto;
-  min-width: 0; min-height: 72px; display: block;
+  min-width: 0; min-height: 0; display: block; border: 0; border-radius: 0; box-shadow: none;
   touch-action: none;
 }
 
@@ -468,3 +472,10 @@ main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-ri
 .lesson-cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .lesson-frame, .lesson-sentence { background: var(--white); border: 4px solid var(--gold); border-radius: 24px; padding: 1rem; display: flex; flex-direction: column; align-items: center; gap: .6rem; }
 .edit-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+
+/* Word-card picture: the celebration wrapper has auto height, so size the art in px (a % would overflow and clip). */
+.word-card .word-card-art { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; max-height: 100%; }
+.word-card .word-card-art svg, .word-card .word-card-art img { height: 160px; width: auto; max-height: none; }
+@media (max-width: 700px) { .word-card .word-card-art svg, .word-card .word-card-art img { height: 72px; } }
+@media (orientation: landscape) { .word-card .word-card-art svg, .word-card .word-card-art img { height: min(88px, 11vh); } }
+@media (orientation: landscape) and (max-height: 500px) { .word-card .word-card-art svg, .word-card .word-card-art img { height: min(44px, 12vh); } }

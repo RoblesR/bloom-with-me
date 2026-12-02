@@ -7,7 +7,7 @@
  * in, and a cached token is a credential sitting in Cache Storage.
  * Never cache Vercel endpoints such as Speed Insights (/_vercel/*).
  */
-export const SW_VERSION = 'bloom-pwa-v1'
+export const SW_VERSION = 'bloom-pwa-v2'
 
 const SUPABASE_HOST = /(^|\.)supabase\.(co|in)$/i
 const AUTH_PATH = /\/auth\/v1(\/|$)/i

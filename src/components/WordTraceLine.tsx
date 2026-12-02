@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { initialState, letterProgress, makeLetter, step, strokeGuide, TOLERANCE, type Letter, type TraceState } from '../lib/trace/tracer'
 import { LETTER_LINES } from '../lib/trace/letters'
-import { applyCapHitSlack, CAP_HIT_SLACK, letterLayout, letterSlot, MIN_LETTER_PX } from '../lib/trace/wordLayout'
+import { capSlackUnits, effectiveTolerance, letterLayout, letterSlot, pointerToLetter, FIT_FLOOR_PX } from '../lib/trace/wordLayout'
 import type { Pt } from '../lib/trace/geometry'
 import { loadSettings } from '../lib/settings'
 import { useInkPointer } from '../lib/ui/useInkPointer'
@@ -25,20 +25,24 @@ export function WordTraceLine({ word, letters, index, onComplete }: {
   onComplete: () => void
 }) {
   const settings = useMemo(loadSettings, [])
-  const tol = TOLERANCE[settings.traceTolerance]
+  const baseTol = TOLERANCE[settings.traceTolerance]
   const wrap = useRef<HTMLDivElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const ink = useRef<HTMLCanvasElement | null>(null)
   const mask = useRef<HTMLCanvasElement | null>(null)
   const state = useRef<TraceState>(initialState())
   const lastInk = useRef<Pt | null>(null)
   const completed = useRef(false)
-  const [avail, setAvail] = useState({ w: 360, h: 160 })
+  const [avail, setAvail] = useState({ w: 360, h: 160, fit: false })
   const [pct, setPct] = useState(0)
   const [strokeNo, setStrokeNo] = useState(1)
 
   const made = useMemo(() => letters.map((ch) => makeLetter(ch)), [letters.join('')]) // eslint-disable-line react-hooks/exhaustive-deps
-  const layout = useMemo(() => letterLayout(letters.length, avail.w, avail.h), [letters.length, avail])
+  const layout = useMemo(() => letterLayout(letters.length, avail.w, avail.h, { fit: avail.fit }), [letters.length, avail])
+  // Corridor half-width: the chosen tolerance, but never narrower than a fingertip on small (long-word) letters.
+  const tol = effectiveTolerance(baseTol, layout.size)
+  const capSlack = capSlackUnits(layout.size)
   const current = made[index] ?? null
   const scale = layout.size / 100
 
@@ -48,9 +52,12 @@ export function WordTraceLine({ word, letters, index, onComplete }: {
     const apply = () => {
       const bar = el.querySelector('.progress-bar') as HTMLElement | null
       const barH = bar?.offsetHeight ?? 0
+      // Landscape: the whole word must fit the visible area (touch cannot scroll the paper).
+      const landscape = window.matchMedia ? window.matchMedia('(orientation: landscape)').matches : window.innerWidth > window.innerHeight
       setAvail({
-        w: Math.max(MIN_LETTER_PX, Math.floor(el.clientWidth)),
-        h: Math.max(MIN_LETTER_PX, Math.floor(el.clientHeight - barH)),
+        w: Math.max(FIT_FLOOR_PX, Math.floor(el.clientWidth)),
+        h: Math.max(FIT_FLOOR_PX, Math.floor(el.clientHeight - barH - 6)),
+        fit: landscape,
       })
     }
     apply()
@@ -196,12 +203,7 @@ export function WordTraceLine({ word, letters, index, onComplete }: {
     const r = canvas.current.getBoundingClientRect()
     const x = ((e.clientX - r.left) / r.width) * canvas.current.width
     const y = ((e.clientY - r.top) / r.height) * canvas.current.height
-    const slot = letterSlot(index, layout)
-    const lx = ((x - slot.x) / layout.size) * 100
-    const ly = ((y - slot.y) / layout.size) * 100
-    const top = LETTER_LINES.cap - CAP_HIT_SLACK - 4
-    if (lx < -8 || lx > 108 || ly < top || ly > 108) return null
-    return applyCapHitSlack({ x: lx, y: ly }, LETTER_LINES.cap)
+    return pointerToLetter(x, y, layout, index, capSlack)
   }
 
   const feed = (p: Pt) => {
@@ -233,12 +235,20 @@ export function WordTraceLine({ word, letters, index, onComplete }: {
 
   useEffect(() => { render() }) // redraw when layout/index changes after paint
 
+  // Portrait fallback only: touch cannot scroll the paper, so keep the current letter in view for the child.
+  useEffect(() => {
+    const sc = scroller.current
+    if (!sc || avail.fit || !layout.scroll) return
+    const slot = letterSlot(Math.min(index, letters.length - 1), layout)
+    sc.scrollLeft = Math.max(0, slot.x + layout.size * 0.5 - sc.clientWidth / 2)
+  }, [index, layout, avail.fit, letters.length])
+
   if (!letters.length) return <p className="notice">No letters to trace.</p>
   const ch = letters[index]
   const strokes = current?.paths.length ?? 0
   return (
     <div className="word-trace" ref={wrap}>
-      <div className="word-trace-scroller">
+      <div className={`word-trace-scroller${avail.fit ? ' is-fit' : ''}`} ref={scroller}>
         <canvas
           ref={canvas}
           className="trace-canvas handwriting-paper word-trace-canvas"

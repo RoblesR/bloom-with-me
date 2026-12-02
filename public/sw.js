@@ -3,7 +3,7 @@
  * Never cache Supabase (including Auth: magic links, tokens, /auth/v1).
  * Never cache Vercel endpoints such as Speed Insights (/_vercel/*).
  */
-const VERSION = 'bloom-pwa-v1'
+const VERSION = 'bloom-pwa-v2'
 const STATIC_CACHE = VERSION + '-static'
 const SUPABASE_HOST = /(^|\.)supabase\.(co|in)$/i
 const AUTH_PATH = /\/auth\/v1(\/|$)/i
