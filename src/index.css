@@ -479,3 +479,35 @@ main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-ri
 @media (max-width: 700px) { .word-card .word-card-art svg, .word-card .word-card-art img { height: 72px; } }
 @media (orientation: landscape) { .word-card .word-card-art svg, .word-card .word-card-art img { height: min(88px, 11vh); } }
 @media (orientation: landscape) and (max-height: 500px) { .word-card .word-card-art svg, .word-card .word-card-art img { height: min(44px, 12vh); } }
+
+/* Kids sign-in: a big friendly entry on the grown-up page, and a roomy picker on phone and tablet. */
+.signin-kid {
+  display: flex; align-items: center; gap: 1rem; text-decoration: none; color: var(--forest);
+  background: var(--leaf); border: 4px solid var(--forest); border-radius: 26px;
+  padding: 1rem 1.2rem; min-height: 132px; box-shadow: 0 6px 0 var(--sage);
+}
+.signin-kid:hover, .signin-kid:focus-visible { background: var(--white); }
+.signin-kid-copy { display: flex; flex-direction: column; gap: .15rem; text-align: left; }
+.signin-kid-label { font-family: 'Fredoka', system-ui; font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 700; line-height: 1.1; }
+.signin-grownup-heading { margin: .4rem 0 0; font-size: 1.15rem; }
+.signin-grownup-roles { flex-wrap: wrap; }
+.signin-grownup-roles .btn { flex: 1 1 12rem; min-height: 56px; }
+.kids-signin-empty { padding: 1.4rem 1.2rem 1.6rem; }
+.kids-signin-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.avatar-lg { width: 140px; height: 140px; font-size: 4rem; }
+.home-signin { align-items: stretch; }
+.home-signin .btn { min-height: 56px; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .signin-page { max-width: none; }
+  .signin-page h1 { margin: 0; }
+  .signin-kid { min-height: 88px; padding: .5rem .8rem; gap: .7rem; box-shadow: 0 4px 0 var(--sage); }
+  .signin-kid svg { width: 72px; height: 72px; }
+  .signin-kid-label { font-size: 1.5rem; }
+  .signin-grownup-heading { margin: 0; }
+  .signin-grownup-roles .btn { min-height: 48px; }
+}
+@media (min-width: 800px) {
+  .signin-kid { padding: 1.3rem 1.6rem; gap: 1.3rem; }
+  .kids-signin-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+}

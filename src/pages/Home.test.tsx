@@ -15,4 +15,11 @@ describe('Home welcome copy', () => {
     expect(card).not.toHaveTextContent(/free for families in the bloom program/i)
     expect(card).not.toHaveTextContent(/free for participating families/i)
   })
+
+  it('makes Kids sign in easy to find, next to grown-up sign in', () => {
+    render(<MemoryRouter><Home /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: 'Kids sign in' })).toHaveAttribute('href', '/kids')
+    expect(screen.getByRole('link', { name: 'Grown-up sign in' })).toHaveAttribute('href', '/login')
+  })
 })
+

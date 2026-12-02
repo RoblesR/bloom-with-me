@@ -4,7 +4,7 @@ Bloom With Me has three kinds of people. Grown-ups sign in with the same email l
 
 | Who | How they sign in | What they see |
 |---|---|---|
-| **Kids** | Unchanged: at home a grown-up picks "Who's here?"; in classroom mode the child taps their own photo card, with the optional favorite-picture check | Their own activities |
+| **Kids** | **I'm a kid** on the sign-in page or **Kids sign in** on Home. Never an email. Family device: tap your photo card. Classroom mode: tap your photo card, then the optional favorite-picture check. If no profiles exist on the device yet, a grown-up must sign in first and add the child. | Their own activities |
 | **Parent or family account** | Email link. The account that creates a child's profile holds that child's data | Everything for their own children (unchanged) |
 | **Linked parent or guardian** | Email link, then **My child's progress** → type the 8-character link code from staff | Only the linked child's tracing, homework, confusion flags, classroom turns and staff reviews. Read-only |
 | **Staff: BII, teacher or staff** | Email link ("Teacher, BII or staff" on the sign-in page), then **Staff dashboard** | A roster of consented students in their classes, with a drill-down per student. They can mark a week reviewed and create parent link codes |

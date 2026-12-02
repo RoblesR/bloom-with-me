@@ -11,6 +11,7 @@ import { DEFAULT_IDLE_MS } from '../lib/classroom/inactivity'
 import { useInactivity } from '../lib/classroom/useInactivity'
 import type { RosterStudent } from '../lib/classroom/types'
 import { sayLine } from '../lib/i18n/say'
+import { rememberClassroom } from '../lib/classroom/lastClassroom'
 
 type View = { kind: 'roster' } | Pick
 
@@ -29,6 +30,7 @@ export function BigScreen({ backend = defaultBackend, idleMs = DEFAULT_IDLE_MS, 
   const [error, setError] = useState('')
 
   const load = useCallback(() => backend.roster(id).then((r) => setRoster(visibleRoster(r))).catch((e: Error) => setError(e.message)), [backend, id])
+  useEffect(() => { if (id) rememberClassroom(id) }, [id])
   useEffect(() => { load() }, [load])
 
   const backToRoster = useCallback(() => { setView({ kind: 'roster' }); setCalled(null); setTries(0); setMsg(''); load() }, [load])

@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import type { MagicLinkRequest } from '../lib/auth/auth'
 import { auth, cloudConfigured } from '../lib/cloud/cloud'
 import { useSession } from '../lib/auth/Session'
+import { KidIcon } from '../components/KidIcon'
 
 function friendly(e: unknown): string {
   const m = (e as Error)?.message ?? String(e)
@@ -53,6 +54,7 @@ export function Login() {
       <p>{parent.email}</p>
       <DemoModeNotice />
       <div className="row">
+        <Link className="btn" to="/kids">Kids sign in</Link>
         {isStaff && <Link className="btn" to="/staff">Open staff dashboard</Link>}
         <Link className={`btn ${isStaff ? 'secondary' : ''}`} to="/profiles">Choose a child</Link>
         <Link className="btn secondary" to="/family">My child's progress</Link>
@@ -62,16 +64,23 @@ export function Login() {
   )
 
   return (
-    <div className="card stack" style={{ maxWidth: 620 }}>
-      <h1>Grown-up sign in</h1>
+    <div className="card stack signin-page" style={{ maxWidth: 720 }}>
+      <h1>Who is signing in?</h1>
       <DemoModeNotice />
-      <div className="row" role="radiogroup" aria-label="I'm signing in as">
-        <button type="button" role="radio" aria-checked={as === 'family'} className={`btn small ${as === 'family' ? '' : 'secondary'}`} onClick={() => setAs('family')}>Parent or family</button>
-        <button type="button" role="radio" aria-checked={as === 'staff'} className={`btn small ${as === 'staff' ? '' : 'secondary'}`} onClick={() => setAs('staff')}>Teacher, BII or staff</button>
+      <Link to="/kids" className="signin-kid">
+        <KidIcon size={112} />
+        <span className="signin-kid-copy">
+          <span className="signin-kid-label">I&apos;m a kid</span>
+          <span className="muted">Tap your picture. You don&apos;t need an email.</span>
+        </span>
+      </Link>
+      <h2 className="signin-grownup-heading">Grown-ups</h2>
+      <div className="row signin-grownup-roles" role="radiogroup" aria-label="I'm signing in as">
+        <button type="button" role="radio" aria-checked={as === 'family'} className={`btn ${as === 'family' ? '' : 'secondary'}`} onClick={() => setAs('family')}>Parent or family</button>
+        <button type="button" role="radio" aria-checked={as === 'staff'} className={`btn ${as === 'staff' ? '' : 'secondary'}`} onClick={() => setAs('staff')}>Teacher, BII or staff</button>
       </div>
       <p>Enter your email and we'll send you a sign-in link. There's no password to remember.
         {as === 'staff' ? ' Staff access is turned on by a Bloom admin.' : ' Got a link code from your child\u2019s teacher? Enter it on My child\u2019s progress after you sign in.'}</p>
-      <p className="muted" style={{ margin: 0 }}>Kids don't sign in here. In classroom mode they tap their own photo card.</p>
       <form className="stack" onSubmit={async (e) => {
         e.preventDefault(); setError('')
         try { setSent(await auth.requestMagicLink(email)) } catch (err) { setError(friendly(err)) }

@@ -6,6 +6,7 @@ import { Board } from './pages/Board'
 import { Trace } from './pages/Trace'
 import { SignLibrary } from './pages/SignLibrary'
 import { Login } from './pages/Login'
+import { KidsSignIn } from './pages/KidsSignIn'
 import { Profiles } from './pages/Profiles'
 import { Review } from './pages/Review'
 import { MeetSigners } from './pages/MeetSigners'
@@ -26,6 +27,7 @@ import type { ParentAccount } from './lib/auth/auth'
 import { auth, checkAdmin, checkRoles, checkTeacher, setCurrentUser, cloudConfigured, onPulled, onSyncStatus, startFamilySync, startPublicSync, stopFamilySync } from './lib/cloud/cloud'
 import type { SyncStatus } from './lib/cloud/syncedStore'
 import { greeting, listChildren } from './lib/profile/children'
+import { listDeviceChildren } from './lib/profile/kidSignIn'
 import type { ChildProfile } from './lib/profile/types'
 
 const nav: NavItem[] = [
@@ -105,8 +107,13 @@ export default function App() {
   }, [parent])
 
   useEffect(() => {
-    if (!parent) { setChild(null); return }
     const saved = localStorage.getItem('bloom:childId')
+    if (!parent) {
+      // A kid can stay signed in on this device after picking their picture, even with no grown-up session.
+      if (!saved) { setChild(null); return }
+      listDeviceChildren().then((cs) => setChild(cs.find((c) => c.id === saved) ?? null))
+      return
+    }
     listChildren(parent.id).then((cs) => setChild(cs.find((c) => c.id === saved) ?? null))
   }, [parent, dataVersion])
 
@@ -125,7 +132,12 @@ export default function App() {
         child
           ? <Link to="/profiles" className="greeting" aria-label={`${greeting(child.name)}. Switch child`}>{greeting(child.name)}</Link>
           : <Link to="/profiles" className="btn small secondary">Who's here?</Link>
-      ) : <Link to="/login" className="btn small secondary">Grown-up sign in</Link>}
+      ) : (
+        <>
+          <Link to="/kids" className="btn small">Kids sign in</Link>
+          <Link to="/login" className="btn small secondary">Grown-up sign in</Link>
+        </>
+      )}
     </div>
   )
 
@@ -142,6 +154,7 @@ export default function App() {
             <Route path="/trace" element={<Trace />} />
             <Route path="/homework" element={<Homework />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/kids" element={<KidsSignIn />} />
             <Route path="/profiles" element={<Profiles />} />
             <Route path="/signers" element={<MeetSigners />} />
             <Route path="/signers/:signerId/sessions/:sessionId" element={<Flashcards />} />

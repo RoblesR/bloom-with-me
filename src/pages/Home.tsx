@@ -11,8 +11,12 @@ export function Home() {
           Every phrase is said out loud, signed by a real person, and shown as a picture, all at the same time.
           Made for kids with Down syndrome, autism, and speech differences, and the grown-ups who love them.
         </p>
+        <div className="row home-signin">
+          <Link className="btn" to="/kids">Kids sign in</Link>
+          <Link className="btn secondary" to="/login">Grown-up sign in</Link>
+        </div>
         <div className="row">
-          <Link className="btn" to="/board">Open the talk board</Link>
+          <Link className="btn secondary" to="/board">Open the talk board</Link>
           <Link className="btn secondary" to="/trace">Trace and sign</Link>
         </div>
       </section>
