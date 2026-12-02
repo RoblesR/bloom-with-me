@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { initialState, letterProgress, makeLetter, step, strokeGuide, TOLERANCE, type Letter, type TraceState } from '../lib/trace/tracer'
 import { LETTER_LINES } from '../lib/trace/letters'
-import { letterLayout, letterSlot, MIN_LETTER_PX } from '../lib/trace/wordLayout'
+import { applyCapHitSlack, CAP_HIT_SLACK, letterLayout, letterSlot, MIN_LETTER_PX } from '../lib/trace/wordLayout'
 import type { Pt } from '../lib/trace/geometry'
 import { loadSettings } from '../lib/settings'
 import { useInkPointer } from '../lib/ui/useInkPointer'
@@ -14,8 +14,9 @@ const C = { leaf: '#D7E4CB', sage: '#6E8F62', forest: '#1E4A32', gold: '#C8922A'
  * There are no per-letter boxes. Ruled lines (thick red cap and baseline, dashed
  * midline) run the full width. Each letter still uses the existing 100×100
  * corridor and stroke-order logic; pointer coordinates are mapped into the
- * current letter only. On a narrow screen a long word stays on this one line
- * and the paper scrolls sideways (see wordLayout.ts).
+ * current letter only. Extra paper above the cap line, plus a small hit slack,
+ * lets a finger land on the top of letters like E. On a narrow screen a long
+ * word stays on this one line and the paper scrolls sideways (see wordLayout.ts).
  */
 export function WordTraceLine({ word, letters, index, onComplete }: {
   word: string
@@ -32,19 +33,26 @@ export function WordTraceLine({ word, letters, index, onComplete }: {
   const state = useRef<TraceState>(initialState())
   const lastInk = useRef<Pt | null>(null)
   const completed = useRef(false)
-  const [avail, setAvail] = useState(360)
+  const [avail, setAvail] = useState({ w: 360, h: 160 })
   const [pct, setPct] = useState(0)
   const [strokeNo, setStrokeNo] = useState(1)
 
   const made = useMemo(() => letters.map((ch) => makeLetter(ch)), [letters.join('')]) // eslint-disable-line react-hooks/exhaustive-deps
-  const layout = useMemo(() => letterLayout(letters.length, avail), [letters.length, avail])
+  const layout = useMemo(() => letterLayout(letters.length, avail.w, avail.h), [letters.length, avail])
   const current = made[index] ?? null
   const scale = layout.size / 100
 
   useEffect(() => {
     const el = wrap.current
     if (!el) return
-    const apply = () => setAvail(Math.max(MIN_LETTER_PX, Math.floor(el.clientWidth)))
+    const apply = () => {
+      const bar = el.querySelector('.progress-bar') as HTMLElement | null
+      const barH = bar?.offsetHeight ?? 0
+      setAvail({
+        w: Math.max(MIN_LETTER_PX, Math.floor(el.clientWidth)),
+        h: Math.max(MIN_LETTER_PX, Math.floor(el.clientHeight - barH)),
+      })
+    }
     apply()
     if (typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver(apply)
@@ -76,7 +84,7 @@ export function WordTraceLine({ word, letters, index, onComplete }: {
   function withLetter(ctx: CanvasRenderingContext2D, i: number, fn: () => void) {
     const slot = letterSlot(i, layout)
     ctx.save()
-    ctx.translate(slot.x, (canvas.current!.height - layout.size) / 2)
+    ctx.translate(slot.x, layout.padY)
     fn()
     ctx.restore()
   }
@@ -84,8 +92,8 @@ export function WordTraceLine({ word, letters, index, onComplete }: {
   function render() {
     const ctx = canvas.current?.getContext('2d')
     if (!ctx) return
-    const w = Math.max(layout.width, avail)
-    const h = layout.size
+    const w = Math.max(layout.width, avail.w)
+    const h = layout.height
     if (canvas.current!.width !== Math.round(w) || canvas.current!.height !== Math.round(h)) {
       canvas.current!.width = Math.round(w)
       canvas.current!.height = Math.round(h)
@@ -94,7 +102,7 @@ export function WordTraceLine({ word, letters, index, onComplete }: {
     ctx.fillStyle = C.white
     ctx.fillRect(0, 0, w, h)
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'
-    const y0 = (h - layout.size) / 2
+    const y0 = layout.padY
     const yCap = y0 + LETTER_LINES.cap * scale
     const yMid = y0 + LETTER_LINES.xHeight * scale
     const yBase = y0 + LETTER_LINES.baseline * scale
@@ -189,11 +197,11 @@ export function WordTraceLine({ word, letters, index, onComplete }: {
     const x = ((e.clientX - r.left) / r.width) * canvas.current.width
     const y = ((e.clientY - r.top) / r.height) * canvas.current.height
     const slot = letterSlot(index, layout)
-    const oy = (canvas.current.height - layout.size) / 2
     const lx = ((x - slot.x) / layout.size) * 100
-    const ly = ((y - oy) / layout.size) * 100
-    if (lx < -8 || lx > 108 || ly < -8 || ly > 108) return null
-    return { x: lx, y: ly }
+    const ly = ((y - slot.y) / layout.size) * 100
+    const top = LETTER_LINES.cap - CAP_HIT_SLACK - 4
+    if (lx < -8 || lx > 108 || ly < top || ly > 108) return null
+    return applyCapHitSlack({ x: lx, y: ly }, LETTER_LINES.cap)
   }
 
   const feed = (p: Pt) => {
