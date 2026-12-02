@@ -5,7 +5,7 @@
  * Never cache Supabase Auth (magic links, tokens, OTP verify) or any request
  * that carries credentials: a cached auth response could sign the wrong person
  * in, and a cached token is a credential sitting in Cache Storage.
- * Never cache Vercel endpoints such as Speed Insights (/_vercel/*).
+ * Never cache Vercel endpoints such as Speed Insights or Analytics (/_vercel/*).
  */
 export const SW_VERSION = 'bloom-pwa-v2'
 

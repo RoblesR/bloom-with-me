@@ -1,7 +1,7 @@
 /* Bloom With Me service worker.
  * Policy is documented and tested in src/lib/pwa/cachePolicy.ts — keep them in lockstep.
  * Never cache Supabase (including Auth: magic links, tokens, /auth/v1).
- * Never cache Vercel endpoints such as Speed Insights (/_vercel/*).
+ * Never cache Vercel endpoints such as Speed Insights or Analytics (/_vercel/*).
  */
 const VERSION = 'bloom-pwa-v2'
 const STATIC_CACHE = VERSION + '-static'

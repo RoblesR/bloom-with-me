@@ -9,6 +9,7 @@ import App from './App.tsx'
 import './lib/signers/store'
 import { registerServiceWorker } from './lib/pwa/register'
 import { SpeedInsights } from '@vercel/speed-insights/react'
+import { Analytics } from '@vercel/analytics/react'
 
 registerServiceWorker()
 
@@ -17,6 +18,7 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <App />
       <SpeedInsights />
+      <Analytics />
     </BrowserRouter>
   </StrictMode>,
 )
