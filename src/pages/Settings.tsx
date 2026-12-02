@@ -1,9 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { loadSettings, saveSettings, type Settings as S } from '../lib/settings'
 import { TOLERANCE, type ToleranceLevel } from '../lib/trace/tracer'
 import { loadSpeed, saveSpeed, SPEEDS, type SignSpeed } from '../lib/sign/steps'
+import { useSession } from '../lib/auth/Session'
+import { LANG_CODES, LANGUAGES, type LangCode } from '../lib/i18n/languages'
+import { DEFAULT_PRAISE, PRAISE_MAX_LEN, applyPraise, loadPraiseLines, praiseHint, savePraiseLines } from '../lib/i18n/praiseLines'
 
 export function Settings() {
+  const { isAdmin, parent } = useSession()
   const [s, setS] = useState<S>(loadSettings)
   const update = (patch: Partial<S>) => { const n = { ...s, ...patch }; setS(n); saveSettings(n) }
   const [speed, setSpeed] = useState<SignSpeed>(loadSpeed)
@@ -56,7 +60,61 @@ export function Settings() {
             </button>
           ))}
         </fieldset>
+        {parent && isAdmin && <PraiseLinesEditor />}
       </section>
     </div>
+  )
+}
+
+/** One editable praise line per supported spoken language. Admins only (in demo mode, the signed-in adult). */
+function PraiseLinesEditor() {
+  const [lines, setLines] = useState<Record<LangCode, string>>(() => ({ ...DEFAULT_PRAISE }))
+  const [hints, setHints] = useState<Partial<Record<LangCode, string>>>({})
+  const [status, setStatus] = useState('')
+  useEffect(() => { loadPraiseLines().then(setLines) }, [])
+
+  const setLine = (lang: LangCode, value: string) => {
+    const cut = value.slice(0, PRAISE_MAX_LEN)
+    setLines((cur) => ({ ...cur, [lang]: cut }))
+    setHints((cur) => ({ ...cur, [lang]: praiseHint(cut) ?? undefined }))
+    setStatus('')
+  }
+  const saveOne = async (lang: LangCode) => {
+    const hint = praiseHint(lines[lang])
+    if (hint) { setHints((cur) => ({ ...cur, [lang]: hint })); return }
+    const result = await savePraiseLines({ [lang]: lines[lang] })
+    if (!result.ok) { setHints((cur) => ({ ...cur, [lang]: result.hint })); return }
+    setLines(result.lines)
+    setHints((cur) => ({ ...cur, [lang]: undefined }))
+    setStatus(`Saved the ${LANGUAGES[lang].name} praise line.`)
+  }
+  const resetOne = async (lang: LangCode) => {
+    setLine(lang, DEFAULT_PRAISE[lang])
+    const result = await savePraiseLines({ [lang]: DEFAULT_PRAISE[lang] })
+    if (result.ok) {
+      setLines(result.lines)
+      setHints((cur) => ({ ...cur, [lang]: undefined }))
+      setStatus(`Reset the ${LANGUAGES[lang].name} praise line to the default.`)
+    }
+  }
+
+  return (
+    <fieldset className="stack praise-settings" style={{ border: 'none', padding: 0 }}>
+      <legend style={{ fontWeight: 700 }}>Praise line after a word is spelled</legend>
+      <p className="muted" style={{ margin: 0 }}>This is what is said after the letters are fingerspelled, in each spoken language, before the word&apos;s sign. Use {'{word}'} where the spelled word should go. Every device uses the same lines.</p>
+      {LANG_CODES.map((lang) => (
+        <div key={lang} className="stack praise-lang" style={{ gap: '.35rem' }}>
+          <label htmlFor={`praise-${lang}`}>{LANGUAGES[lang].name} ({LANGUAGES[lang].nativeName})
+            <input id={`praise-${lang}`} lang={lang} value={lines[lang]} maxLength={PRAISE_MAX_LEN}
+              onChange={(e) => setLine(lang, e.target.value)}
+              onBlur={() => saveOne(lang)} />
+          </label>
+          <p className="muted" style={{ margin: 0 }} aria-live="polite">Preview: {applyPraise(lines[lang], 'apple')}</p>
+          {hints[lang] && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 700, margin: 0 }}>{hints[lang]}</p>}
+          <button type="button" className="btn small secondary" onClick={() => resetOne(lang)}>Reset to default</button>
+        </div>
+      ))}
+      {status && <p className="muted" role="status" style={{ margin: 0 }}>{status}</p>}
+    </fieldset>
   )
 }

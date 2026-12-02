@@ -8,6 +8,7 @@ import { recordClipUse } from '../signers/store'
 import { getActiveLanguage, getLanguages, setActiveLanguage } from '../i18n/langPrefs'
 import { DEFAULT_SIGN_LANGUAGE, isLangCode, signLanguageOf, type LangCode, type SignLanguageCode } from '../i18n/languages'
 import { stringsFor } from '../i18n/strings'
+import { loadPraiseLines } from '../i18n/praiseLines'
 import { translate } from '../i18n/translations'
 import { KID_RATE, speakOne } from '../i18n/voice'
 
@@ -92,6 +93,8 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
     }
 
     ;(async () => {
+      // Defaults are used until this resolves; don't block the first paint (or tests with fake timers).
+      void loadPraiseLines()
       await planFor(DEFAULT_SIGN_LANGUAGE)
       if (!alive) return
 

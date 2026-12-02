@@ -1,4 +1,5 @@
 import type { LangCode } from './languages'
+import { applyPraise, praiseTemplate } from './praiseLines'
 
 /**
  * Everything the app itself says out loud, per language. Original translations, to be checked by
@@ -33,7 +34,7 @@ const ES_LETTERS: Record<string, string> = {
 export const STRINGS: Record<LangCode, Strings> = {
   en: {
     letter: (l) => l.toUpperCase(),
-    praise: (w) => `You just spelled ${w.toLowerCase()}, great job!`,
+    praise: (w) => applyPraise(praiseTemplate('en'), w),
     greeting: (part, name) => `Good ${part}, ${name.trim()}`,
     hi: (name) => `Hi ${name.trim()}!`,
     callUp: (name) => `Hey ${name.trim()}, come show what you learned!`,
@@ -47,7 +48,7 @@ export const STRINGS: Record<LangCode, Strings> = {
   },
   es: {
     letter: (l) => ES_LETTERS[l.toUpperCase()] ?? l.toLowerCase(),
-    praise: (w) => `¡Acabas de deletrear ${w.toLowerCase()}, buen trabajo!`,
+    praise: (w) => applyPraise(praiseTemplate('es'), w),
     greeting: (part, name) => `${part === 'morning' ? 'Buenos días' : part === 'afternoon' ? 'Buenas tardes' : 'Buenas noches'}, ${name.trim()}`,
     hi: (name) => `¡Hola, ${name.trim()}!`,
     callUp: (name) => `¡Oye, ${name.trim()}, ven a mostrar lo que aprendiste!`,
@@ -63,7 +64,7 @@ export const STRINGS: Record<LangCode, Strings> = {
     // Chinese schools teach the Latin alphabet with English letter names, so a Chinese voice
     // reads the letter itself (A = "ei", B = "bi"...). See docs/LANGUAGES.md.
     letter: (l) => l.toUpperCase(),
-    praise: (w) => `你刚刚拼出了 ${w.toLowerCase()}，真棒！`,
+    praise: (w) => applyPraise(praiseTemplate('zh'), w),
     greeting: (part, name) => `${part === 'morning' ? '早上好' : part === 'afternoon' ? '下午好' : '晚上好'}，${name.trim()}`,
     hi: (name) => `你好，${name.trim()}！`,
     callUp: (name) => `${name.trim()}，快来展示你学到的东西吧！`,
