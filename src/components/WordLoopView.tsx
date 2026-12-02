@@ -8,7 +8,7 @@ import { useWordLoop, type PanelView, type UseWordLoopOptions } from '../lib/wor
 import type { LoopState } from '../lib/wordloop/wordLoop'
 import { loadSettings } from '../lib/settings'
 import { useLanguages } from '../lib/i18n/langPrefs'
-import { LANGUAGES, isLangCode, type SignLanguageCode } from '../lib/i18n/languages'
+import { LANGUAGES, isLangCode, signLanguageOf, type SignLanguageCode } from '../lib/i18n/languages'
 import { letterColor, LETTER_PENDING } from '../lib/trace/letterColors'
 
 /** Which sign language is on the panel: always labeled, so an LSM gap is never mistaken for ASL. */
@@ -144,7 +144,7 @@ export function WordLoopView({ word, label, backTo, lessonTitle, ...opts }: Word
           </div>
           {phase === 'done' && <p className="phrase-text">{word.charAt(0) + word.slice(1).toLowerCase()} ✓</p>}
           {!tracing && phase !== 'done' && isLangCode(state.lang) && bilingual && (
-            <p className="muted small-print">Now: {LANGUAGES[state.lang].nativeName}{phase === 'fingerspell' || phase === 'sign' ? ` · ${LANGUAGES[state.lang].signLanguage}` : ''}</p>
+            <p className="muted small-print">Now: {LANGUAGES[state.lang].nativeName}{phase === 'fingerspell' || phase === 'sign' ? ` · ${signLanguageOf(state.lang)}` : ''}</p>
           )}
         </section>
       </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { applyHomeDefault, setLanguages, suggestedPair, swapLanguages, toggleLanguage, useLanguages } from '../lib/i18n/langPrefs'
-import { LANGUAGES, LANG_CODES, type LangCode } from '../lib/i18n/languages'
+import { LANGUAGES, LANG_CODES, SIGN_LANGUAGE_FOLLOWS_SPOKEN, type LangCode } from '../lib/i18n/languages'
 import { pickVoiceFor, speechAvailable, useVoices } from '../lib/i18n/voice'
 
 /** Show at most this many chips in the bar; the rest are under "More". */
@@ -65,7 +65,9 @@ export function LanguagePicker() {
               onClick={() => { setLanguages([l], l); setOpen(false) }}>Only {LANGUAGES[l].nativeName}</button>
           ))}
           <p className="muted small-print" style={{ margin: 0, flexBasis: '100%' }}>
-            Signs follow the language: {langs.map((l) => `${LANGUAGES[l].nativeName} = ${LANGUAGES[l].signLanguage}`).join(' · ')}.
+            {SIGN_LANGUAGE_FOLLOWS_SPOKEN
+              ? `Signs follow the language: ${langs.map((l) => `${LANGUAGES[l].nativeName} = ${LANGUAGES[l].signLanguage}`).join(' · ')}.`
+              : 'Signs are in ASL for now, even when two spoken languages are on.'}
             {!speechAvailable() && ' This browser can\'t speak out loud.'}
             {langs.filter(noVoice).map((l) => ` No ${LANGUAGES[l].name} voice on this device: add one in the device's text-to-speech settings.`).join('')}
           </p>

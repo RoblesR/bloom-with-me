@@ -1,5 +1,6 @@
 import { praiseFor } from '../trace/praise'
 import { fingerspellLetters } from '../sign/gloss'
+import { SIGN_LANGUAGE_FOLLOWS_SPOKEN, spokenLangsForSignSteps } from '../i18n/languages'
 
 /**
  * WordLoop: the one spelling-and-signing sequence used for every word in the app
@@ -12,13 +13,15 @@ import { fingerspellLetters } from '../sign/gloss'
  *   4. sign         the full-word sign (verified clip, or the "sign clip needed" state)
  *   5. say          the word is spoken ("Apple")
  *
- * Two languages (L1 primary, L2 second; e.g. English + Spanish): every step runs for L1 and then
- * for L2, in the language's own sign language (English = ASL, Spanish = LSM, Chinese = CSL):
+ * Two languages (L1 primary, L2 second; e.g. English + Spanish): spoken steps run for L1 and then
+ * for L2. Sign steps follow SIGN_LANGUAGE_FOLLOWS_SPOKEN (currently off, so ASL only):
  *   1. trace        each letter said in L1 then L2 ("B", "be")
- *   2. fingerspell  all letters in ASL, then all letters in LSM
+ *   2. fingerspell  all letters in ASL once (not ASL then LSM/CSL, while the flag is off)
  *   3. praise       L1 praise, then L2 praise (both before any word sign)
- *   4. sign         ASL word sign, then LSM word sign
+ *   4. sign         the ASL word sign once (not ASL then LSM/CSL, while the flag is off)
  *   5. say          "Apple", then "Manzana" (skipped if the word has no translation)
+ * When SIGN_LANGUAGE_FOLLOWS_SPOKEN is on, fingerspell and word-sign run in each spoken
+ * language's own sign language (English = ASL, Spanish = LSM, Chinese = CSL).
  * After that, replays run in the ACTIVE language only (the one the child is using), until the
  * next word or the next "trace again", which present both languages again.
  *
@@ -87,6 +90,8 @@ export interface WordLoopOptions {
   texts?: LoopTexts
   /** Say each letter as the child finishes tracing it. */
   announceLetters?: boolean
+  /** Override SIGN_LANGUAGE_FOLLOWS_SPOKEN (tests, or a future settings toggle). */
+  signLanguageFollowsSpoken?: boolean
   onChange?: (s: LoopState) => void
   /** Fired once per full run of steps 2-5. */
   onComplete?: (word: string, run: number) => void
@@ -142,6 +147,7 @@ export class WordLoop {
       activeLanguage: opts.activeLanguage ?? (() => languages()[0] ?? 'en'),
       texts: opts.texts ?? ENGLISH_TEXTS,
       announceLetters: opts.announceLetters ?? false,
+      signLanguageFollowsSpoken: opts.signLanguageFollowsSpoken ?? SIGN_LANGUAGE_FOLLOWS_SPOKEN,
       onChange: opts.onChange,
       onComplete: opts.onComplete,
     }
@@ -239,12 +245,13 @@ export class WordLoop {
     const t = this.o.texts
     try {
       const { letters, word } = this.s
-      // 2. fingerspell: all letters in L1's sign language, then all letters in L2's
-      for (let k = 0; k < langs.length; k++) {
+      // 2. fingerspell: ASL once (flag off), or each spoken language's sign language (flag on)
+      const signLangs = spokenLangsForSignSteps(langs, this.o.signLanguageFollowsSpoken)
+      for (let k = 0; k < signLangs.length; k++) {
         if (k > 0) await r.beat(pauseMs)
         for (let i = 0; i < letters.length; i++) {
-          this.set({ phase: 'fingerspell', index: i, lang: langs[k], langs, announcing: false })
-          await r.step(this.o.letterTimeoutMs, (ctx) => this.deps.fingerspellLetter(letters[i], i, ctx, langs[k]))
+          this.set({ phase: 'fingerspell', index: i, lang: signLangs[k], langs, announcing: false })
+          await r.step(this.o.letterTimeoutMs, (ctx) => this.deps.fingerspellLetter(letters[i], i, ctx, signLangs[k]))
           if (i < letters.length - 1) await r.beat(short) // short beat between letters
         }
       }
@@ -252,11 +259,11 @@ export class WordLoop {
       // 3. praise, L1 then L2, before any word sign
       await this.speakEach(r, 'praise', langs, (lang) => t.praise(word, lang), short, letters.length)
       await r.beat(pauseMs)
-      // 4. the word sign, L1 sign language then L2
-      for (let k = 0; k < langs.length; k++) {
+      // 4. the word sign: ASL once (flag off), or each spoken language's sign language (flag on)
+      for (let k = 0; k < signLangs.length; k++) {
         if (k > 0) await r.beat(short)
-        this.set({ phase: 'sign', lang: langs[k], index: letters.length })
-        await r.step(this.o.signTimeoutMs, (ctx) => this.deps.playWordSign(word, ctx, langs[k]))
+        this.set({ phase: 'sign', lang: signLangs[k], index: letters.length })
+        await r.step(this.o.signTimeoutMs, (ctx) => this.deps.playWordSign(word, ctx, signLangs[k]))
       }
       await r.beat(pauseMs)
       // 5. the word, L1 then L2

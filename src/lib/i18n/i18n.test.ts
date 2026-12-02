@@ -4,7 +4,7 @@ import { lineUtterances, phraseUtterances } from './say'
 import { STRINGS } from './strings'
 import { PHRASES, translate } from './translations'
 import { PRESET_PHRASES } from '../board/presets'
-import { LANG_CODES } from './languages'
+import { LANG_CODES, SIGN_LANGUAGE_FOLLOWS_SPOKEN, heritageSignLanguageOf, signLanguageOf, spokenLangsForSignSteps } from './languages'
 import {
   applyHomeDefault, detectLanguage, getActiveLanguage, getLanguages, loadLanguages, normalizeLanguages, resetLanguageStore,
   setActiveLanguage, setLanguages, suggestedPair, swapLanguages, toggleLanguage,
@@ -135,5 +135,19 @@ describe('language choice and the active language', () => {
     expect(detectLanguage('我饿了', ['en', 'zh'])).toBe('zh')
     expect(detectLanguage('I want water', ['en', 'es'])).toBe('en')
     expect(detectLanguage('quiero agua', ['en'])).toBe('en')
+  })
+})
+
+describe('sign language vs spoken language', () => {
+  it('is ASL only while SIGN_LANGUAGE_FOLLOWS_SPOKEN is false, with heritage pairings kept for later', () => {
+    expect(SIGN_LANGUAGE_FOLLOWS_SPOKEN).toBe(false)
+    expect(signLanguageOf('en')).toBe('ASL')
+    expect(signLanguageOf('es')).toBe('ASL')
+    expect(signLanguageOf('zh')).toBe('ASL')
+    expect(heritageSignLanguageOf('es')).toBe('LSM')
+    expect(heritageSignLanguageOf('zh')).toBe('CSL')
+    expect(spokenLangsForSignSteps(['en', 'es'])).toEqual(['en'])
+    expect(spokenLangsForSignSteps(['en', 'es'], true)).toEqual(['en', 'es'])
+    expect(spokenLangsForSignSteps(['es', 'zh'], true)).toEqual(['es', 'zh'])
   })
 })

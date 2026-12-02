@@ -1,7 +1,12 @@
 # Spoken languages and sign languages (bilingual mode)
 
-Bloom can speak in **one or two spoken languages**, and the signs follow: every spoken language has its
-own sign language.
+Bloom can speak in **one or two spoken languages**. For now the sign language shown is **ASL only**,
+even when two spoken languages are on. Matching signs to each spoken / heritage language (English = ASL,
+Spanish = LSM, Chinese = CSL) is built and kept behind the `SIGN_LANGUAGE_FOLLOWS_SPOKEN` flag in
+`src/lib/i18n/languages.ts` (currently `false`). Flip that flag to turn heritage signing back on.
+
+The table below is the planned pairing (used when the flag is on). Until then, every sign and fingerspell
+step is ASL.
 
 | Spoken language | Code | Sign language shown | Voice tags tried (best first) |
 | --- | --- | --- | --- |
@@ -31,10 +36,12 @@ flashcards, classroom turns), the WordLoop runs:
 
 1. **Trace:** the child traces each letter. As each letter is finished it is said in L1, then L2 ("B", "be").
    The next letter appears after that.
-2. **Fingerspell:** the whole word in L1's sign language (ASL), then the whole word in L2's (LSM or CSL).
+2. **Fingerspell:** the whole word in ASL, once. (When `SIGN_LANGUAGE_FOLLOWS_SPOKEN` is on: L1's sign
+   language, then L2's.)
 3. **Praise:** "You just spelled apple, great job!", then "¡Acabas de deletrear apple, buen trabajo!". Both
-   come before any word sign.
-4. **Word sign:** ASL, then LSM or CSL.
+   come before any word sign. Admins can edit each spoken language's praise line in Settings.
+4. **Word sign:** the ASL word sign, once. (When the flag is on: ASL, then LSM or CSL.) LSM/CSL
+   "not yet recorded" placeholders are not shown in the WordLoop while the flag is off.
 5. **Say the word:** "Apple", then "Manzana".
 
 Then the session **continues in the active language**, the one the child is using now. The Replay button
@@ -50,7 +57,8 @@ one-function change in `src/lib/wordloop/wordLoop.ts` (`play()`) if teachers pre
 
 **Talk board and other speech.** A new phrase, a greeting, a classroom call-up and "Done, great job" are said
 in L1, then L2. "Say it again", a child's own answer (Yes/No, a choice) and "let's try again" use the active
-language. The sign panel plays the phrase in each sign language in turn (ASL, then LSM), each labeled.
+language. The sign panel plays the phrase in ASL (once, while the flag is off). When the flag is on, it
+plays each sign language in turn (ASL, then LSM), each labeled.
 
 Utterances are queued: each waits for the previous one's `onend` (with a timeout fallback for browsers that
 never fire it), so two languages never overlap. Any new line interrupts the old queue.
@@ -61,13 +69,14 @@ never fire it), so two languages never overlap. Any new line interrupts the old 
   Chinese voice reads the letter itself (A, B, C). Spanish uses Spanish letter names in Latin American usage
   (a, be, ce … ve, doble ve, ye).
 - **Praise names the word as spelled.** The child traced A-P-P-L-E, so the Spanish praise says "apple". The
-  translation ("Manzana") is the word said in step 5, and the LSM/CSL word sign is the concept APPLE.
+  translation ("Manzana") is the word said in step 5. The word sign is currently the ASL clip for the
+  concept APPLE (LSM/CSL clips stay in the library for when the flag is turned on).
 - **No translation → skip.** If a word or phrase has no saved translation, its L2 slot is **skipped** rather
   than reading English with a Spanish or Chinese voice. The L1 utterance, the praise and both sign slots
   still run. Phrases *typed* in Spanish or Chinese are said in that language only (Bloom does not
   machine-translate).
-- **Fingerspelling in L2** spells the same letters the child traced, using that sign language's own manual
-  alphabet clips.
+- **Fingerspelling** currently uses the ASL manual alphabet once, even with two spoken languages. When
+  the flag is on, L2 fingerspelling uses that sign language's own manual alphabet clips.
 
 ## Signs per language: never borrowed
 
@@ -76,7 +85,8 @@ never fire it), so two languages never overlap. Any new line interrupts the old 
   `nativeGloss` can hold the sign's own name (MANZANA).
 - A source asked for LSM only returns LSM clips. **An ASL clip is never shown in place of a missing LSM or
   CSL clip**, and nothing is ever generated. A missing clip shows the labeled placeholder ("LSM clip not yet
-  recorded" / "LSM letter clip not yet recorded").
+  recorded" / "LSM letter clip not yet recorded"). While `SIGN_LANGUAGE_FOLLOWS_SPOKEN` is false, the
+  WordLoop does not request LSM/CSL at all, so those placeholders do not appear there.
 - The verified-and-licensed rule applies to every sign language. The reviewer must be a Deaf / native
   signer of *that* sign language.
 - Admins tag a clip's sign language on **/signs** (upload, and the clips-on-this-device table) and in the

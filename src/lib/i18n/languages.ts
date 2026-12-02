@@ -32,6 +32,15 @@ export type SignLanguageCode = keyof typeof SIGN_LANGUAGES
 export const DEFAULT_SIGN_LANGUAGE: SignLanguageCode = 'ASL'
 export const isSignLanguage = (v: unknown): v is SignLanguageCode => typeof v === 'string' && v in SIGN_LANGUAGES
 
+/**
+ * When true, fingerspell and word-sign use each spoken language's own sign language
+ * (English = ASL, Spanish = LSM, Chinese = CSL). When false (the current default), every
+ * sign or fingerspell step is ASL only — even with two spoken languages — so LSM/CSL
+ * "not yet recorded" placeholders are not shown. LSM/CSL clip ids stay in the library.
+ * Flip this to restore heritage-language signing later.
+ */
+export const SIGN_LANGUAGE_FOLLOWS_SPOKEN = false
+
 export const LANGUAGES = {
   en: { name: 'English', nativeName: 'English', short: 'EN', voiceLangs: ['en-US', 'en-CA', 'en-GB', 'en-AU', 'en'], signLanguage: 'ASL', signLanguageName: SIGN_LANGUAGES.ASL },
   // LSM is the default for US Spanish-speaking families (most are of Mexican heritage). Families
@@ -44,4 +53,27 @@ export type LangCode = keyof typeof LANGUAGES
 export const LANG_CODES = Object.keys(LANGUAGES) as LangCode[]
 export const isLangCode = (v: unknown): v is LangCode => typeof v === 'string' && v in LANGUAGES
 export const langInfo = (code: LangCode): LanguageInfo => LANGUAGES[code]
-export const signLanguageOf = (code: LangCode): SignLanguageCode => LANGUAGES[code].signLanguage
+export const heritageSignLanguageOf = (code: LangCode): SignLanguageCode => LANGUAGES[code].signLanguage
+
+/** Sign language to show for a spoken language, honoring SIGN_LANGUAGE_FOLLOWS_SPOKEN. */
+export function signLanguageOf(code: LangCode): SignLanguageCode {
+  return SIGN_LANGUAGE_FOLLOWS_SPOKEN ? heritageSignLanguageOf(code) : DEFAULT_SIGN_LANGUAGE
+}
+
+/**
+ * Spoken-language codes to use for fingerspell and word-sign steps.
+ * With the flag off this is a single pass (ASL). With the flag on, one pass per
+ * distinct heritage sign language, in spoken order.
+ */
+export function spokenLangsForSignSteps(spoken: readonly string[], follow = SIGN_LANGUAGE_FOLLOWS_SPOKEN): string[] {
+  if (!follow) return [spoken[0] ?? 'en']
+  const seen = new Set<SignLanguageCode>()
+  const out: string[] = []
+  for (const l of spoken) {
+    const sl = isLangCode(l) ? heritageSignLanguageOf(l) : DEFAULT_SIGN_LANGUAGE
+    if (seen.has(sl)) continue
+    seen.add(sl)
+    out.push(l)
+  }
+  return out.length ? out : ['en']
+}
