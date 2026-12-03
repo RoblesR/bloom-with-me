@@ -78,7 +78,7 @@ describe('WordLoopView, English + Spanish', () => {
 
     // 4. ASL word sign once — no LSM "not yet recorded" placeholder
     expect(badge()).toBe('ASL'); expect(screen.getByTestId('word-clip').getAttribute('src')).toContain('ASL-CAT')
-    await act(async () => { fireEvent.ended(screen.getByTestId('word-clip')); await vi.advanceTimersByTimeAsync(300) })
+    await act(async () => { fireEvent.ended(screen.getByTestId('word-clip')); await vi.advanceTimersByTimeAsync(2300) })
     expect(screen.queryByTestId('word-missing')).toBeNull()
     expect(screen.queryByText(/LSM clip not yet recorded/)).toBeNull()
 
@@ -97,7 +97,7 @@ describe('WordLoopView, English + Spanish', () => {
     await tick(LETTER_CARD_MS + 300)
     await finishSpeech()
     expect(screen.queryByTestId('word-missing')).toBeNull()
-    await act(async () => { fireEvent.ended(screen.getByTestId('word-clip')); await vi.advanceTimersByTimeAsync(0) })
+    await act(async () => { fireEvent.ended(screen.getByTestId('word-clip')); await vi.advanceTimersByTimeAsync(2200) })
     await finishSpeech()
     expect(spoken).toEqual(['es:¡Acabas de deletrear cat, buen trabajo!', 'es:Gato'])
     expect(screen.queryByText(/LSM/)).toBeNull()

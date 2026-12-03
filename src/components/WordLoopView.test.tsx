@@ -38,8 +38,8 @@ beforeEach(() => {
   })
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
-async function mount(word: string, extra: { speed?: number; onComplete?: (w: string, r: number) => void } = {}) {
-  render(<MemoryRouter><Layout nav={[]}><WordLoopView word={word} source={source} pauseMs={0} speak={speak} speed={extra.speed ?? 1} onComplete={extra.onComplete} languages={() => ['en']} announceLetters={false} /></Layout></MemoryRouter>)
+async function mount(word: string, extra: { speed?: number; onComplete?: (w: string, r: number) => void; onNext?: () => void } = {}) {
+  render(<MemoryRouter><Layout nav={[]}><WordLoopView word={word} source={source} pauseMs={0} speak={speak} speed={extra.speed ?? 1} onComplete={extra.onComplete} onNext={extra.onNext} languages={() => ['en']} announceLetters={false} /></Layout></MemoryRouter>)
   await tick(0)
 }
 async function traceWord(letters: string) {
@@ -53,7 +53,8 @@ async function traceWord(letters: string) {
 describe('WordLoopView (real sign panel)', () => {
   it('APPLE with missing clips: trace all, then A(clip) P(clip) P(clip) L(card) E(card), praise, "sign clip needed", "Apple"', async () => {
     const done = vi.fn()
-    await mount('APPLE', { onComplete: done })
+    const next = vi.fn()
+    await mount('APPLE', { onComplete: done, onNext: next })
     await traceWord('APPLE')
     const seen: string[] = []
     // A, P, P: verified letter clips; each waits for its "ended" event
@@ -80,6 +81,9 @@ describe('WordLoopView (real sign panel)', () => {
     await finishSpeech()
     // the APPLE clip is unverified, so it is refused: "sign clip needed"
     expect(screen.getByTestId('word-missing')).toHaveTextContent('sign clip needed')
+    // gentle fallback, and no admin link for a kid
+    expect(screen.getByTestId('sign-coming-soon')).toHaveTextContent('Sign video coming soon')
+    expect(screen.queryByRole('link', { name: /add a recorded clip/i })).toBeNull()
     expect(spoken).toEqual(['You just spelled apple, great job!'])
     await tick(WORD_MISSING_HOLD_MS)
     expect(spoken).toEqual(['You just spelled apple, great job!', 'Apple'])
@@ -88,6 +92,12 @@ describe('WordLoopView (real sign panel)', () => {
     expect(done).toHaveBeenCalledWith('APPLE', 1)
     expect(seen).toEqual(['clip A', 'clip P', 'clip P', 'card L', 'card E'])
     expect(document.querySelector('.wordloop')).toHaveAttribute('data-phase', 'done')
+    // completion screen: praise text, watch again, and a big Next word that is the only way on
+    expect(screen.getByTestId('word-complete')).toHaveTextContent('Great job, you just spelled apple!')
+    expect(screen.getByRole('button', { name: /watch the sign again/i })).toBeInTheDocument()
+    expect(next).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /next word/i }), { detail: 0 })
+    expect(next).toHaveBeenCalledTimes(1)
   })
 
   it('DOG: a verified word clip plays after praise and waits for "ended" before the word is spoken', async () => {
@@ -101,6 +111,10 @@ describe('WordLoopView (real sign panel)', () => {
     await tick(2000)
     expect(spoken).toHaveLength(1)
     await act(async () => { fireEvent.ended(v); await vi.advanceTimersByTimeAsync(0) })
+    // the signer gets a ~2s hold after the clip ends before anything advances
+    await tick(1500)
+    expect(spoken).toHaveLength(1)
+    await tick(800)
     expect(spoken).toEqual(['You just spelled dog, great job!', 'Dog'])
   })
 
@@ -124,7 +138,7 @@ describe('WordLoopView (real sign panel)', () => {
     expect(replay).toBeDisabled()
     await traceWord('DOG')
     await tick(3 * (LETTER_CARD_MS + 300)); await finishSpeech()
-    await act(async () => { fireEvent.ended(screen.getByTestId('word-clip')); await vi.advanceTimersByTimeAsync(0) })
+    await act(async () => { fireEvent.ended(screen.getByTestId('word-clip')); await vi.advanceTimersByTimeAsync(2200) })
     await finishSpeech()
     expect(done).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: /replay/i }), { detail: 0 })
@@ -132,7 +146,7 @@ describe('WordLoopView (real sign panel)', () => {
     expect(current()).toBe('D')
     expect(screen.queryByRole('button', { name: /^trace [a-z]$/i })).toBeNull()
     await tick(3 * (LETTER_CARD_MS + 300)); await finishSpeech()
-    await act(async () => { fireEvent.ended(screen.getByTestId('word-clip')); await vi.advanceTimersByTimeAsync(0) })
+    await act(async () => { fireEvent.ended(screen.getByTestId('word-clip')); await vi.advanceTimersByTimeAsync(2200) })
     await finishSpeech()
     expect(spoken).toEqual(['You just spelled dog, great job!', 'Dog', 'You just spelled dog, great job!', 'Dog'])
     expect(done).toHaveBeenLastCalledWith('DOG', 2)

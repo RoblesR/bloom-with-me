@@ -21,6 +21,8 @@ export type PanelView =
   | { kind: 'speech'; text: string; lang: string }
 
 export const WORD_MISSING_HOLD_MS = 1800
+/** After a real signer clip finishes, hold so the child can take it in before anything advances. */
+export const SIGN_HOLD_MS = 2000
 
 /** Spoken text for every language (strings.ts + translations.ts). */
 export const I18N_TEXTS: LoopTexts = {
@@ -45,6 +47,8 @@ export interface UseWordLoopOptions {
   languages?: () => string[]
   activeLanguage?: () => string
   announceLetters?: boolean
+  /** Hold after the word's sign clip ends (tests pass 0). Default 2000. */
+  signHoldMs?: number
 }
 
 interface LangPlan { letterClips: (SignClip | null)[]; wordClips: SignClip[] | null }
@@ -129,6 +133,7 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
             setView({ kind: 'word', clip, part: p, parts: wordClips.length, signLanguage: sl })
             await untilEnded(ctx.signal)
           }
+          if (!ctx.signal.aborted) await hold((optsRef.current.signHoldMs ?? SIGN_HOLD_MS) / ctx.speed, ctx.signal)
         },
         speak: (text, ctx, lang) => new Promise<void>((resolve) => {
           setView({ kind: 'speech', text, lang })
@@ -146,6 +151,7 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
         languages: () => (optsRef.current.languages ?? getLanguages)(),
         activeLanguage: () => (optsRef.current.activeLanguage ?? getActiveLanguage)(),
         texts: I18N_TEXTS,
+        signTimeoutMs: 120000, // only a safety net: never cut a signer clip off mid-sign
         announceLetters: optsRef.current.announceLetters ?? settings.announceLetters,
         onChange: (s) => { if (alive) setState(s) },
         onComplete: (w, run) => optsRef.current.onComplete?.(w, run),

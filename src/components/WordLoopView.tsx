@@ -30,7 +30,7 @@ export function lessonHeading(_word: string, lessonTitle?: string): string {
   return lessonTitle?.trim() || 'Sign & Trace'
 }
 
-function Media(props: { view: PanelView; speed: number; onEnded: () => void }) {
+function Media(props: { view: PanelView & { canAdd?: boolean }; speed: number; onEnded: () => void }) {
   const { view } = props
   if (view.kind === 'letter' || view.kind === 'word' || view.kind === 'word-missing') {
     return <div className="stack" style={{ gap: '.4rem', alignItems: 'center' }}><SlBadge sl={view.signLanguage} /><MediaInner {...props} /></div>
@@ -38,7 +38,7 @@ function Media(props: { view: PanelView; speed: number; onEnded: () => void }) {
   return <MediaInner {...props} />
 }
 
-function MediaInner({ view, speed, onEnded }: { view: PanelView; speed: number; onEnded: () => void }) {
+function MediaInner({ view, speed, onEnded }: { view: PanelView & { canAdd?: boolean }; speed: number; onEnded: () => void }) {
   const ref = useRef<HTMLVideoElement>(null)
   useEffect(() => { if (ref.current) ref.current.playbackRate = speed }, [view, speed])
   if (view.kind === 'letter') {
@@ -70,7 +70,7 @@ function MediaInner({ view, speed, onEnded }: { view: PanelView; speed: number; 
   if (view.kind === 'word-missing') return (
     <div className="letter-card" role="img" aria-label={`${view.signLanguage} sign clip needed for ${view.word}`} data-testid="word-missing">
       <span className="badge">{view.signLanguage === 'ASL' ? 'sign clip needed' : `${view.signLanguage} clip not yet recorded`}</span>
-      <p style={{ margin: 0 }}>No verified {view.signLanguage} clip for “{view.word.toLowerCase()}” yet. <Link to="/signs">Add a recorded clip</Link></p>
+      <p style={{ margin: 0 }} data-testid="sign-coming-soon">Sign video coming soon.{view.canAdd && <> <Link to="/signs">Add a recorded clip</Link></>}</p>
     </div>
   )
   if (view.kind === 'speech') return <p className="phrase-text" aria-live="assertive" lang={view.lang}>🔊 {view.text}</p>
@@ -85,10 +85,13 @@ export interface WordLoopViewProps extends UseWordLoopOptions {
   backTo?: string
   /** e.g. "Week 1: Food — Sign & Trace", from the weekly lesson. */
   lessonTitle?: string
+  /** Lesson flow: shows a big "Next word" button on the completion screen. */
+  onNext?: () => void
+  nextLabel?: string
 }
 
 /** The shared word experience: trace each letter, then fingerspell, praise, sign, say. */
-export function WordLoopView({ word, label, backTo, lessonTitle, ...opts }: WordLoopViewProps) {
+export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLabel, ...opts }: WordLoopViewProps) {
   const loop = useWordLoop(word, opts)
   const { state, view } = loop
   const { langs, active } = useLanguages()
@@ -156,7 +159,7 @@ export function WordLoopView({ word, label, backTo, lessonTitle, ...opts }: Word
         <section className="sign-panel" aria-label="Sign panel">
           <div className={`sign-stage-wrap${canEditClips ? ' is-editable' : ''}`}>
             <div className="sign-stage" aria-live="polite" data-testid="sign-stage">
-              <Media view={view} speed={loop.speed} onEnded={loop.mediaEnded} />
+              <Media view={view.kind === 'word-missing' ? { ...view, canAdd: canEditClips } : view} speed={loop.speed} onEnded={loop.mediaEnded} />
             </div>
             {canContribute && (
               <button type="button" className="sign-stage-gate" data-testid="sign-contribute"
@@ -170,6 +173,15 @@ export function WordLoopView({ word, label, backTo, lessonTitle, ...opts }: Word
             )}
           </div>
           {phase === 'done' && <p className="phrase-text">{word.charAt(0) + word.slice(1).toLowerCase()} ✓</p>}
+          {phase === 'done' && (
+            <div className="word-complete stack" data-testid="word-complete">
+              <p className="phrase-text" role="status">Great job, you just spelled {word.toLowerCase()}!</p>
+              <div className="row" style={{ flexWrap: 'wrap' }}>
+                <button type="button" className="btn secondary" onClick={loop.replay}>↻ Watch the sign again</button>
+                {onNext && <button type="button" className="btn" onClick={onNext}>{nextLabel ?? 'Next word'} →</button>}
+              </div>
+            </div>
+          )}
           {!tracing && phase !== 'done' && isLangCode(state.lang) && bilingual && (
             <p className="muted small-print">Now: {LANGUAGES[state.lang].nativeName}{phase === 'fingerspell' || phase === 'sign' ? ` · ${signLanguageOf(state.lang)}` : ''}</p>
           )}

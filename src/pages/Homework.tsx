@@ -183,6 +183,9 @@ export function Homework() {
 
   const subject = plan?.subjects.find((s) => s.id === subjectId) ?? null
 
+  const cardIndex = subject && card ? subject.cards.findIndex((c) => c.id === card.id) : -1
+  const nextCard = subject && cardIndex >= 0 ? subject.cards[cardIndex + 1] ?? null : null
+
   if (mode === 'word' && card && subject && plan) {
     return (
       <div className="stack">
@@ -194,8 +197,9 @@ export function Homework() {
           onComplete={async (w, run) => {
             if (run === 1) recordTracing(child?.id, 'word', w)
             if (child) setDone((await markCardDone(child.id, plan.week, card.id)).done)
-            setMode('sentence')
-          }} />
+          }}
+          nextLabel={nextCard ? 'Next word' : 'Next: the sentence'}
+          onNext={() => { if (nextCard) setCard(nextCard); else setMode('sentence') }} />
       </div>
     )
   }
