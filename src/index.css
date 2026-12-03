@@ -155,12 +155,7 @@ main {
   .lang-chip { min-height: 44px; min-width: 44px; padding: .1rem .45rem; font-size: .9rem; }
   /* Keep the active pair (and swap) one tap away; tuck unused languages and the options panel. */
   .lang-chip:not(.on):not([aria-label^="Swap"]):not([aria-controls="lang-more"]) { display: none; }
-  .lang-more {
-    position: absolute; top: 100%; right: 0; left: auto;
-    width: min(100vw, 360px); flex-basis: auto;
-    background: var(--leaf); border: 3px solid var(--sage); border-radius: 16px;
-    padding: .6rem; z-index: 32; box-shadow: 0 8px 16px rgba(30,74,50,.2);
-  }
+  /* Language choices are portaled (.lang-more-panel); do not position them inside this clipped row. */
   .sideboard-tab-label { display: none; }
   .sideboard-tab { min-width: 44px; padding: 0 .6rem; }
 }
@@ -553,6 +548,15 @@ main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-ri
 .lang-chip:focus-visible { outline: 4px solid var(--gold); outline-offset: 2px; }
 .lang-warn { font-size: .65rem; font-weight: 700; background: var(--coral); color: #fff; border-radius: 999px; padding: 0 .35rem; }
 .lang-more { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; padding: .4rem 0 .2rem; }
+
+.lang-more-panel {
+  display: flex; flex-wrap: wrap; gap: .4rem; align-items: center;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: .6rem; border-radius: 16px; border: 3px solid var(--sage);
+  background: var(--leaf); box-shadow: 0 8px 16px rgba(30,74,50,.2);
+  z-index: 200;
+}
+.lang-more-panel .btn { min-height: 48px; min-width: 44px; }
 .sl-badge { border-color: var(--forest); font-size: .8rem; letter-spacing: .05em; }
 .topbar.kiosk .lang-chip { min-height: clamp(52px, 4.5vw, 96px); min-width: clamp(60px, 5vw, 110px); font-size: clamp(1rem, 1.3vw, 1.8rem); }
 
@@ -643,8 +647,8 @@ main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-ri
 .signin-kid-copy { display: flex; flex-direction: column; gap: .15rem; text-align: left; }
 .signin-kid-label { font-family: 'Fredoka', system-ui; font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 700; line-height: 1.1; }
 .signin-grownup-heading { margin: .4rem 0 0; font-size: 1.15rem; }
-.signin-grownup-roles { flex-wrap: wrap; }
-.signin-grownup-roles .btn { flex: 1 1 12rem; min-height: 56px; }
+.signin-grownup-roles, .signin-how { flex-wrap: wrap; }
+.signin-grownup-roles .btn, .signin-how .btn { flex: 1 1 12rem; min-height: 56px; }
 .kids-signin-empty { padding: 1.4rem 1.2rem 1.6rem; }
 .kids-signin-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .avatar-lg { width: 140px; height: 140px; font-size: 4rem; }
@@ -658,7 +662,7 @@ main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-ri
   .signin-kid svg { width: 72px; height: 72px; }
   .signin-kid-label { font-size: 1.5rem; }
   .signin-grownup-heading { margin: 0; }
-  .signin-grownup-roles .btn { min-height: 48px; }
+  .signin-grownup-roles .btn, .signin-how .btn { min-height: 48px; }
 }
 @media (min-width: 800px) {
   .signin-kid { padding: 1.3rem 1.6rem; gap: 1.3rem; }

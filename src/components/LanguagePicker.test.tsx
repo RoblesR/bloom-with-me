@@ -41,19 +41,34 @@ describe('language picker in the top bar', () => {
     tap(screen.getByRole('button', { name: /^Swap order/ }))
     expect(getLanguages()).toEqual(['zh', 'en'])
     tap(screen.getByRole('button', { name: /^English, on/ }))
+    tap(screen.getByRole('button', { name: /^English \(second\)/ }))
     expect(getLanguages()).toEqual(['zh'])
   })
 
-  it('lives in the fixed top bar; its options open inside the bar, never over the tracing area', () => {
+  it('lives in the fixed top bar; its options open in a floating panel, not inside the tracing area', () => {
     render(<App />)
     const header = document.querySelector('header.topbar')!
     const group = screen.getByRole('group', { name: 'Spoken languages' })
     expect(header).toContainElement(group)
     tap(screen.getByRole('button', { name: 'More language options' }))
     const panel = screen.getByRole('region', { name: 'Language options' })
-    expect(header).toContainElement(panel)
+    expect(panel).toHaveClass('lang-more-panel')
+    expect(document.body).toContainElement(panel)
     expect(document.querySelector('.ink-region')).not.toContainElement(panel)
+    expect(document.querySelector('main')).not.toContainElement(panel)
     expect(document.querySelector('main')).not.toContainElement(group)
+  })
+
+  it('tapping English or ⋯ opens the menu, and choosing Español adds it as the second language', () => {
+    render(<App />)
+    expect(getLanguages()).toEqual(['en'])
+    tap(screen.getByRole('button', { name: /^English, on/ }))
+    const panel = screen.getByRole('region', { name: 'Language options' })
+    expect(panel).toBeInTheDocument()
+    tap(screen.getByRole('button', { name: /^Español$/ }))
+    expect(getLanguages()).toEqual(['en', 'es'])
+    expect(JSON.parse(localStorage.getItem('bloom:languages')!)).toEqual(['en', 'es'])
+    expect(screen.queryByRole('region', { name: 'Language options' })).toBeNull()
   })
 
   it("a child's home languages are the suggested pair and the default until someone picks", () => {

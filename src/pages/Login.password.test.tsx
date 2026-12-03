@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { SessionContext } from '../lib/auth/Session'
@@ -20,11 +21,14 @@ vi.mock('../lib/cloud/cloud', () => ({
 
 const acct = { id: 'u1', email: 'a@b.co', createdAt: 0 }
 function Where() { const l = useLocation(); return <output data-testid="where">{l.pathname}</output> }
-const ui = (el: React.ReactElement, parent: typeof acct | null = null, setParent = vi.fn()) => render(
-  <SessionContext.Provider value={{ parent, setParent, isAdmin: false, signOut: async () => {} }}>
-    <MemoryRouter initialEntries={['/x']}>{el}<Where /></MemoryRouter>
-  </SessionContext.Provider>,
-)
+const ui = (el: React.ReactElement, parent: typeof acct | null = null, setParent = vi.fn(), extra: { isAdmin?: boolean; isStaff?: boolean; isSigner?: boolean; signOut?: () => Promise<void> } = {}) => {
+  const signOut = extra.signOut ?? (async () => {})
+  return render(
+    <SessionContext.Provider value={{ parent, setParent, isAdmin: extra.isAdmin ?? false, isStaff: extra.isStaff, isSigner: extra.isSigner, signOut }}>
+      <MemoryRouter initialEntries={['/x']}>{el}<Where /></MemoryRouter>
+    </SessionContext.Provider>,
+  )
+}
 beforeEach(() => { localStorage.clear(); h.signIn.mockReset(); h.magic.mockReset(); h.setPassword.mockReset() })
 afterEach(() => cleanup())
 
@@ -44,7 +48,7 @@ describe('grown-up sign-in: password option and keep-signed-in', () => {
     h.signIn.mockResolvedValue(acct)
     const setParent = vi.fn()
     ui(<Login />, null, setParent)
-    fireEvent.click(screen.getByRole('radio', { name: 'Use my password' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Log in' }))
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.co' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'my-password-1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
@@ -56,7 +60,7 @@ describe('grown-up sign-in: password option and keep-signed-in', () => {
   it('a wrong password shows the plain message and the code option is one tap away', async () => {
     h.signIn.mockRejectedValue(new Error('That email or password did not match. No password yet?'))
     ui(<Login />)
-    fireEvent.click(screen.getByRole('radio', { name: 'Use my password' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Log in' }))
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.co' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'nope-nope-1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
@@ -139,7 +143,7 @@ describe('grown-up sign-in: password option and keep-signed-in', () => {
   it('the password field can be shown and hidden without submitting the form', async () => {
     h.signIn.mockResolvedValue(acct)
     ui(<Login />)
-    fireEvent.click(screen.getByRole('radio', { name: 'Use my password' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Log in' }))
     const input = screen.getByLabelText('Password')
     expect(input).toHaveAttribute('type', 'password')
     expect(input).toHaveAttribute('autocomplete', 'current-password')
@@ -152,6 +156,40 @@ describe('grown-up sign-in: password option and keep-signed-in', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hide password' }))
     expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password')
     expect(h.signIn).not.toHaveBeenCalled()
+  })
+
+
+  it('signed-out shows Parent or family and a Log in tab that opens the password form', () => {
+    ui(<Login />)
+    expect(screen.getByRole('radio', { name: 'Parent or family' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Teacher, BII or staff' })).toBeInTheDocument()
+    const login = screen.getByRole('radio', { name: 'Log in' })
+    expect(login).toBeInTheDocument()
+    fireEvent.click(login)
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
+    expect(screen.getByLabelText('Keep me signed in on this device')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Show password' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
+  it('the signed-in card shows the email and role, and offers Sign out and Switch account', async () => {
+    const signOut = vi.fn()
+    function Harness() {
+      const [parent, setParent] = useState<typeof acct | null>(acct)
+      return (
+        <SessionContext.Provider value={{ parent, setParent, isAdmin: true, isStaff: true, signOut: async () => { signOut(); setParent(null) } }}>
+          <MemoryRouter initialEntries={['/login']}><Login /></MemoryRouter>
+        </SessionContext.Provider>
+      )
+    }
+    render(<Harness />)
+    expect(screen.getByText(/you're signed in as/i).textContent).toMatch(/a@b\.co \(admin\)/)
+    expect(screen.getByRole('link', { name: 'Open staff dashboard' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Switch account / sign in as a parent' }))
+    await waitFor(() => expect(signOut).toHaveBeenCalled())
+    expect(screen.getByRole('radio', { name: 'Parent or family' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByLabelText('Password')).toBeInTheDocument()
   })
 
 describe('signer sign-in: keep-signed-in', () => {

@@ -35,8 +35,16 @@ const readAs = (): SignInAs => { try { return localStorage.getItem(AS_KEY) === '
 /** Where to land after signing in: staff go to their dashboard, families to their children. */
 export const afterSignIn = (as: SignInAs = readAs()) => (as === 'staff' ? '/staff' : '/profiles')
 
+/** A short role label for the signed-in card. Admin wins over staff or signer. */
+export function accountRole(s: { isAdmin?: boolean; isStaff?: boolean; isSigner?: boolean }): string {
+  if (s.isAdmin) return 'admin'
+  if (s.isStaff) return 'staff'
+  if (s.isSigner) return 'signer'
+  return 'parent'
+}
+
 export function Login() {
-  const { parent, setParent, signOut, isStaff } = useSession()
+  const { parent, setParent, signOut, isAdmin, isStaff, isSigner } = useSession()
   const [as, setAsState] = useState<SignInAs>(readAs)
   const setAs = (a: SignInAs) => { setAsState(a); try { localStorage.setItem(AS_KEY, a) } catch { /* private mode */ } }
   const [params] = useSearchParams()
@@ -45,7 +53,10 @@ export function Login() {
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
-  const [how, setHow] = useState<'code' | 'password'>('code')
+  const [how, setHow] = useState<'code' | 'password'>(() => {
+    const h = params.get('how')
+    return h === 'password' || h === 'login' ? 'password' : 'code'
+  })
   const [busy, setBusy] = useState(false)
   const [keep, setKeep] = useState(true)
   const [sent, setSent] = useState<MagicLinkRequest | null>(null)
@@ -64,10 +75,17 @@ export function Login() {
 
   useEffect(() => { if (parent && sent) navigate(landing()) }, [parent, sent, navigate]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const role = accountRole({ isAdmin, isStaff, isSigner })
+  const switchToParent = async () => {
+    setAs('family')
+    setHow('password')
+    await signOut()
+  }
+
   if (parent) return (
     <div className="card stack">
       <h1>You're signed in</h1>
-      <p>No need to type a code. You're signed in as <strong>{parent.email}</strong>.</p>
+      <p>You're signed in as <strong>{parent.email}</strong> ({role}). No need to type a code.</p>
       <DemoModeNotice />
       <div className="row">
         {(next ?? peekClipResume()?.path) && <Link className="btn" to={(next ?? peekClipResume()?.path)!}>Back to the word</Link>}
@@ -75,7 +93,8 @@ export function Login() {
         {isStaff && <Link className="btn" to="/staff">Open staff dashboard</Link>}
         <Link className={`btn ${isStaff ? 'secondary' : ''}`} to="/profiles">Choose a child</Link>
         <Link className="btn secondary" to="/family">My child's progress</Link>
-        <button className="btn secondary" onClick={signOut}>Sign out</button>
+        <button type="button" className="btn secondary" onClick={() => { void signOut() }}>Sign out</button>
+        <button type="button" className="btn" onClick={() => { void switchToParent() }}>Switch account / sign in as a parent</button>
       </div>
       <SetPassword />
     </div>
@@ -99,14 +118,14 @@ export function Login() {
       </div>
       {params.get('reason') === 'expired' && <p role="status" className="notice">Your sign-in expired, please sign in again.</p>}
       {auth.mode === 'supabase' && auth.signInWithPassword && (
-        <div className="row" role="radiogroup" aria-label="How to sign in">
+        <div className="row signin-how" role="radiogroup" aria-label="How to sign in">
           <button type="button" role="radio" aria-checked={how === 'code'} className={`btn ${how === 'code' ? '' : 'secondary'}`} onClick={() => { setHow('code'); setError('') }}>Email me a code</button>
-          <button type="button" role="radio" aria-checked={how === 'password'} className={`btn ${how === 'password' ? '' : 'secondary'}`} onClick={() => { setHow('password'); setError('') }}>Use my password</button>
+          <button type="button" role="radio" aria-checked={how === 'password'} className={`btn ${how === 'password' ? '' : 'secondary'}`} onClick={() => { setHow('password'); setError('') }}>Log in</button>
         </div>
       )}
       {how === 'password' ? (
         <>
-          <p>Sign in with your email and password. No password yet? Use “Email me a code” once, then add a password under Settings.</p>
+          <p>Already have a password? Log in with your email and password. No password yet? Use “Email me a code” once, then add a password under Settings.</p>
           <form className="stack" onSubmit={async (e) => {
             e.preventDefault(); setError(''); setBusy(true)
             try {
@@ -123,7 +142,7 @@ export function Login() {
           </form>
         </>
       ) : (<>
-      <p>Enter your email and we'll email you a 6-digit code. Type it back on this screen. The email also has a link, if you'd rather tap that on this device. Prefer a password? Choose “Use my password” above.
+      <p>Enter your email and we'll email you a 6-digit code. Type it back on this screen. The email also has a link, if you'd rather tap that on this device. Already have a password? Choose <strong>Log in</strong> above.
         {as === 'staff' ? ' Staff access is turned on by a Bloom admin.' : ' Got a link code from your child\u2019s teacher? Enter it on My child\u2019s progress after you sign in.'}</p>
       <form className="stack" onSubmit={async (e) => {
         e.preventDefault(); setError('')
