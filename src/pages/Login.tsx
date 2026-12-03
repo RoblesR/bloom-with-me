@@ -4,6 +4,8 @@ import type { MagicLinkRequest } from '../lib/auth/auth'
 import { auth, cloudConfigured } from '../lib/cloud/cloud'
 import { useSession } from '../lib/auth/Session'
 import { KidIcon } from '../components/KidIcon'
+import { safeNext } from '../lib/auth/next'
+import { peekClipResume } from '../lib/sign/clipAccess'
 
 function friendly(e: unknown): string {
   const m = (e as Error)?.message ?? String(e)
@@ -41,13 +43,16 @@ export function Login() {
   const [sent, setSent] = useState<MagicLinkRequest | null>(null)
   const [error, setError] = useState(params.get('error_description') ?? '')
   const token = params.get('token') // demo mode only
+  /** Coming back from an expired session: return to the same word instead of the children page. */
+  const next = safeNext(params.get('next'))
+  const landing = () => next ?? afterSignIn()
 
   useEffect(() => {
     if (!token || auth.mode !== 'demo') return
-    auth.verify(token).then((p) => { setParent(p); navigate(afterSignIn()) }).catch((e) => setError(friendly(e)))
+    auth.verify(token).then((p) => { setParent(p); navigate(landing()) }).catch((e) => setError(friendly(e)))
   }, [token, setParent, navigate])
 
-  useEffect(() => { if (parent && sent) navigate(afterSignIn()) }, [parent, sent, navigate])
+  useEffect(() => { if (parent && sent) navigate(landing()) }, [parent, sent, navigate]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (parent) return (
     <div className="card stack">
@@ -55,7 +60,8 @@ export function Login() {
       <p>{parent.email}</p>
       <DemoModeNotice />
       <div className="row">
-        <Link className="btn" to="/kids">Kids sign in</Link>
+        {(next ?? peekClipResume()?.path) && <Link className="btn" to={(next ?? peekClipResume()?.path)!}>Back to the word</Link>}
+        <Link className="btn secondary" to="/kids">Kids sign in</Link>
         {isStaff && <Link className="btn" to="/staff">Open staff dashboard</Link>}
         <Link className={`btn ${isStaff ? 'secondary' : ''}`} to="/profiles">Choose a child</Link>
         <Link className="btn secondary" to="/family">My child's progress</Link>
@@ -80,6 +86,7 @@ export function Login() {
         <button type="button" role="radio" aria-checked={as === 'family'} className={`btn ${as === 'family' ? '' : 'secondary'}`} onClick={() => setAs('family')}>Parent or family</button>
         <button type="button" role="radio" aria-checked={as === 'staff'} className={`btn ${as === 'staff' ? '' : 'secondary'}`} onClick={() => setAs('staff')}>Teacher, BII or staff</button>
       </div>
+      {params.get('reason') === 'expired' && <p role="status" className="notice">Your sign-in expired, please sign in again.</p>}
       <p>Enter your email and we'll send you a sign-in link. There's no password to remember.
         {as === 'staff' ? ' Staff access is turned on by a Bloom admin.' : ' Got a link code from your child\u2019s teacher? Enter it on My child\u2019s progress after you sign in.'}</p>
       <form className="stack" onSubmit={async (e) => {
@@ -97,13 +104,14 @@ export function Login() {
           another device, type the 6-digit code from the email here instead.</p>
           <form className="row" onSubmit={async (e) => {
             e.preventDefault(); setError('')
-            try { setParent(await auth.verify(code, sent.email, name)); navigate(afterSignIn()) } catch (err) { setError(friendly(err)) }
+            try { setParent(await auth.verify(code, sent.email, name)); navigate(landing()) } catch (err) { setError(friendly(err)) }
           }}>
             <label>6-digit code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" value={code} onChange={(e) => setCode(e.target.value)} /></label>
             <button className="btn" type="submit" disabled={code.trim().length < 6}>Sign in</button>
           </form>
         </div>
       )}
+      {auth.mode === 'supabase' && <p className="muted small-print"><Link to="/signer/login">Signer sign-in</Link></p>}
       {sent && auth.mode === 'demo' && sent.devLink && (
         <div className="notice" role="status">
           <p><strong>Demo mode:</strong> no email is sent. Use this simulated link to continue.</p>

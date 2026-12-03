@@ -46,18 +46,49 @@ export class ManifestSignSource implements SignSource {
 }
 
 /** Clips a parent/admin recorded and uploaded on this device (IndexedDB). */
-export interface StoredClip extends Omit<SignClip, 'videoUrl'> { blob: Blob; uploadedAt: number }
+export interface StoredClip extends Omit<SignClip, 'videoUrl'> { blob: Blob; uploadedAt: number; /** Saved clips lock. The server (org_clip_lock trigger) is what really enforces it. */ locked?: boolean }
 const CLIP_PREFIX = 'clip:'
 /** ASL keeps its original keys (clip:FS-A) so existing uploads still work; others are clip:LSM:FS-A. */
 const localKey = (gloss: string, signLanguage: SignLanguageCode = DEFAULT_SIGN_LANGUAGE) =>
   CLIP_PREFIX + (signLanguage === DEFAULT_SIGN_LANGUAGE ? normalizeGloss(gloss) : clipId(signLanguage, gloss))
 
-export async function saveLocalClip(clip: Omit<StoredClip, 'uploadedAt'>) {
+/** Thrown when a locked clip is changed by someone who may not unlock it. */
+export class ClipLockedError extends Error {
+  readonly gloss: string
+  readonly signLanguage: SignLanguageCode
+  constructor(gloss: string, signLanguage: SignLanguageCode) {
+    super(`The ${signLanguage} clip for ${gloss} is locked. Only the Bloom admin can unlock or replace it.`)
+    this.name = 'ClipLockedError'
+    this.gloss = gloss
+    this.signLanguage = signLanguage
+  }
+}
+export interface ClipWriteOptions {
+  /** True only for an admin the server has just confirmed may unlock clips. */
+  unlocker?: boolean
+}
+
+/** The storage key a clip syncs under (e.g. clip:APPLE, clip:LSM:FS-A). */
+export const clipStorageKey = (gloss: string, signLanguage?: SignLanguageCode) => localKey(gloss, signLanguage)
+/** A clip that exists on this device is locked unless it was explicitly left unlocked. */
+export const isClipLocked = (c: Pick<StoredClip, 'locked'> | null | undefined) => !!c && c.locked !== false
+export async function getLocalClip(gloss: string, signLanguage?: SignLanguageCode) {
+  return getStore().get<StoredClip>(localKey(gloss, signLanguage))
+}
+
+/** Saving a clip locks it automatically. Replacing a locked clip needs `unlocker`. */
+export async function saveLocalClip(clip: Omit<StoredClip, 'uploadedAt' | 'locked'>, opts: ClipWriteOptions = {}) {
   const gloss = normalizeGloss(clip.gloss)
   const signLanguage = clipSignLanguage(clip)
-  await getStore().set<StoredClip>(localKey(gloss, signLanguage), { ...clip, gloss, signLanguage, uploadedAt: Date.now() })
+  const existing = await getLocalClip(gloss, signLanguage)
+  if (isClipLocked(existing) && !opts.unlocker) throw new ClipLockedError(gloss, signLanguage)
+  await getStore().set<StoredClip>(localKey(gloss, signLanguage), { ...clip, gloss, signLanguage, uploadedAt: Date.now(), locked: true })
 }
-export async function deleteLocalClip(gloss: string, signLanguage?: SignLanguageCode) { await getStore().del(localKey(gloss, signLanguage)) }
+export async function deleteLocalClip(gloss: string, signLanguage?: SignLanguageCode, opts: ClipWriteOptions = {}) {
+  const existing = await getLocalClip(gloss, signLanguage)
+  if (isClipLocked(existing) && !opts.unlocker) throw new ClipLockedError(normalizeGloss(gloss), signLanguage ?? DEFAULT_SIGN_LANGUAGE)
+  await getStore().del(localKey(gloss, signLanguage))
+}
 export async function listLocalClips(): Promise<StoredClip[]> {
   const store = getStore()
   const keys = await store.keys(CLIP_PREFIX)

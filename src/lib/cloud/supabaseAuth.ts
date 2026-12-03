@@ -12,6 +12,7 @@ export interface AuthLike {
     options?: { emailRedirectTo?: string; shouldCreateUser?: boolean; data?: { display_name?: string } }
   }): Promise<{ error: AuthErr | null }>
   verifyOtp(args: { email: string; token: string; type: 'email' }): Promise<{ data: { session: Session | null; user: User | null }; error: AuthErr | null }>
+  signInWithPassword?(args: { email: string; password: string }): Promise<{ data: { session: Session | null; user: User | null }; error: AuthErr | null }>
   updateUser(args: { data: { display_name: string } }): Promise<{ error: AuthErr | null }>
   getSession(): Promise<{ data: { session: Session | null } }>
   signOut(): Promise<{ error: AuthErr | null }>
@@ -69,6 +70,16 @@ export class SupabaseAuth implements AuthBackend {
     if (error || !data.user) throw new Error(error?.message ?? 'That code did not work. Please try again.')
     await this.applyName(data.user, name)
     return toParent(data.user, name)
+  }
+
+  /** Signer accounts: email + password (created by an admin; there is no sign-up). */
+  async signInWithPassword(email: string, password: string): Promise<ParentAccount> {
+    const clean = email.trim().toLowerCase()
+    if (!isValidEmail(clean)) throw new Error('Please enter a valid email.')
+    if (!this.auth.signInWithPassword) throw new Error('Password sign-in is not available here.')
+    const { data, error } = await this.auth.signInWithPassword({ email: clean, password })
+    if (error || !data.user) throw new Error(/invalid login/i.test(error?.message ?? '') ? 'That email or password did not match. Ask the Bloom admin if you need a new temporary password.' : (error?.message ?? 'Could not sign in.'))
+    return toParent(data.user)
   }
 
   async current() {

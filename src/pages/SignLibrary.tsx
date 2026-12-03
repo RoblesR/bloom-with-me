@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { clipId, clipSignLanguage, deleteLocalClip, defaultSignSource, isPlayable, listLocalClips, MANIFEST, saveLocalClip, type StoredClip } from '../lib/sign/signSource'
+import { clipId, clipSignLanguage, clipStorageKey, ClipLockedError, deleteLocalClip, defaultSignSource, isClipLocked, isPlayable, listLocalClips, MANIFEST, saveLocalClip, type StoredClip } from '../lib/sign/signSource'
+import { useSession } from '../lib/auth/Session'
+import { EXPIRED_MESSAGE, flushClips, LOCKED_MESSAGE, verifyClipAccess } from '../lib/sign/clipAccess'
 import { SIGN_LANGUAGES, type SignLanguageCode } from '../lib/i18n/languages'
 import { normalizeGloss } from '../lib/sign/gloss'
 import type { SignClip } from '../lib/sign/types'
@@ -17,6 +19,21 @@ export function SignLibrary() {
   const [consent, setConsent] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [msg, setMsg] = useState('')
+  const { isAdmin, isSigner } = useSession()
+  /** Ask the server who is signed in right now. Only the unlocker admin may replace, delete or re-review a locked clip. */
+  const guard = async (run: (unlocker: boolean) => Promise<unknown>, keys: string[] = []) => {
+    const a = await verifyClipAccess({ isAdmin, isSigner })
+    if (a.status === 'expired') { setMsg(EXPIRED_MESSAGE); return }
+    if (a.status !== 'ok') { setMsg('Only signers and the Bloom admin can change clips.'); return }
+    try {
+      await run(a.canUnlock)
+      const res = keys.length ? await flushClips(keys) : { ok: true as const }
+      setMsg(res.ok ? '' : res.reason === 'denied' ? LOCKED_MESSAGE : res.message)
+    } catch (e) {
+      setMsg(e instanceof ClipLockedError ? LOCKED_MESSAGE : (e as Error).message)
+    }
+    refresh()
+  }
 
   const refresh = async () => {
     setLocal(await listLocalClips())
@@ -42,8 +59,8 @@ export function SignLibrary() {
         <form className="stack" onSubmit={async (e) => {
           e.preventDefault()
           if (!file || !gloss.trim() || !signer.trim() || !consent) return
-          await saveLocalClip({ gloss, signLanguage, blob: file, signer, license, source: 'Uploaded on this device', verified, kind: gloss.toUpperCase().startsWith('FS-') ? 'fingerspell' : 'word' })
-          setMsg(`Saved ${clipId(signLanguage, gloss)}.`)
+          await guard((unlocker) => saveLocalClip({ gloss, signLanguage, blob: file, signer, license, source: 'Uploaded on this device', verified, kind: gloss.toUpperCase().startsWith('FS-') ? 'fingerspell' : 'word' }, { unlocker }), [clipStorageKey(gloss, signLanguage)])
+          setMsg((m) => m || `Saved and locked ${clipId(signLanguage, gloss)}. Only the Bloom admin can change it now.`)
           setGloss(''); setFile(null); setVerified(false); setConsent(false)
           refresh()
         }}>
@@ -103,18 +120,18 @@ export function SignLibrary() {
                 <tr key={clipId(clipSignLanguage(c), c.gloss)}>
                   <td>
                     <select aria-label={`Sign language for ${c.gloss}`} value={clipSignLanguage(c)}
-                      onChange={async (e) => { await deleteLocalClip(c.gloss, clipSignLanguage(c)); await saveLocalClip({ ...c, signLanguage: e.target.value as SignLanguageCode, verified: false }); refresh() }}>
+                      onChange={(e) => guard(async (unlocker) => { await deleteLocalClip(c.gloss, clipSignLanguage(c), { unlocker }); await saveLocalClip({ ...c, signLanguage: e.target.value as SignLanguageCode, verified: false }, { unlocker }) }, [clipStorageKey(c.gloss, clipSignLanguage(c)), clipStorageKey(c.gloss, e.target.value as SignLanguageCode)])}>
                       {(Object.keys(SIGN_LANGUAGES) as SignLanguageCode[]).map((sl) => <option key={sl} value={sl}>{sl}</option>)}
                     </select>
                   </td>
                   <td>{c.gloss}</td><td>{c.signer}</td><td>{c.license}</td><td>
                     <label style={{ flexDirection: 'row', alignItems: 'center' }}>
                       <input type="checkbox" checked={c.verified} style={{ width: 28, minHeight: 28 }}
-                        onChange={async (e) => { await saveLocalClip({ ...c, verified: e.target.checked }); refresh() }} />
+                        onChange={(e) => guard((unlocker) => saveLocalClip({ ...c, verified: e.target.checked }, { unlocker }), [clipStorageKey(c.gloss, clipSignLanguage(c))])} />
                       <span className="sr-only">Reviewed {c.gloss}</span>{c.verified ? 'Yes' : 'Not yet (won\'t play)'}
                     </label>
                   </td>
-                  <td><button className="btn small secondary" onClick={async () => { await deleteLocalClip(c.gloss, clipSignLanguage(c)); refresh() }}>Delete<span className="sr-only"> {c.gloss}</span></button></td>
+                  <td>{isClipLocked(c) && <span title="Locked: only the Bloom admin can change it" aria-label="Locked">🔒 </span>}<button className="btn small secondary" onClick={() => guard((unlocker) => deleteLocalClip(c.gloss, clipSignLanguage(c), { unlocker }), [clipStorageKey(c.gloss, clipSignLanguage(c))])}>Delete<span className="sr-only"> {c.gloss}</span></button></td>
                 </tr>
               ))}
             </tbody>

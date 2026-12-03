@@ -18,11 +18,13 @@ const C = { leaf: '#D7E4CB', sage: '#6E8F62', forest: '#1E4A32', gold: '#C8922A'
  * lets a finger land on the top of letters like E. On a narrow screen a long
  * word stays on this one line and the paper scrolls sideways (see wordLayout.ts).
  */
-export function WordTraceLine({ word, letters, index, onComplete }: {
+export function WordTraceLine({ word, letters, index, onComplete, resetSignal = 0 }: {
   word: string
   letters: string[]
   index: number
   onComplete: () => void
+  /** Bump to clear ONLY the current letter's attempt (the "Try this letter again" button). Finished letters stay. */
+  resetSignal?: number
 }) {
   const settings = useMemo(loadSettings, [])
   const baseTol = TOLERANCE[settings.traceTolerance]
@@ -82,6 +84,17 @@ export function WordTraceLine({ word, letters, index, onComplete }: {
     render()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, layout.size, tol, index])
+
+  // "Try this letter again": wipe the current letter's ink and progress. Letters before it stay done.
+  useEffect(() => {
+    if (!resetSignal || !current) return
+    state.current = initialState(); completed.current = false; setPct(0); setStrokeNo(1)
+    const c = ink.current
+    if (c) c.getContext('2d')?.clearRect(0, 0, c.width, c.height)
+    lastInk.current = null
+    render()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetSignal])
 
   function strokePath(ctx: CanvasRenderingContext2D, pts: Pt[], sc: number) {
     ctx.beginPath()

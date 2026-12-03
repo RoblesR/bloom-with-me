@@ -8,6 +8,7 @@ import { SyncedStore, type SyncStatus } from './syncedStore'
 import { LocalClassroom, SupabaseClassroom, type ClassroomBackend, type ClassroomClient } from '../classroom/backend'
 import { LocalRoles, SupabaseRoles, type RolesBackend, type RolesClient } from '../roles/backend'
 import type { MyRoles } from '../roles/types'
+import { classifyPushError, setClipBackend, type ClipAccess, type ClipFlush } from '../sign/clipAccess'
 
 /**
  * App-wide cloud wiring.
@@ -68,10 +69,20 @@ export async function checkAdmin(parent: ParentAccount | null): Promise<boolean>
   return !!data
 }
 
+/** Is this a signer account (a row in signer_accounts, made by an admin)? Demo mode: any signed-in parent, labeled as demo. */
+export async function checkSigner(parent: ParentAccount | null): Promise<boolean> {
+  if (!parent) return false
+  if (!supa) return true
+  try {
+    const { data } = await supa.from('signer_accounts').select<{ user_id: string }[]>('user_id').eq('user_id', parent.id).maybeSingle()
+    return !!data
+  } catch { return false }
+}
+
 /** Call when a parent signs in (or the app opens with a session): attach their family and sync. */
-export async function startFamilySync(parent: ParentAccount, isAdmin: boolean) {
+export async function startFamilySync(parent: ParentAccount, isAdmin: boolean, isSigner = false) {
   if (!synced || !client) return
-  synced.setAdmin(isAdmin)
+  synced.setAdmin(isAdmin || isSigner) // signers may add clips; the database refuses anything else
   synced.setRemote('family', new SupabaseStorage(supa!, 'family', parent.id))
   const displayName = cleanDisplayName(parent.displayName)
   await client.from('parents').upsert(
@@ -114,4 +125,66 @@ const NO_ROLES: MyRoles = { staff: null, isAdmin: false, linkedChildren: 0 }
 export async function checkRoles(parent: ParentAccount | null): Promise<MyRoles> {
   if (!parent) return NO_ROLES
   try { return await roles.myRoles() } catch { return NO_ROLES }
+}
+
+/* ───────── Signer accounts and locked sign clips ───────── */
+if (client && synced) {
+  setClipBackend({
+    async verifyAccess(): Promise<ClipAccess> {
+      // getUser() asks the Auth server, so an expired or revoked session is caught here.
+      const { data, error } = await client.auth.getUser()
+      if (error || !data.user) return { status: 'expired' }
+      const uid = data.user.id
+      const [admin, signer] = await Promise.all([
+        client.from('admins').select('clip_unlocker').eq('user_id', uid).maybeSingle(),
+        client.from('signer_accounts').select('user_id').eq('user_id', uid).maybeSingle(),
+      ])
+      const row = admin.data as { clip_unlocker?: boolean } | null
+      if (row) return { status: 'ok', role: 'admin', canUnlock: !!row.clip_unlocker }
+      if (signer.data) return { status: 'ok', role: 'signer', canUnlock: false }
+      return { status: 'denied' }
+    },
+    async flush(keys): Promise<ClipFlush> {
+      await synced.push()
+      for (const k of keys) {
+        const m = await synced.meta(k)
+        if (!m?.dirty) continue
+        const message = synced.errorFor(k)
+        if (!message) return { ok: false, reason: 'offline', message: 'Saved on this device. It will upload when you are back online.' }
+        return { ok: false, reason: classifyPushError(message), message }
+      }
+      return { ok: true }
+    },
+    async discard(keys) {
+      for (const k of keys) await synced.discard(k)
+      await pullAndNotify()
+    },
+  })
+}
+
+export interface SignerAccountRow { user_id: string; email: string | null; display_name: string | null; created_at: string }
+
+/** Admin: list signer logins. */
+export async function listSignerAccounts(): Promise<SignerAccountRow[]> {
+  if (!client) return []
+  const { data, error } = await client.from('signer_accounts').select('user_id,email,display_name,created_at').order('created_at', { ascending: false })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as SignerAccountRow[]
+}
+
+/**
+ * Admin: ask the create-signer Edge Function (server side) to make a signer login. The function checks that
+ * the caller is in public.admins and uses the server-held key. No secret key ever reaches the browser.
+ */
+export async function createSignerAccount(input: { email: string; password: string; displayName?: string }): Promise<{ email: string }> {
+  if (!client) throw new Error('Signer accounts need Supabase. This is demo mode.')
+  const { data, error } = await client.functions.invoke('create-signer', { body: input })
+  if (error) {
+    let detail = ''
+    try { const body = await (error as { context?: Response }).context?.json(); detail = body?.message ?? body?.error ?? '' } catch { /* no body */ }
+    if (detail === 'admins_only') throw new Error('Only a Bloom admin can create signer accounts.')
+    if (detail === 'not_signed_in') throw new Error('Your sign-in expired, please sign in again.')
+    throw new Error(detail || error.message)
+  }
+  return { email: (data as { email: string }).email }
 }

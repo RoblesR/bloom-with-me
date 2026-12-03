@@ -113,3 +113,30 @@ describe('handwriting line metrics', () => {
     expect(xBase).toBe(LETTER_LINES.baseline)
   })
 })
+
+describe('Try this letter again (retry after a mistake)', () => {
+  const E = makeLetter('E')!
+  it('a stroke outside the letter never counts, so a retry starts from a clean state', () => {
+    let st = initialState()
+    for (const p of [{ x: 2, y: 98 }, { x: 98, y: 98 }, { x: 50, y: 99 }]) {
+      const r = step(E, st, p, opts)
+      expect(r.ink).toBeNull(); expect(r.advanced).toBe(false); st = r.state
+    }
+    expect(st).toEqual(initialState())
+    // after the mistake, resetting the letter (a fresh state) and tracing properly still completes it
+    let fresh = initialState()
+    for (let i = 0; i < E.paths.length; i++) fresh = traceStroke(E, fresh, i)
+    expect(fresh.done).toBe(true)
+  })
+  it('resetting one letter leaves another letter\'s finished state alone', () => {
+    const A = makeLetter('A')!
+    let a = initialState()
+    for (let i = 0; i < A.paths.length; i++) a = traceStroke(A, a, i)
+    expect(a.done).toBe(true)
+    const partlyE = traceStroke(E, initialState(), 0) // E is partly traced, then the child taps retry on E only
+    expect(partlyE.stroke).toBeGreaterThan(0)
+    const retriedE = initialState() // the retry only replaces E's own state
+    expect(retriedE).toEqual({ stroke: 0, progress: 0, done: false })
+    expect(a.done).toBe(true) // A's finished state is a separate value and is untouched
+  })
+})

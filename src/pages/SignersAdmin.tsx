@@ -6,6 +6,7 @@ import { moveDown, moveUp, reorder } from '../lib/signers/order'
 import { RATE_MAX, RATE_MIN, rateInRange } from '../lib/signers/payouts'
 import type { FeaturedSigner, ReleaseStatus, SessionClip, SignerSession } from '../lib/signers/types'
 import { uid } from '../lib/storage/store'
+import { SignerAccounts } from '../components/SignerAccounts'
 
 const today = () => new Date().toLocaleDateString('en-CA')
 
@@ -139,6 +140,7 @@ export function SignersAdmin() {
         <h1>Featured signers (admin)</h1>
         <div className="row"><Link className="btn small secondary" to="/signers">View public page</Link><Link className="btn small secondary" to="/admin/payouts">Payouts</Link></div>
       </div>
+      <SignerAccounts />
       <section className="card stack">
         <h2>Order on the public page</h2>
         <p className="muted">Drag to reorder, or use the up and down buttons.</p>

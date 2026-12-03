@@ -301,8 +301,9 @@ main {
   .word-card svg, .word-card img { height: min(44px, 68%); }
   .word-progress { font-size: clamp(1.15rem, 4.2vh, 1.7rem); }
   .lesson-title { display: none; }
-  /* Drop the "Trace the word" bar so the paper can use the short height. */
-  .trace-section-bar { display: none; }
+  /* Drop the "Trace the word" text so the paper can use the short height; keep the retry button reachable. */
+  .trace-section-bar > :not(.retry-letter) { display: none; }
+  .trace-section-bar { justify-content: flex-end; }
   .trace-section { flex: 1 1 auto; min-height: 62%; }
   .trace-canvas { min-width: 100px; min-height: 100px; }
 }
@@ -654,3 +655,22 @@ main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-ri
   .signin-kid { padding: 1.3rem 1.6rem; gap: 1.3rem; }
   .kids-signin-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 }
+
+/* Kid-friendly retry for one traced letter: big, outside the tracing paper. */
+.retry-letter { min-height: 48px; font-size: 1.05rem; margin-left: auto; }
+
+/* Signers and admins only: tap the signer square to add or replace this word's clips. */
+.sign-stage-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+.sign-stage-wrap > .sign-stage { flex: 1 1 auto; }
+.sign-stage-edit {
+  position: absolute; inset: 0; width: 100%; background: transparent; border: 3px dashed var(--gold, #C8922A); border-radius: 16px;
+  cursor: pointer; display: flex; align-items: flex-end; justify-content: flex-end; padding: .5rem; color: var(--cream); font: 800 1rem 'Fredoka', system-ui;
+}
+.sign-stage-edit span { background: var(--forest); padding: .35rem .7rem; border-radius: 999px; min-height: 44px; display: inline-flex; align-items: center; }
+.sign-stage-edit:focus-visible { outline: 4px solid var(--gold, #C8922A); outline-offset: 2px; }
+.clip-dialog-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(30,74,50,.55); display: flex; align-items: center; justify-content: center; padding: .75rem; overflow-y: auto; }
+.clip-dialog { width: min(640px, 100%); max-height: calc(100dvh - 1.5rem); overflow-y: auto; background: var(--white, #FFFDF8); }
+.clip-slot { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; padding: .4rem 0; border-bottom: 1px solid #E4DDD0; }
+.clip-slot > strong { min-width: 5rem; }
+.clip-pick { position: relative; cursor: pointer; }
+.sr-only-input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }

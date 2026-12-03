@@ -6,6 +6,8 @@ export interface SessionValue {
   setParent: (p: ParentAccount | null) => void
   /** Bloom admin (Supabase: listed in the admins table). Demo mode: any signed-in parent. */
   isAdmin: boolean
+  /** Signer account (Supabase: a row in signer_accounts, created by an admin). Demo mode: any signed-in parent. */
+  isSigner?: boolean
   /** Staff (BII / teacher / staff) or admin: can open the staff dashboard. */
   isStaff?: boolean
   signOut: () => Promise<void>

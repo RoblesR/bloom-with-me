@@ -55,6 +55,7 @@ export class SyncedStore implements KVStore {
   private opts: Required<Omit<SyncedStoreOptions, 'onStatus'>> & Pick<SyncedStoreOptions, 'onStatus'>
   private timer: ReturnType<typeof setTimeout> | null = null
   private pushing: Promise<void> | null = null
+  private errors = new Map<string, string>()
 
   constructor(local: KVStore, opts: SyncedStoreOptions = {}) {
     this.local = local
@@ -80,6 +81,14 @@ export class SyncedStore implements KVStore {
   private status(s: SyncStatus, d?: string) { this.opts.onStatus?.(s, d) }
 
   async meta(key: string) { return this.local.get<Meta>(META + key) }
+  /** The server's last refusal for this key (cleared when a push succeeds). */
+  errorFor(key: string) { return this.errors.get(key) }
+  /** Throw away an unsent local write (e.g. the server refused it) so the next pull restores the server's copy. */
+  async discard(key: string) {
+    await this.local.del(key)
+    await this.local.del(META + key)
+    this.errors.delete(key)
+  }
 
   // ── KVStore (always local-first) ──
   get<T>(key: string) { return this.local.get<T>(key) }
@@ -132,8 +141,10 @@ export class SyncedStore implements KVStore {
           const latest = await this.local.get<Meta>(mk)
           if (latest && latest.updatedAt === m.updatedAt) await this.local.set<Meta>(mk, { ...latest, dirty: false })
           pushed++
+          this.errors.delete(key)
         } catch (e) {
           failed++
+          this.errors.set(key, (e as Error).message)
           if (!this.opts.isOnline()) { this.status('offline'); return }
           this.status('error', (e as Error).message)
         }

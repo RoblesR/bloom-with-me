@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { TopBarTools } from '../components/TopBar'
 import { WordLoopView } from '../components/WordLoopView'
 import { loadSettings } from '../lib/settings'
@@ -17,7 +17,8 @@ export function Trace() {
   const { parent } = useSession()
   const { child } = useCurrentChild()
   const settings = useMemo(loadSettings, [])
-  const [word, setWord] = useState('APPLE')
+  const [params] = useSearchParams()
+  const [word, setWord] = useState(() => { const w = (params.get('word') ?? '').trim().toUpperCase(); return /^[A-Z]{1,24}$/.test(w) ? w : 'APPLE' })
   const [custom, setCustom] = useState('')
   const shownWord = (w: string) => (settings.traceCase === 'lower' ? w.toLowerCase() : w)
 

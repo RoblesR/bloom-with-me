@@ -10,6 +10,9 @@ import { loadSettings } from '../lib/settings'
 import { useLanguages } from '../lib/i18n/langPrefs'
 import { LANGUAGES, isLangCode, signLanguageOf, type SignLanguageCode } from '../lib/i18n/languages'
 import { letterColor, LETTER_PENDING } from '../lib/trace/letterColors'
+import { useSession } from '../lib/auth/Session'
+import { SignClipDialog } from './SignClipDialog'
+import { takeClipResume } from '../lib/sign/clipAccess'
 
 /** Which sign language is on the panel: always labeled, so an LSM gap is never mistaken for ASL. */
 function SlBadge({ sl }: { sl: SignLanguageCode }) {
@@ -88,6 +91,12 @@ export function WordLoopView({ word, label, backTo, lessonTitle, ...opts }: Word
   const { state, view } = loop
   const { langs, active } = useLanguages()
   const [celebrating, setCelebrating] = useState(false)
+  // Signers and admins (never kids, parents or signed-out visitors) can add or replace this word's clips.
+  const { parent, isAdmin, isSigner } = useSession()
+  const canEditClips = !!parent && (isAdmin || !!isSigner)
+  const [clipOpen, setClipOpen] = useState(false)
+  const [retryLetter, setRetryLetter] = useState(0)
+  useEffect(() => { if (canEditClips && takeClipResume(word)) setClipOpen(true) }, [canEditClips, word])
   useEffect(() => {
     if (state?.phase !== 'praise') return
     if (loadSettings().celebrateAnimations === false) return
@@ -139,8 +148,16 @@ export function WordLoopView({ word, label, backTo, lessonTitle, ...opts }: Word
           </p>
         </article>
         <section className="sign-panel" aria-label="Sign panel">
-          <div className="sign-stage" aria-live="polite" data-testid="sign-stage">
-            <Media view={view} speed={loop.speed} onEnded={loop.mediaEnded} />
+          <div className={`sign-stage-wrap${canEditClips ? ' is-editable' : ''}`}>
+            <div className="sign-stage" aria-live="polite" data-testid="sign-stage">
+              <Media view={view} speed={loop.speed} onEnded={loop.mediaEnded} />
+            </div>
+            {canEditClips && (
+              <button type="button" className="sign-stage-edit" data-testid="sign-edit"
+                aria-label={`Add or replace the sign clip for ${word.toLowerCase()}`} onClick={() => setClipOpen(true)}>
+                <span aria-hidden="true">✎ Clip</span>
+              </button>
+            )}
           </div>
           {phase === 'done' && <p className="phrase-text">{word.charAt(0) + word.slice(1).toLowerCase()} ✓</p>}
           {!tracing && phase !== 'done' && isLangCode(state.lang) && bilingual && (
@@ -152,15 +169,23 @@ export function WordLoopView({ word, label, backTo, lessonTitle, ...opts }: Word
         <div className="trace-section-bar">
           <p className="trace-label">{tracing ? `Trace the word:` : PHASE_TEXT[phase]}</p>
           {tracing && <p className="muted small-print">Letter {show(letters[index])}, {index + 1} of {letters.length}. Start at the gold dot and follow the arrow.</p>}
+          {tracing && (
+            <button type="button" className="btn retry-letter" onClick={() => setRetryLetter((n) => n + 1)}
+              aria-label={`Try the letter ${show(letters[index])} again`}>↺ Try this letter again</button>
+          )}
         </div>
         <InkRegion label={label ?? `Tracing area for ${word.toLowerCase()}`}>
           <WordTraceLine
             word={show(state.word)}
             letters={shownLetters}
             index={tracing ? index : letters.length}
+            resetSignal={retryLetter}
             onComplete={loop.letterTraced} />
         </InkRegion>
       </div>
+      {clipOpen && canEditClips && (
+        <SignClipDialog word={word} signLanguage={'signLanguage' in view ? view.signLanguage : signLanguageOf(isLangCode(state.lang) ? state.lang : active)} onClose={() => setClipOpen(false)} />
+      )}
     </div>
   )
 }

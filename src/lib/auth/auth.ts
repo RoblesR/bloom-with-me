@@ -21,6 +21,8 @@ export interface AuthBackend {
   verify(token: string, email?: string, displayName?: string): Promise<ParentAccount>
   current(): Promise<ParentAccount | null>
   signOut(): Promise<void>
+  /** Supabase only: signer accounts sign in with an email and password. */
+  signInWithPassword?(email: string, password: string): Promise<ParentAccount>
   /** Supabase only: notified when the session changes (e.g. after tapping the email link). */
   onChange?(cb: (p: ParentAccount | null) => void): () => void
 }

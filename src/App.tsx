@@ -6,6 +6,7 @@ import { Board } from './pages/Board'
 import { Trace } from './pages/Trace'
 import { SignLibrary } from './pages/SignLibrary'
 import { Login } from './pages/Login'
+import { SignerLogin } from './pages/SignerLogin'
 import { KidsSignIn } from './pages/KidsSignIn'
 import { Profiles } from './pages/Profiles'
 import { Review } from './pages/Review'
@@ -24,7 +25,7 @@ import type { MyRoles } from './lib/roles/types'
 import { CurrentChildContext } from './lib/profile/CurrentChild'
 import { SessionContext } from './lib/auth/Session'
 import type { ParentAccount } from './lib/auth/auth'
-import { auth, checkAdmin, checkRoles, checkTeacher, setCurrentUser, cloudConfigured, onPulled, onSyncStatus, startFamilySync, startPublicSync, stopFamilySync } from './lib/cloud/cloud'
+import { auth, checkAdmin, checkRoles, checkSigner, checkTeacher, setCurrentUser, cloudConfigured, onPulled, onSyncStatus, startFamilySync, startPublicSync, stopFamilySync } from './lib/cloud/cloud'
 import type { SyncStatus } from './lib/cloud/syncedStore'
 import { greeting, listChildren } from './lib/profile/children'
 import { listDeviceChildren } from './lib/profile/kidSignIn'
@@ -68,6 +69,7 @@ function AdminOnly({ isAdmin, parent, children }: { isAdmin: boolean; parent: Pa
 export default function App() {
   const [parent, setParentState] = useState<ParentAccount | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
+  const [isSigner, setIsSigner] = useState(false)
   const [isTeacher, setIsTeacher] = useState<boolean | null>(null)
   const [roles, setRoles] = useState<MyRoles | null>(null)
   const location = useLocation()
@@ -94,14 +96,15 @@ export default function App() {
   useEffect(() => {
     let alive = true
     setCurrentUser(parent?.id ?? null)
-    if (!parent) { setIsAdmin(false); setIsTeacher(false); setRoles(null); return }
+    if (!parent) { setIsAdmin(false); setIsSigner(false); setIsTeacher(false); setRoles(null); return }
     setIsTeacher(null)
     checkTeacher(parent).then((t) => { if (alive) setIsTeacher(t) })
     checkRoles(parent).then((r) => { if (alive) setRoles(r) })
-    checkAdmin(parent).then(async (admin) => {
+    Promise.all([checkAdmin(parent), checkSigner(parent)]).then(async ([admin, signer]) => {
       if (!alive) return
       setIsAdmin(admin)
-      await startFamilySync(parent, admin)
+      setIsSigner(signer)
+      await startFamilySync(parent, admin, signer)
     })
     return () => { alive = false }
   }, [parent])
@@ -145,7 +148,7 @@ export default function App() {
   const items = [...nav, ...(parent ? parentNav : []), ...(isTeacher === true ? [{ to: '/classroom', label: 'Classroom' }] : []), ...(isStaff ? [{ to: '/staff', label: 'Staff dashboard' }] : []), ...(isAdmin ? adminNav : [])]
 
   return (
-    <SessionContext.Provider value={{ parent, setParent, isAdmin, isStaff, signOut }}>
+    <SessionContext.Provider value={{ parent, setParent, isAdmin, isSigner, isStaff, signOut }}>
       <CurrentChildContext.Provider value={{ child, setChild }}>
         <Layout nav={items} right={right} kiosk={kiosk}>
           <Routes key={dataVersion}>
@@ -154,6 +157,7 @@ export default function App() {
             <Route path="/trace" element={<Trace />} />
             <Route path="/homework" element={<Homework />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/signer/login" element={<SignerLogin />} />
             <Route path="/kids" element={<KidsSignIn />} />
             <Route path="/profiles" element={<Profiles />} />
             <Route path="/signers" element={<MeetSigners />} />

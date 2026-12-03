@@ -64,3 +64,28 @@ describe('sign sources', () => {
     expect(plan.refused).toEqual([{ gloss: 'WATER', reason: 'unverified' }])
   })
 })
+
+import { ClipLockedError, deleteLocalClip, getLocalClip, saveLocalClip as saveClip } from './signSource'
+describe('clip lock (device side; the database trigger is the real gate)', () => {
+  beforeEach(() => setStore(new MemoryStore()))
+  const base = { gloss: 'APPLE', signLanguage: 'ASL' as const, blob: new Blob(['1']), signer: 'Maria', license: 'v1', source: 's', verified: false, kind: 'word' as const }
+  it('locks automatically on save', async () => {
+    await saveClip(base)
+    expect((await getLocalClip('APPLE'))?.locked).toBe(true)
+  })
+  it('refuses to replace or delete a locked clip unless the caller is an unlocker', async () => {
+    await saveClip(base)
+    await expect(saveClip({ ...base, blob: new Blob(['2']) })).rejects.toBeInstanceOf(ClipLockedError)
+    await expect(deleteLocalClip('APPLE')).rejects.toBeInstanceOf(ClipLockedError)
+    await saveClip({ ...base, blob: new Blob(['2']) }, { unlocker: true })
+    expect(await (await getLocalClip('APPLE'))!.blob.text()).toBe('2')
+    expect((await getLocalClip('APPLE'))?.locked).toBe(true) // replacing locks it again
+    await deleteLocalClip('APPLE', undefined, { unlocker: true })
+    expect(await getLocalClip('APPLE')).toBeUndefined()
+  })
+  it('locks per sign language: an ASL lock does not block a first LSM clip', async () => {
+    await saveClip(base)
+    await saveClip({ ...base, signLanguage: 'LSM' })
+    expect((await getLocalClip('APPLE', 'LSM'))?.locked).toBe(true)
+  })
+})
