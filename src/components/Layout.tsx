@@ -89,6 +89,8 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
 
   const registry = useRef({ set: (h: PhraseHandler | null) => { handler.current = h } }).current
   const [live, setLive] = useState<{ text: string; nonce: number } | null>(null)
+  // A page change (e.g. tapping "Add a recorded clip" inside the popup) closes the Speak popup.
+  useEffect(() => { setLive(null) }, [location.pathname])
   const [askSave, setAskSave] = useState<string | null>(null)
   const onTyped = useCallback(async (text: string) => {
     const typedIn = detectLanguage(text, getLanguages())
