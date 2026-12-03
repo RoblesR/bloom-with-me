@@ -32,6 +32,15 @@ describe('local magic link auth (stub)', () => {
     await a.signOut()
     expect(await a.current()).toBeNull()
   })
+
+  it('stores a typed display name and will not replace it with a blank one', async () => {
+    const a = new LocalMagicLinkAuth()
+    const first = await a.verify((await a.requestMagicLink('ana@x.com', '  Ana  ')).token)
+    expect(first.displayName).toBe('Ana')
+    const again = await a.verify((await a.requestMagicLink('ana@x.com', '   ')).token)
+    expect(again.id).toBe(first.id)
+    expect(again.displayName).toBe('Ana')
+  })
   it('rejects bad emails', async () => {
     await expect(new LocalMagicLinkAuth().requestMagicLink('nope')).rejects.toThrow()
   })

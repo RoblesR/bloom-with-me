@@ -36,6 +36,7 @@ export function Login() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
+  const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [sent, setSent] = useState<MagicLinkRequest | null>(null)
   const [error, setError] = useState(params.get('error_description') ?? '')
@@ -83,9 +84,10 @@ export function Login() {
         {as === 'staff' ? ' Staff access is turned on by a Bloom admin.' : ' Got a link code from your child\u2019s teacher? Enter it on My child\u2019s progress after you sign in.'}</p>
       <form className="stack" onSubmit={async (e) => {
         e.preventDefault(); setError('')
-        try { setSent(await auth.requestMagicLink(email)) } catch (err) { setError(friendly(err)) }
+        try { setSent(await auth.requestMagicLink(email, name)) } catch (err) { setError(friendly(err)) }
       }}>
         <label>Email<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+        <label>Your name<input type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} /></label>
         <button className="btn" type="submit">{sent ? 'Send it again' : 'Send my sign-in link'}</button>
       </form>
       {error && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 700 }}>{error}</p>}
@@ -95,7 +97,7 @@ export function Login() {
           another device, type the 6-digit code from the email here instead.</p>
           <form className="row" onSubmit={async (e) => {
             e.preventDefault(); setError('')
-            try { setParent(await auth.verify(code, sent.email)); navigate(afterSignIn()) } catch (err) { setError(friendly(err)) }
+            try { setParent(await auth.verify(code, sent.email, name)); navigate(afterSignIn()) } catch (err) { setError(friendly(err)) }
           }}>
             <label>6-digit code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" value={code} onChange={(e) => setCode(e.target.value)} /></label>
             <button className="btn" type="submit" disabled={code.trim().length < 6}>Sign in</button>

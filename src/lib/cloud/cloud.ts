@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 import { IndexedDBStore, MemoryStore, setStore } from '../storage/store'
-import { LocalMagicLinkAuth, type AuthBackend, type ParentAccount } from '../auth/auth'
+import { LocalMagicLinkAuth, cleanDisplayName, type AuthBackend, type ParentAccount } from '../auth/auth'
 import { readConfig } from './config'
-import { SupabaseAuth, type AuthLike } from './supabaseAuth'
+import { SupabaseAuth, type AuthLike, type ParentsTable } from './supabaseAuth'
 import { SupabaseStorage, type SupabaseLike } from './supabaseStorage'
 import { SyncedStore, type SyncStatus } from './syncedStore'
 import { LocalClassroom, SupabaseClassroom, type ClassroomBackend, type ClassroomClient } from '../classroom/backend'
@@ -41,8 +41,12 @@ if (synced) {
   if (typeof window !== 'undefined') window.addEventListener('online', () => { synced.push().catch(() => {}) })
 }
 
+const parentsTable: ParentsTable | undefined = client
+  ? { upsert: async (row, opts) => { const { error } = await client.from('parents').upsert(row, opts); return { error } } }
+  : undefined
+
 export const auth: AuthBackend = client
-  ? new SupabaseAuth(client.auth as unknown as AuthLike, typeof window !== 'undefined' ? `${window.location.origin}/login` : '/login')
+  ? new SupabaseAuth(client.auth as unknown as AuthLike, typeof window !== 'undefined' ? `${window.location.origin}/login` : '/login', parentsTable)
   : new LocalMagicLinkAuth()
 
 async function pullAndNotify() {
@@ -69,7 +73,11 @@ export async function startFamilySync(parent: ParentAccount, isAdmin: boolean) {
   if (!synced || !client) return
   synced.setAdmin(isAdmin)
   synced.setRemote('family', new SupabaseStorage(supa!, 'family', parent.id))
-  await client.from('parents').upsert({ id: parent.id, email: parent.email }, { onConflict: 'id' })
+  const displayName = cleanDisplayName(parent.displayName)
+  await client.from('parents').upsert(
+    displayName ? { id: parent.id, email: parent.email, display_name: displayName } : { id: parent.id, email: parent.email },
+    { onConflict: 'id' },
+  )
   await pullAndNotify()
 }
 
