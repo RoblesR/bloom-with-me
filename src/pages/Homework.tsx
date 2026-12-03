@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { TopBarTools } from '../components/TopBar'
 import { InkRegion } from '../components/InkRegion'
 import { Pictogram } from '../components/Pictogram'
@@ -20,14 +21,145 @@ import {
   type LessonCard, type LessonSubject, type SubjectKind, type WeekPlan,
 } from '../lib/lessons/lessons'
 
-const COLORS = [
-  { name: 'Forest', value: '#1E4A32' },
-  { name: 'Coral', value: '#B84332' },
-  { name: 'Gold', value: '#C8922A' },
-  { name: 'Sage', value: '#6E8F62' },
-]
+const CRAYONS = [
+  { name: 'Red', value: '#E23C3C' },
+  { name: 'Orange', value: '#F07800' },
+  { name: 'Yellow', value: '#F5D000' },
+  { name: 'Green', value: '#2FA84F' },
+  { name: 'Light blue', value: '#5EC4E8' },
+  { name: 'Blue', value: '#2A6FD6' },
+  { name: 'Purple', value: '#7B3FA1' },
+  { name: 'Pink', value: '#F472B6' },
+  { name: 'Peach', value: '#F5C6A0' },
+  { name: 'Brown', value: '#8B4E2A' },
+  { name: 'Gray', value: '#8A8A8A' },
+  { name: 'Black', value: '#222222' },
+] as const
 
 type Mode = 'plan' | 'edit' | 'lesson' | 'word' | 'sentence' | 'draw'
+type InkPt = { x: number; y: number }
+type InkStroke = { color: string; size: number; pts: InkPt[] }
+
+export function drawingFileName(d = new Date()) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `bloom-drawing-${y}-${m}-${day}.png`
+}
+
+function loadImage(src: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('Could not load the worksheet photo.'))
+    img.src = src
+  })
+}
+
+/** Flatten the white page, worksheet photo (contain, centered) and ink into one PNG. Local only. */
+async function flattenDrawing(ink: HTMLCanvasElement, photoUrl: string | null): Promise<Blob> {
+  const cssW = Math.max(1, ink.clientWidth || ink.getBoundingClientRect().width || ink.width)
+  const cssH = Math.max(1, ink.clientHeight || ink.getBoundingClientRect().height || ink.height)
+  const dpr = window.devicePixelRatio || 1
+  const out = document.createElement('canvas')
+  out.width = Math.max(1, Math.round(cssW * dpr))
+  out.height = Math.max(1, Math.round(cssH * dpr))
+  const ctx = out.getContext('2d')
+  if (!ctx) throw new Error('Could not prepare the drawing.')
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, out.width, out.height)
+  if (photoUrl) {
+    const img = await loadImage(photoUrl)
+    const scale = Math.min(out.width / img.naturalWidth, out.height / img.naturalHeight)
+    const w = img.naturalWidth * scale
+    const h = img.naturalHeight * scale
+    ctx.drawImage(img, (out.width - w) / 2, (out.height - h) / 2, w, h)
+  }
+  ctx.drawImage(ink, 0, 0, out.width, out.height)
+  return new Promise((resolve, reject) => {
+    const done = (b: Blob | null) => b ? resolve(b) : reject(new Error('Could not make a picture of the drawing.'))
+    if (out.toBlob) out.toBlob(done, 'image/png')
+    else {
+      try {
+        const bin = atob(out.toDataURL('image/png').split(',')[1] ?? '')
+        const arr = new Uint8Array(bin.length)
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i)
+        done(new Blob([arr], { type: 'image/png' }))
+      } catch (e) { reject(e) }
+    }
+  })
+}
+
+function downloadBlob(blob: Blob, name: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  a.rel = 'noopener'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+}
+
+async function shareOrSaveBlob(blob: Blob, name: string) {
+  const file = new File([blob], name, { type: 'image/png' })
+  const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean }
+  const can = typeof nav.share === 'function' && typeof nav.canShare === 'function' && (() => { try { return nav.canShare!({ files: [file] }) } catch { return false } })()
+  if (can) {
+    try { await nav.share({ files: [file], title: 'Free drawing' }); return }
+    catch (e) { if ((e as { name?: string }).name === 'AbortError') return }
+  }
+  downloadBlob(blob, name)
+}
+
+function printBlob(blob: Blob) {
+  const url = URL.createObjectURL(blob)
+  const iframe = document.createElement('iframe')
+  iframe.setAttribute('aria-hidden', 'true')
+  iframe.title = 'Print drawing'
+  iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'
+  document.body.appendChild(iframe)
+  const doc = iframe.contentDocument
+  if (!doc) { URL.revokeObjectURL(url); iframe.remove(); return }
+  doc.open()
+  doc.write(`<!doctype html><title>Free drawing</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; height: 100%; }
+  img { display: block; width: 100%; height: 100vh; object-fit: contain; object-position: center; }
+  @page { margin: 0.4in; }
+  @media print {
+    html, body { height: 100%; }
+    img { width: 100%; height: 100%; max-height: 100vh; object-fit: contain; }
+  }
+</style>
+<img src="${url}" alt="Free drawing" />`)
+  doc.close()
+  const cleanup = () => { URL.revokeObjectURL(url); iframe.remove() }
+  const go = () => {
+    iframe.contentWindow?.focus()
+    iframe.contentWindow?.print()
+    iframe.contentWindow?.addEventListener('afterprint', cleanup)
+    setTimeout(cleanup, 60_000)
+  }
+  const img = doc.querySelector('img')
+  if (img && !img.complete) img.onload = go
+  else go()
+}
+
+function CrayonSwatch({ name, value, selected, onSelect }: { name: string; value: string; selected: boolean; onSelect: () => void }) {
+  return (
+    <button type="button" role="radio" aria-checked={selected} aria-label={name}
+      className={`crayon${selected ? ' is-on' : ''}`} onClick={onSelect}>
+      <svg viewBox="0 0 36 88" className="crayon-shape" aria-hidden="true">
+        <polygon points="18,2 32,22 4,22" fill={value} stroke="#3a2a18" strokeWidth="1.5" strokeLinejoin="round" />
+        <rect x="4" y="21" width="28" height="62" rx="3" fill={value} stroke="#3a2a18" strokeWidth="1.5" />
+        <rect x="4" y="34" width="28" height="16" fill="#fff" opacity="0.35" />
+        <polygon points="18,2 26,14 10,14" fill="#fff" opacity="0.28" />
+      </svg>
+    </button>
+  )
+}
+
 
 /** Weekly 3-subject homework: sentence frames, vocab flashcards, whole-word trace, then the full sentence. Free drawing stays as a secondary tool. */
 export function Homework() {
@@ -301,56 +433,218 @@ function AddCard({ subject, onAdd }: { subject: LessonSubject; onAdd: (c: Lesson
 }
 
 function FreeDrawing({ onBack }: { onBack: () => void }) {
+  const { parent } = useSession()
   const canvas = useRef<HTMLCanvasElement>(null)
-  const [color, setColor] = useState(COLORS[0].value)
+  const wrap = useRef<HTMLDivElement>(null)
+  const strokes = useRef<InkStroke[]>([])
+  const last = useRef<InkPt | null>(null)
+  const [color, setColor] = useState<string>(CRAYONS[0].value)
   const [size, setSize] = useState(10)
   const [bg, setBg] = useState<string | null>(null)
-  const last = useRef<{ x: number; y: number } | null>(null)
-  const W = 1000, H = 700
+  const [crayonsOpen, setCrayonsOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [shareError, setShareError] = useState('')
+  const current = CRAYONS.find((c) => c.value === color) ?? CRAYONS[0]
+
   useEffect(() => () => { if (bg) URL.revokeObjectURL(bg) }, [bg])
-  const pos = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H }
+
+  useEffect(() => {
+    document.body.classList.add('no-scroll')
+    const main = document.getElementById('main')
+    const stop = (e: TouchEvent) => { if (e.cancelable) e.preventDefault() }
+    const opts: AddEventListenerOptions = { passive: false }
+    main?.addEventListener('touchmove', stop, opts)
+    return () => {
+      document.body.classList.remove('no-scroll')
+      main?.removeEventListener('touchmove', stop, opts)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!crayonsOpen && !shareOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setCrayonsOpen(false); setShareOpen(false) } }
+    const onPtr = (e: PointerEvent) => {
+      const t = e.target as Element | null
+      if (t?.closest('.crayon-box, .crayon-toggle, .draw-share')) return
+      setCrayonsOpen(false)
+      setShareOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPtr)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPtr)
+    }
+  }, [crayonsOpen, shareOpen])
+
+  const redraw = () => {
+    const el = canvas.current
+    const ctx = el?.getContext('2d')
+    if (!el || !ctx) return
+    const w = el.clientWidth || el.getBoundingClientRect().width
+    const h = el.clientHeight || el.getBoundingClientRect().height
+    const dpr = window.devicePixelRatio || 1
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.clearRect(0, 0, Math.max(1, w), Math.max(1, h))
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    for (const s of strokes.current) {
+      if (!s.pts.length) continue
+      ctx.strokeStyle = s.color
+      ctx.fillStyle = s.color
+      ctx.lineWidth = s.size
+      if (s.pts.length === 1) {
+        ctx.beginPath()
+        ctx.arc(s.pts[0].x * w, s.pts[0].y * h, s.size / 2, 0, Math.PI * 2)
+        ctx.fill()
+        continue
+      }
+      ctx.beginPath()
+      s.pts.forEach((p, i) => (i ? ctx.lineTo(p.x * w, p.y * h) : ctx.moveTo(p.x * w, p.y * h)))
+      ctx.stroke()
+    }
   }
-  const line = (p: { x: number; y: number }) => {
-    const ctx = canvas.current?.getContext('2d')
-    if (!ctx) return
-    ctx.strokeStyle = color; ctx.lineWidth = size; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
-    ctx.beginPath()
+
+  const fitCanvas = () => {
+    const el = canvas.current
+    const box = wrap.current
+    if (!el || !box) return
+    const w = Math.max(1, Math.floor(box.clientWidth))
+    const h = Math.max(1, Math.floor(box.clientHeight))
+    const dpr = window.devicePixelRatio || 1
+    const bw = Math.max(1, Math.round(w * dpr))
+    const bh = Math.max(1, Math.round(h * dpr))
+    if (el.width !== bw || el.height !== bh) {
+      el.width = bw
+      el.height = bh
+    }
+    redraw()
+  }
+
+  useLayoutEffect(() => {
+    fitCanvas()
+    const box = wrap.current
+    const ro = typeof ResizeObserver !== 'undefined' && box ? new ResizeObserver(() => fitCanvas()) : null
+    if (box) ro?.observe(box)
+    window.addEventListener('resize', fitCanvas)
+    window.addEventListener('orientationchange', fitCanvas)
+    return () => {
+      ro?.disconnect()
+      window.removeEventListener('resize', fitCanvas)
+      window.removeEventListener('orientationchange', fitCanvas)
+    }
+  }, [])
+
+  const pos = (e: React.PointerEvent<HTMLCanvasElement>): InkPt => {
+    const r = e.currentTarget.getBoundingClientRect()
+    const w = r.width || 1
+    const h = r.height || 1
+    return { x: (e.clientX - r.left) / w, y: (e.clientY - r.top) / h }
+  }
+  const line = (p: InkPt) => {
+    const cur = strokes.current[strokes.current.length - 1]
+    if (!cur) return
     const a = last.current ?? p
-    ctx.moveTo(a.x, a.y); ctx.lineTo(p.x, p.y); ctx.stroke()
+    if (!cur.pts.length) cur.pts.push(a)
+    cur.pts.push(p)
     last.current = p
+    const el = canvas.current
+    const ctx = el?.getContext('2d')
+    if (!el || !ctx) return
+    const w = el.clientWidth || el.getBoundingClientRect().width
+    const h = el.clientHeight || el.getBoundingClientRect().height
+    const dpr = window.devicePixelRatio || 1
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.strokeStyle = cur.color
+    ctx.fillStyle = cur.color
+    ctx.lineWidth = cur.size
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    if (cur.pts.length <= 2 && a.x === p.x && a.y === p.y) {
+      ctx.beginPath()
+      ctx.arc(p.x * w, p.y * h, cur.size / 2, 0, Math.PI * 2)
+      ctx.fill()
+      return
+    }
+    ctx.beginPath()
+    ctx.moveTo(a.x * w, a.y * h)
+    ctx.lineTo(p.x * w, p.y * h)
+    ctx.stroke()
   }
   const pointer = useInkPointer({
-    onStart: (e) => { last.current = null; line(pos(e)) },
+    onStart: (e) => {
+      last.current = null
+      strokes.current.push({ color, size, pts: [] })
+      line(pos(e))
+    },
     onMove: (e) => line(pos(e)),
     onEnd: () => { last.current = null },
   })
+
+  const clear = () => { strokes.current = []; last.current = null; redraw() }
+
+  const exportPng = async (kind: 'print' | 'share') => {
+    const el = canvas.current
+    if (!el) return
+    setShareError('')
+    setShareOpen(false)
+    try {
+      const blob = await flattenDrawing(el, bg)
+      if (kind === 'print') printBlob(blob)
+      else await shareOrSaveBlob(blob, drawingFileName())
+    } catch (e) { setShareError((e as Error).message || 'Could not prepare the drawing.') }
+  }
+
+  const crayonBox = crayonsOpen ? createPortal(
+    <div id="crayon-box" className="crayon-box" role="radiogroup" aria-label="Crayon color">
+      <p className="crayon-box-title">Crayons</p>
+      <div className="crayon-box-grid">
+        {CRAYONS.map((c) => (
+          <CrayonSwatch key={c.value} name={c.name} value={c.value} selected={color === c.value}
+            onSelect={() => { setColor(c.value); setCrayonsOpen(false) }} />
+        ))}
+      </div>
+    </div>,
+    document.body,
+  ) : null
+
   return (
-    <div className="stack">
-      <h1>Free drawing</h1>
-      <p className="muted small-print">A canvas for schoolwork. Crayons, a worksheet photo and Clear are in the bar at the top.</p>
+    <div className="homework-draw">
+      <h1 className="sr-only">Free drawing</h1>
+      <p className="sr-only">A full-page canvas for schoolwork. Crayons, a worksheet photo and Clear are in the bar at the top.</p>
       <TopBarTools>
         <button type="button" className="btn small secondary" onClick={onBack}>Weekly plan</button>
-        <div className="row" role="radiogroup" aria-label="Crayon color">
-          {COLORS.map((c) => (
-            <button key={c.value} type="button" role="radio" aria-checked={color === c.value} aria-label={c.name} className="btn small"
-              style={{ background: c.value, borderColor: color === c.value ? 'var(--gold)' : c.value, borderWidth: color === c.value ? 5 : 3 }} onClick={() => setColor(c.value)} />
-          ))}
-        </div>
+        <button type="button" className="btn small secondary crayon-toggle" aria-expanded={crayonsOpen}
+          aria-controls="crayon-box" aria-haspopup="dialog" onClick={() => { setShareOpen(false); setCrayonsOpen((o) => !o) }}>
+          <span className="crayon-toggle-tip" style={{ background: current.value }} aria-hidden="true" />
+          Crayons
+        </button>
         <label>Crayon size<input type="range" min={4} max={30} value={size} onChange={(e) => setSize(Number(e.target.value))} /></label>
         <label className="btn small secondary" style={{ flexDirection: 'row' }}>
           Worksheet photo<input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setBg(URL.createObjectURL(f)) }} />
         </label>
-        <button type="button" className="btn small secondary" onClick={() => canvas.current?.getContext('2d')?.clearRect(0, 0, W, H)}>Clear</button>
+        <button type="button" className="btn small secondary" onClick={clear}>Clear</button>
         {bg && <button type="button" className="btn small secondary" onClick={() => setBg(null)}>Remove photo</button>}
+        {parent && (
+          <div className="draw-share">
+            <button type="button" className="btn small secondary" aria-haspopup="menu" aria-expanded={shareOpen}
+              onClick={() => { setCrayonsOpen(false); setShareOpen((o) => !o) }}>Print or share</button>
+            {shareOpen && (
+              <div className="draw-share-menu" role="menu" aria-label="Print or share">
+                <button type="button" role="menuitem" onClick={() => exportPng('print')}>Print</button>
+                <button type="button" role="menuitem" onClick={() => exportPng('share')}>Share or save</button>
+              </div>
+            )}
+          </div>
+        )}
       </TopBarTools>
+      {crayonBox}
+      {shareError && <p role="alert" className="sr-only">{shareError}</p>}
       <InkRegion label="Homework writing area">
-        <div className="homework-wrap" style={{ backgroundImage: bg ? `url(${bg})` : undefined }}>
-          <canvas ref={canvas} width={W} height={H} className="homework-canvas" aria-label="Homework drawing space" role="img" {...pointer} />
+        <div ref={wrap} className="homework-wrap" style={{ backgroundImage: bg ? `url(${bg})` : undefined }}>
+          <canvas ref={canvas} className="homework-canvas" aria-label="Homework drawing space" role="img" {...pointer} />
         </div>
       </InkRegion>
     </div>
   )
 }
-

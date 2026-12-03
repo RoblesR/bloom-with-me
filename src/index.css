@@ -336,9 +336,152 @@ main {
 .drag-handle { cursor: grab; font-size: 1.5rem; padding: 0 .4rem; }
 .progress-bar { width: 100%; max-width: 420px; height: 14px; background: var(--leaf); border-radius: 999px; overflow: hidden; }
 .progress-bar span { display: block; height: 100%; background: var(--sage); transition: width .2s ease; }
-.homework-wrap { background: var(--white) center / contain no-repeat; border: 3px dashed var(--leaf); border-radius: 18px; }
-.homework-wrap { max-width: calc((100dvh - var(--bar-h) - var(--dead-zone) - 140px) * 10 / 7); min-width: 280px; margin: 0 auto; width: 100%; }
-.homework-canvas { width: 100%; aspect-ratio: 10 / 7; display: block; touch-action: none; cursor: crosshair; }
+/* Lock vertical page movement while Free drawing is open. Top bar stays outside #main. */
+body.no-scroll {
+  overflow: hidden;
+  overscroll-behavior: none;
+  height: 100dvh;
+  max-height: 100dvh;
+}
+body.no-scroll #main {
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+/* Full-screen canvas under the fixed top bar. */
+.homework-draw {
+  position: fixed;
+  top: var(--bar-h);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(100dvh - var(--bar-h));
+  max-height: calc(100dvh - var(--bar-h));
+  display: flex;
+  flex-direction: column;
+  padding: var(--dead-zone) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  background: var(--cream);
+  z-index: 5;
+  box-sizing: border-box;
+}
+.homework-draw .ink-region {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 0;
+  width: 100%;
+  display: flex;
+  justify-content: stretch;
+  align-items: stretch;
+  overflow: hidden;
+}
+.homework-wrap {
+  background: var(--white) center / contain no-repeat;
+  border: 3px dashed var(--leaf);
+  border-radius: 18px;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  max-width: none;
+  overflow: hidden;
+  position: relative;
+}
+.homework-canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+
+.crayon-toggle { gap: .4rem; }
+.crayon-toggle-tip {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid var(--forest); flex: 0 0 auto;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.4);
+}
+.crayon-box {
+  position: fixed;
+  top: var(--bar-h);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(420px, calc(100vw - 1rem));
+  background: linear-gradient(#D2A86A, #A67C3D);
+  border: 4px solid #6B4A22;
+  border-radius: 14px 14px 18px 18px;
+  padding: .5rem .6rem .7rem;
+  box-shadow: 0 8px 0 #6B4A22;
+}
+.crayon-box-title {
+  font-family: 'Fredoka', system-ui;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #3a2a18;
+  text-align: center;
+  margin: 0 0 .35rem;
+}
+.crayon-box-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: .15rem .2rem;
+  background: var(--cream);
+  border-radius: 10px;
+  padding: .45rem .35rem .2rem;
+}
+.crayon {
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  height: 84px;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 10px;
+}
+.crayon-shape { width: 28px; height: 72px; display: block; pointer-events: none; }
+.crayon.is-on { transform: translateY(-8px); background: rgba(30, 74, 50, .08); }
+.crayon.is-on .crayon-shape {
+  filter: drop-shadow(0 0 0 2px var(--white)) drop-shadow(0 0 0 5px var(--forest));
+}
+.crayon:focus-visible { outline: 4px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 420px) {
+  .crayon-box-grid { grid-template-columns: repeat(4, 1fr); }
+  .crayon { height: 76px; }
+}
+
+.draw-share { position: relative; }
+.draw-share-menu {
+  position: fixed;
+  top: var(--bar-h);
+  right: max(.4rem, env(safe-area-inset-right, 0px));
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  min-width: 180px;
+  background: var(--white);
+  border: 3px solid var(--forest);
+  border-radius: 16px;
+  padding: .4rem;
+  box-shadow: 0 6px 0 var(--leaf);
+}
+.draw-share-menu button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--forest);
+  font: 700 1rem inherit;
+  cursor: pointer;
+  padding: 0 1rem;
+  text-align: left;
+}
+.draw-share-menu button:hover, .draw-share-menu button:focus-visible { background: var(--leaf); }
 
 /* Isolated writing area: below the bar plus a dead zone, no buttons inside, no gestures. */
 .ink-region {
