@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { auth, cloudConfigured } from '../lib/cloud/cloud'
 import { useSession } from '../lib/auth/Session'
 import { safeNext } from '../lib/auth/next'
+import { KeepSignedIn } from '../components/KeepSignedIn'
+import { setKeepSignedIn, rememberLoginKind } from '../lib/auth/keepSignedIn'
 
 /** Signer sign-in: email + password. Accounts are made by a Bloom admin (there is no sign-up here). */
 export function SignerLogin() {
@@ -13,6 +15,7 @@ export function SignerLogin() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [keep, setKeep] = useState(true)
   const next = safeNext(params.get('next'))
   const expired = params.get('reason') === 'expired'
 
@@ -37,12 +40,15 @@ export function SignerLogin() {
         e.preventDefault(); setError(''); setBusy(true)
         try {
           if (!auth.signInWithPassword) throw new Error('Signer sign-in needs Supabase.')
+          setKeepSignedIn(keep)
           setParent(await auth.signInWithPassword(email, password))
+          rememberLoginKind('signer')
           navigate(next ?? '/trace')
         } catch (err) { setError((err as Error).message) } finally { setBusy(false) }
       }}>
         <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+        <KeepSignedIn value={keep} onChange={setKeep} />
         <button className="btn" type="submit" disabled={busy || !email || !password}>Sign in</button>
       </form>
       {error && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 700 }}>{error}</p>}

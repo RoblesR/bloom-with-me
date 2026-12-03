@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link, Route, Routes, useLocation } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Layout, type NavItem } from './components/Layout'
 import { Home } from './pages/Home'
 import { Board } from './pages/Board'
@@ -30,6 +30,13 @@ import type { SyncStatus } from './lib/cloud/syncedStore'
 import { greeting, listChildren } from './lib/profile/children'
 import { listDeviceChildren } from './lib/profile/kidSignIn'
 import type { ChildProfile } from './lib/profile/types'
+import { forgetLoginKind, lastLoginKind, rememberLoginKind } from './lib/auth/keepSignedIn'
+import { clearClipResume } from './lib/sign/clipAccess'
+
+/** Pages that need a sign-in. While the saved session is still being restored they show "Checking…" instead of flashing the login. */
+const GATED = /^\/(profiles|review|settings|staff|family|classroom|signs|admin)(\/|$)/
+/** A check that must not run more than this often on wake/focus. */
+const ROLE_RECHECK_MS = 5 * 60_000
 
 const nav: NavItem[] = [
   { to: '/', label: 'Home' },
@@ -60,8 +67,9 @@ function TeacherOnly({ isTeacher, parent, children }: { isTeacher: boolean | nul
   return <>{children}</>
 }
 
-function AdminOnly({ isAdmin, parent, children }: { isAdmin: boolean; parent: ParentAccount | null; children: React.ReactNode }) {
+function AdminOnly({ isAdmin, ready, parent, children }: { isAdmin: boolean; ready: boolean; parent: ParentAccount | null; children: React.ReactNode }) {
   if (!parent) return <Login />
+  if (!ready) return <p role="status">Checking your access…</p>
   if (!isAdmin) return <div className="card stack"><h1>Bloom team only</h1><p>This page is for Bloom admins.</p></div>
   return <>{children}</>
 }
@@ -72,7 +80,22 @@ export default function App() {
   const [isSigner, setIsSigner] = useState(false)
   const [isTeacher, setIsTeacher] = useState<boolean | null>(null)
   const [roles, setRoles] = useState<MyRoles | null>(null)
+  /** False until the saved session has been looked up on start, and until the admin/signer check finishes for the current person. */
+  const [restoring, setRestoring] = useState(true)
+  const [rolesReady, setRolesReady] = useState(false)
+  const [rolesTick, setRolesTick] = useState(0)
+  const lastRoleCheck = useRef(0)
   const location = useLocation()
+  const navigate = useNavigate()
+  const navigateRef = useRef(navigate)
+  navigateRef.current = navigate
+  const here = useRef('/')
+  here.current = location.pathname + location.search
+  const parentRef = useRef<ParentAccount | null>(null)
+  parentRef.current = parent // kept current on every render; sign-out and expiry clear it first, before the state catches up
+  const signingOut = useRef(false)
+  /** Bumped by every sign-out, so a role check that was still running can never write state for the person who just left. */
+  const epoch = useRef(0)
   const kiosk = /^\/classroom\/[^/]+\/screen/.test(location.pathname)
   const [child, setChild] = useState<ChildProfile | null>(null)
   const [sync, setSync] = useState<SyncStatus>('local-only')
@@ -85,29 +108,65 @@ export default function App() {
     setParentState((prev) => (prev?.id === p?.id ? prev : p))
   }, [])
 
-  // Session: restore on load, follow changes (e.g. after tapping the email link).
+  /** The session ended on its own (expired, refresh failed, signed out elsewhere): say so, then return here after sign-in. */
+  const sessionEnded = useCallback(() => {
+    if (!parentRef.current || signingOut.current) return
+    parentRef.current = null
+    setParentState(null)
+    const base = lastLoginKind() === 'signer' ? '/signer/login' : '/login'
+    const onLogin = /^\/(login|signer\/login|kids)(\?|$)/.test(here.current)
+    const qs = new URLSearchParams({ reason: 'expired' })
+    if (!onLogin && here.current !== '/') qs.set('next', here.current)
+    navigateRef.current(`${base}?${qs}`, { replace: true })
+  }, [])
+
+  // Session: restore on load (gated pages wait for this), follow changes (tapping the email link, token refresh, sign-out elsewhere).
   useEffect(() => {
-    auth.current().then(setParent)
+    let alive = true
+    auth.current().then((p) => { if (alive) setParent(p) }).catch(() => {}).finally(() => { if (alive) setRestoring(false) })
     startPublicSync()
-    return auth.onChange?.(setParent)
-  }, [setParent])
+    const off = auth.onChange?.((p) => { if (p) setParent(p); else sessionEnded() })
+    return () => { alive = false; off?.() }
+  }, [setParent, sessionEnded])
+
+  // Wake from sleep / come back to the tab / back online: refresh the session, re-check roles now and then. Offline never signs anyone out.
+  useEffect(() => {
+    const check = async () => {
+      if (document.visibilityState === 'hidden' || !parentRef.current || signingOut.current) return
+      try {
+        const p = await (auth.refresh ? auth.refresh() : auth.current())
+        if (!p) sessionEnded()
+        else if (Date.now() - lastRoleCheck.current > ROLE_RECHECK_MS) setRolesTick((t) => t + 1)
+      } catch { /* offline or a hiccup: keep the saved sign-in and try again next time */ }
+    }
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('focus', check)
+    window.addEventListener('online', check)
+    return () => { document.removeEventListener('visibilitychange', check); window.removeEventListener('focus', check); window.removeEventListener('online', check) }
+  }, [sessionEnded])
 
   // When the signed-in parent changes: admin check + family sync.
   useEffect(() => {
     let alive = true
+    const myEpoch = epoch.current
+    // A sign-out may already be under way while this effect was still queued: do nothing for the person who just left.
+    if (parent && parentRef.current !== parent) return
     setCurrentUser(parent?.id ?? null)
-    if (!parent) { setIsAdmin(false); setIsSigner(false); setIsTeacher(false); setRoles(null); return }
-    setIsTeacher(null)
+    if (!parent) { setIsAdmin(false); setIsSigner(false); setIsTeacher(false); setRoles(null); setRolesReady(false); lastRoleCheck.current = 0; return }
+    if (rolesTick === 0) { setRolesReady(false); setIsTeacher(null) }
     checkTeacher(parent).then((t) => { if (alive) setIsTeacher(t) })
     checkRoles(parent).then((r) => { if (alive) setRoles(r) })
     Promise.all([checkAdmin(parent), checkSigner(parent)]).then(async ([admin, signer]) => {
-      if (!alive) return
+            if (!alive || epoch.current !== myEpoch || parentRef.current !== parent) return
       setIsAdmin(admin)
       setIsSigner(signer)
+      setRolesReady(true)
+      lastRoleCheck.current = Date.now()
+      if (cloudConfigured) { if (signer && !admin) rememberLoginKind('signer'); else rememberLoginKind('grownup') }
       await startFamilySync(parent, admin, signer)
     })
     return () => { alive = false }
-  }, [parent])
+  }, [parent, rolesTick])
 
   useEffect(() => {
     const saved = localStorage.getItem('bloom:childId')
@@ -121,20 +180,33 @@ export default function App() {
   }, [parent, dataVersion])
 
   const signOut = useCallback(async () => {
-    await stopFamilySync()
-    await auth.signOut()
-    localStorage.removeItem('bloom:childId')
-    setChild(null)
-    setParentState(null)
+    // Fully end this device's session: the saved token, the admin/signer/teacher/staff state, synced family data and resume points.
+    signingOut.current = true
+    try {
+      try { await stopFamilySync() } catch { /* keep going: the session must still end */ }
+      try { await auth.signOut() } catch { /* the backend clears local storage itself */ }
+      localStorage.removeItem('bloom:childId')
+      clearClipResume()
+      forgetLoginKind()
+      epoch.current += 1
+      parentRef.current = null
+      setCurrentUser(null)
+      setChild(null)
+      setIsAdmin(false); setIsSigner(false); setIsTeacher(false); setRoles(null); setRolesReady(false)
+      setParentState(null)
+    } finally { signingOut.current = false }
   }, [])
 
   const right = (
     <div className="row" style={{ gap: '.5rem' }}>
       <span className="badge" role="status" aria-live="polite" title={cloudConfigured ? 'Cloud sync status' : 'Supabase not configured'}>{SYNC_LABEL[sync]}</span>
       {parent ? (
-        child
-          ? <Link to="/profiles" className="greeting" aria-label={`${greeting(child.name)}. Switch child`}>{greeting(child.name)}</Link>
-          : <Link to="/profiles" className="btn small secondary">Who's here?</Link>
+        <>
+          {child
+            ? <Link to="/profiles" className="greeting" aria-label={`${greeting(child.name)}. Switch child`}>{greeting(child.name)}</Link>
+            : <Link to="/profiles" className="btn small secondary">Who's here?</Link>}
+          <button type="button" className="btn small secondary sign-out-btn" onClick={() => { void signOut().then(() => navigate('/')) }}>Sign out</button>
+        </>
       ) : (
         <>
           <Link to="/kids" className="btn small">Kids sign in</Link>
@@ -151,7 +223,9 @@ export default function App() {
     <SessionContext.Provider value={{ parent, setParent, isAdmin, isSigner, isStaff, signOut }}>
       <CurrentChildContext.Provider value={{ child, setChild }}>
         <Layout nav={items} right={right} kiosk={kiosk}>
-          <Routes key={dataVersion}>
+          {restoring && GATED.test(location.pathname)
+            ? <p role="status">Checking your sign-in…</p>
+            : <Routes key={dataVersion}>
             <Route path="/" element={<Home />} />
             <Route path="/board" element={<Board />} />
             <Route path="/trace" element={<Trace />} />
@@ -168,10 +242,10 @@ export default function App() {
             <Route path="/classroom/:classroomId/screen" element={<TeacherOnly isTeacher={isTeacher} parent={parent}><BigScreen /></TeacherOnly>} />
             <Route path="/staff" element={parent ? <StaffDashboard /> : <Login />} />
             <Route path="/family" element={parent ? <ParentProgress /> : <Login />} />
-            <Route path="/signs" element={<AdminOnly isAdmin={isAdmin} parent={parent}><SignLibrary /></AdminOnly>} />
-            <Route path="/admin/signers" element={<AdminOnly isAdmin={isAdmin} parent={parent}><SignersAdmin /></AdminOnly>} />
-            <Route path="/admin/payouts" element={<AdminOnly isAdmin={isAdmin} parent={parent}><Payouts /></AdminOnly>} />
-          </Routes>
+            <Route path="/signs" element={<AdminOnly isAdmin={isAdmin} ready={rolesReady} parent={parent}><SignLibrary /></AdminOnly>} />
+            <Route path="/admin/signers" element={<AdminOnly isAdmin={isAdmin} ready={rolesReady} parent={parent}><SignersAdmin /></AdminOnly>} />
+            <Route path="/admin/payouts" element={<AdminOnly isAdmin={isAdmin} ready={rolesReady} parent={parent}><Payouts /></AdminOnly>} />
+          </Routes>}
         </Layout>
       </CurrentChildContext.Provider>
     </SessionContext.Provider>

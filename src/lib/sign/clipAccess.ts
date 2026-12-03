@@ -83,6 +83,7 @@ export function takeClipResume(word: string): ClipResume | null {
     return r
   } catch { return null }
 }
+export function clearClipResume() { try { localStorage.removeItem(RESUME_KEY) } catch { /* private mode */ } }
 export function peekClipResume(): ClipResume | null {
   try { const raw = localStorage.getItem(RESUME_KEY); return raw ? (JSON.parse(raw) as ClipResume) : null } catch { return null }
 }

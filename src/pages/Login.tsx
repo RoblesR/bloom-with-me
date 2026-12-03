@@ -6,6 +6,9 @@ import { useSession } from '../lib/auth/Session'
 import { KidIcon } from '../components/KidIcon'
 import { safeNext } from '../lib/auth/next'
 import { peekClipResume } from '../lib/sign/clipAccess'
+import { KeepSignedIn } from '../components/KeepSignedIn'
+import { SetPassword } from '../components/SetPassword'
+import { rememberLoginKind, setKeepSignedIn } from '../lib/auth/keepSignedIn'
 
 function friendly(e: unknown): string {
   const m = (e as Error)?.message ?? String(e)
@@ -40,6 +43,10 @@ export function Login() {
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
+  const [password, setPassword] = useState('')
+  const [how, setHow] = useState<'code' | 'password'>('code')
+  const [busy, setBusy] = useState(false)
+  const [keep, setKeep] = useState(true)
   const [sent, setSent] = useState<MagicLinkRequest | null>(null)
   const [error, setError] = useState(params.get('error_description') ?? '')
   const token = params.get('token') // demo mode only
@@ -67,6 +74,7 @@ export function Login() {
         <Link className="btn secondary" to="/family">My child's progress</Link>
         <button className="btn secondary" onClick={signOut}>Sign out</button>
       </div>
+      <SetPassword />
     </div>
   )
 
@@ -87,16 +95,43 @@ export function Login() {
         <button type="button" role="radio" aria-checked={as === 'staff'} className={`btn ${as === 'staff' ? '' : 'secondary'}`} onClick={() => setAs('staff')}>Teacher, BII or staff</button>
       </div>
       {params.get('reason') === 'expired' && <p role="status" className="notice">Your sign-in expired, please sign in again.</p>}
-      <p>Enter your email and we'll send you a sign-in link. There's no password to remember.
+      {auth.mode === 'supabase' && auth.signInWithPassword && (
+        <div className="row" role="radiogroup" aria-label="How to sign in">
+          <button type="button" role="radio" aria-checked={how === 'code'} className={`btn ${how === 'code' ? '' : 'secondary'}`} onClick={() => { setHow('code'); setError('') }}>Email me a code</button>
+          <button type="button" role="radio" aria-checked={how === 'password'} className={`btn ${how === 'password' ? '' : 'secondary'}`} onClick={() => { setHow('password'); setError('') }}>Use my password</button>
+        </div>
+      )}
+      {how === 'password' ? (
+        <>
+          <p>Sign in with your email and password. No password yet? Use “Email me a code” once, then add a password under Settings.</p>
+          <form className="stack" onSubmit={async (e) => {
+            e.preventDefault(); setError(''); setBusy(true)
+            try {
+              setKeepSignedIn(keep)
+              const p = await auth.signInWithPassword!(email, password)
+              rememberLoginKind('grownup')
+              setParent(p); navigate(landing())
+            } catch (err) { setError(friendly(err)) } finally { setBusy(false) }
+          }}>
+            <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+            <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+            <KeepSignedIn value={keep} onChange={setKeep} />
+            <button className="btn" type="submit" disabled={busy || !email || !password}>Sign in</button>
+          </form>
+        </>
+      ) : (<>
+      <p>Enter your email and we'll send you a sign-in code and link. Prefer a password? Choose “Use my password” above.
         {as === 'staff' ? ' Staff access is turned on by a Bloom admin.' : ' Got a link code from your child\u2019s teacher? Enter it on My child\u2019s progress after you sign in.'}</p>
       <form className="stack" onSubmit={async (e) => {
         e.preventDefault(); setError('')
-        try { setSent(await auth.requestMagicLink(email, name)) } catch (err) { setError(friendly(err)) }
+        try { setKeepSignedIn(keep); setSent(await auth.requestMagicLink(email, name)) } catch (err) { setError(friendly(err)) }
       }}>
         <label>Email<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label>Your name<input type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} /></label>
+        <KeepSignedIn value={keep} onChange={setKeep} />
         <button className="btn" type="submit">{sent ? 'Send it again' : 'Send my sign-in link'}</button>
       </form>
+      </>)}
       {error && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 700 }}>{error}</p>}
       {sent && auth.mode === 'supabase' && (
         <div className="stack notice" role="status">

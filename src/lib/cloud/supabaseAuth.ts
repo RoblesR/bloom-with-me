@@ -13,8 +13,8 @@ export interface AuthLike {
   }): Promise<{ error: AuthErr | null }>
   verifyOtp(args: { email: string; token: string; type: 'email' }): Promise<{ data: { session: Session | null; user: User | null }; error: AuthErr | null }>
   signInWithPassword?(args: { email: string; password: string }): Promise<{ data: { session: Session | null; user: User | null }; error: AuthErr | null }>
-  updateUser(args: { data: { display_name: string } }): Promise<{ error: AuthErr | null }>
-  getSession(): Promise<{ data: { session: Session | null } }>
+  updateUser(args: { data?: { display_name: string }; password?: string }): Promise<{ error: AuthErr | null }>
+  getSession(): Promise<{ data: { session: Session | null }; error?: AuthErr | null }>
   signOut(): Promise<{ error: AuthErr | null }>
   onAuthStateChange(cb: (event: string, session: Session | null) => void): { data: { subscription: { unsubscribe(): void } } }
 }
@@ -42,10 +42,12 @@ export class SupabaseAuth implements AuthBackend {
   private redirectTo: string
   private parents?: ParentsTable
   private pendingName = ''
-  constructor(auth: AuthLike, redirectTo: string, parents?: ParentsTable) {
+  private clearLocal?: () => void
+  constructor(auth: AuthLike, redirectTo: string, parents?: ParentsTable, clearLocal?: () => void) {
     this.auth = auth
     this.redirectTo = redirectTo
     this.parents = parents
+    this.clearLocal = clearLocal
   }
 
   async requestMagicLink(email: string, displayName?: string): Promise<MagicLinkRequest> {
@@ -78,8 +80,24 @@ export class SupabaseAuth implements AuthBackend {
     if (!isValidEmail(clean)) throw new Error('Please enter a valid email.')
     if (!this.auth.signInWithPassword) throw new Error('Password sign-in is not available here.')
     const { data, error } = await this.auth.signInWithPassword({ email: clean, password })
-    if (error || !data.user) throw new Error(/invalid login/i.test(error?.message ?? '') ? 'That email or password did not match. Ask the Bloom admin if you need a new temporary password.' : (error?.message ?? 'Could not sign in.'))
+    if (error || !data.user) throw new Error(/invalid login/i.test(error?.message ?? '') ? 'That email or password did not match. No password yet? Use “Email me a code” on the grown-up sign-in, then set one in Settings. Signers: ask the Bloom admin for a new temporary password.' : (error?.message ?? 'Could not sign in.'))
     return toParent(data.user)
+  }
+
+  /** Wake-from-sleep check: supabase-js refreshes an expired access token here. Offline errors are thrown, not treated as sign-out. */
+  async refresh(): Promise<ParentAccount | null> {
+    const { data, error } = await this.auth.getSession()
+    if (!data.session) {
+      if (error && /fetch|network|timeout|offline|failed to/i.test(error.message)) throw new Error(error.message)
+      return null
+    }
+    return toParent(data.session.user)
+  }
+
+  async setPassword(password: string): Promise<void> {
+    if (password.length < 8) throw new Error('Use at least 8 characters.')
+    const { error } = await this.auth.updateUser({ password })
+    if (error) throw new Error(/different from the old|same password/i.test(error.message) ? 'That is already your password.' : /reauth|recent/i.test(error.message) ? 'For safety, please sign out, sign in again with an email code, then set your password right away.' : error.message)
   }
 
   async current() {
@@ -90,7 +108,12 @@ export class SupabaseAuth implements AuthBackend {
     return toParent(data.session.user, name)
   }
 
-  async signOut() { this.setPending(''); await this.auth.signOut() }
+  /** Always ends the session on this device, even if the server cannot be reached. */
+  async signOut() {
+    this.setPending('')
+    try { await this.auth.signOut() } catch { /* offline: still clear this device below */ }
+    this.clearLocal?.()
+  }
 
   onChange(cb: (p: ParentAccount | null) => void) {
     const { data } = this.auth.onAuthStateChange((_e, session) => {

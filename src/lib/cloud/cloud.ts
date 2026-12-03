@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { IndexedDBStore, MemoryStore, setStore } from '../storage/store'
 import { LocalMagicLinkAuth, cleanDisplayName, type AuthBackend, type ParentAccount } from '../auth/auth'
 import { readConfig } from './config'
+import { AUTH_STORAGE_KEY, createAuthStorage } from '../auth/keepSignedIn'
 import { SupabaseAuth, type AuthLike, type ParentsTable } from './supabaseAuth'
 import { SupabaseStorage, type SupabaseLike } from './supabaseStorage'
 import { SyncedStore, type SyncStatus } from './syncedStore'
@@ -18,6 +19,13 @@ import { clipStorageKey } from '../sign/signSource'
  *  - Not configured: local demo mode (stub sign-in, data stays on this device), clearly labeled.
  */
 const config = readConfig(import.meta.env as Record<string, string | undefined>)
+const authStorageHandle = config ? makeAuthStorage(config.url) : null
+/** Sessions saved by older versions used supabase-js's default key; read them once so nobody is signed out by this update. */
+function makeAuthStorage(url: string) {
+  let legacy: string | undefined
+  try { legacy = `sb-${new URL(url).hostname.split('.')[0]}-auth-token` } catch { /* keep undefined */ }
+  return createAuthStorage(legacy)
+}
 export const cloudConfigured = !!config
 
 type Listener = (s: SyncStatus, detail?: string) => void
@@ -31,7 +39,14 @@ const pulledListeners = new Set<() => void>()
 export function onPulled(l: () => void) { pulledListeners.add(l); return () => { pulledListeners.delete(l) } }
 
 const client = config
-  ? createClient(config.url, config.anonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
+  ? createClient(config.url, config.anonKey, {
+    auth: {
+      persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
+      // Stable key + our own storage: stay signed in until sign-out or true expiry; "Keep me signed in" OFF uses sessionStorage.
+      storageKey: AUTH_STORAGE_KEY,
+      storage: authStorageHandle!,
+    },
+  })
   : null
 const supa = client as unknown as SupabaseLike | null
 
@@ -48,7 +63,7 @@ const parentsTable: ParentsTable | undefined = client
   : undefined
 
 export const auth: AuthBackend = client
-  ? new SupabaseAuth(client.auth as unknown as AuthLike, typeof window !== 'undefined' ? `${window.location.origin}/login` : '/login', parentsTable)
+  ? new SupabaseAuth(client.auth as unknown as AuthLike, typeof window !== 'undefined' ? `${window.location.origin}/login` : '/login', parentsTable, () => authStorageHandle?.removeItem(AUTH_STORAGE_KEY))
   : new LocalMagicLinkAuth()
 
 async function pullAndNotify() {
