@@ -62,7 +62,7 @@ describe('grown-up sign-in: password option and keep-signed-in', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     await screen.findByRole('alert')
     fireEvent.click(screen.getByRole('radio', { name: 'Email me a code' }))
-    expect(screen.getByRole('button', { name: /send my sign-in link/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /email me a code/i })).toBeInTheDocument()
   })
 
   it('choosing OFF is saved before the code email is requested, so the session lands in sessionStorage', async () => {
@@ -70,7 +70,7 @@ describe('grown-up sign-in: password option and keep-signed-in', () => {
     ui(<Login />)
     fireEvent.click(screen.getByLabelText('Keep me signed in on this device'))
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.co' } })
-    fireEvent.click(screen.getByRole('button', { name: /send my sign-in link/i }))
+    fireEvent.click(screen.getByRole('button', { name: /email me a code/i }))
     await waitFor(() => expect(h.magic).toHaveBeenCalled())
     expect(localStorage.getItem(KEEP_PREF_KEY)).toBe('0')
   })
@@ -85,6 +85,24 @@ describe('grown-up sign-in: password option and keep-signed-in', () => {
     expect(h.setPassword).toHaveBeenCalledWith('my-password-1')
   })
 
+  it('both set-password fields can be shown and keep the new-password autocomplete', () => {
+    ui(<Login />, acct)
+    const first = screen.getByLabelText(/new password/i)
+    const again = screen.getByLabelText(/type it again/i)
+    expect(first).toHaveAttribute('type', 'password')
+    expect(first).toHaveAttribute('autocomplete', 'new-password')
+    expect(again).toHaveAttribute('type', 'password')
+    expect(again).toHaveAttribute('autocomplete', 'new-password')
+    const toggles = screen.getAllByRole('button', { name: 'Show password' })
+    expect(toggles).toHaveLength(2)
+    fireEvent.click(toggles[0])
+    expect(screen.getByLabelText(/new password/i)).toHaveAttribute('type', 'text')
+    expect(screen.getByLabelText(/type it again/i)).toHaveAttribute('type', 'password')
+    fireEvent.click(toggles[1])
+    expect(screen.getByLabelText(/type it again/i)).toHaveAttribute('type', 'text')
+    expect(h.setPassword).not.toHaveBeenCalled()
+  })
+
   it('refuses a password that does not match its confirmation', async () => {
     ui(<Login />, acct)
     fireEvent.change(screen.getByLabelText(/new password/i), { target: { value: 'my-password-1' } })
@@ -95,6 +113,47 @@ describe('grown-up sign-in: password option and keep-signed-in', () => {
   })
 })
 
+
+  it('the send button says Email me a code, and after sending the code box is focused with the type-it-here hint', async () => {
+    h.magic.mockResolvedValue({ email: 'a@b.co' })
+    ui(<Login />)
+    expect(screen.getByRole('button', { name: 'Email me a code' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /send my sign-in link/i })).toBeNull()
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.co' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Email me a code' }))
+    await screen.findByText(/check your email for a 6-digit code and type it here/i)
+    const box = screen.getByLabelText('6-digit code')
+    expect(box).toHaveAttribute('autocomplete', 'one-time-code')
+    expect(box).toHaveAttribute('inputmode', 'numeric')
+    expect(box).toHaveFocus()
+    expect(screen.getByText(/or tap the link in the email/i)).toBeInTheDocument()
+  })
+
+  it('a grown-up already signed in sees a friendly signed-in page, not a request to type a code', () => {
+    ui(<Login />, acct)
+    expect(screen.getByRole('heading', { name: "You're signed in" })).toBeInTheDocument()
+    expect(screen.getByText(/no need to type a code/i)).toBeInTheDocument()
+    expect(screen.getByText(/a@b.co/)).toBeInTheDocument()
+  })
+
+  it('the password field can be shown and hidden without submitting the form', async () => {
+    h.signIn.mockResolvedValue(acct)
+    ui(<Login />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Use my password' }))
+    const input = screen.getByLabelText('Password')
+    expect(input).toHaveAttribute('type', 'password')
+    expect(input).toHaveAttribute('autocomplete', 'current-password')
+    const toggle = screen.getByRole('button', { name: 'Show password' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(toggle).toHaveAttribute('type', 'button')
+    fireEvent.click(toggle)
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text')
+    expect(screen.getByRole('button', { name: 'Hide password' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Hide password' }))
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password')
+    expect(h.signIn).not.toHaveBeenCalled()
+  })
+
 describe('signer sign-in: keep-signed-in', () => {
   it('has the same checkbox, default ON, and records that this person is a signer', async () => {
     h.signIn.mockResolvedValue(acct)
@@ -103,6 +162,10 @@ describe('signer sign-in: keep-signed-in', () => {
     expect((screen.getByLabelText('Keep me signed in on this device') as HTMLInputElement).checked).toBe(true)
     fireEvent.click(screen.getByLabelText('Keep me signed in on this device'))
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.co' } })
+    const pw = screen.getByLabelText('Password')
+    expect(pw).toHaveAttribute('type', 'password')
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text')
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'temp-pass-123' } })
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     await waitFor(() => expect(setParent).toHaveBeenCalled())

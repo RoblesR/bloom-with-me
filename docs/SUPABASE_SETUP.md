@@ -5,7 +5,7 @@ Bloom With Me works in two modes:
 | Mode | When | What happens |
 |---|---|---|
 | **Local demo mode** | No Supabase settings are present | A banner says "Supabase not configured". Sign-in is simulated, nothing is emailed, and everything stays on that one device. Fine for trying the app, **not** for real families. |
-| **Supabase mode** | `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set | Parents get a real sign-in email (link + 6-digit code). Children, phrases, practice logs and photos sync between the parent's devices. Admin pages open only for people you list as admins. |
+| **Supabase mode** | `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set | Parents get a real sign-in email (a 6-digit code, plus a fallback link). Children, phrases, practice logs and photos sync between the parent's devices. Admin pages open only for people you list as admins. |
 
 This guide takes you from nothing to Supabase mode. It takes about 20 minutes and you don't need to write code.
 You'll copy and paste a few things. Supabase's free plan is enough to start.
@@ -85,12 +85,11 @@ Bloom's branded versions are ready in `supabase/templates/`:
 
 | File | Use it for | Subject |
 | --- | --- | --- |
-| `magic_link.html` | **Magic Link** | `Your Bloom sign-in link` |
-| `confirm_signup.html` | **Confirm signup** | `Welcome to Bloom With Me, please confirm your email` |
+| `magic_link.html` | **Magic Link** | `Your Bloom sign-in code` |
+| `confirmation.html` (same body also in `confirm_signup.html`) | **Confirm signup** | `Your Bloom sign-in code` |
 | `welcome.html` | Longer alternative for **Confirm signup** (tour of the app) | `Welcome to the Bloom family` |
 
-Each one has the tap-to-sign-in button (`{{ .ConfirmationURL }}`) **and** the 6-digit code (`{{ .Token }}`).
-The 6-digit code only appears if a template that contains `{{ .Token }}` is in use. Supabase's default template has the link only.
+Each one leads with the 6-digit code (`{{ .Token }}` in a large box) and has a smaller fallback link (`{{ .ConfirmationURL }}`) below. Supabase's default template has the link only, so these branded files must be pasted in the dashboard for the code to appear.
 
 **Why you need SMTP first.** Free-tier projects created on or after 3 June 2026 cannot edit email templates while
 they use Supabase's built-in sender (source: <https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier>).
@@ -115,10 +114,10 @@ The built-in sender also only delivers to your Supabase team's own addresses, ab
 
 ### 5b. Paste the templates
 
-1. **Authentication**, then **Emails**, then **Templates**, then **Magic Link**. Set the subject from the table above,
+1. **Authentication**, then **Emails**, then **Templates**, then **Magic Link**. Set the subject to `Your Bloom sign-in code`,
    paste the full contents of `supabase/templates/magic_link.html` into the body, and click **Save**.
-2. Same for **Confirm signup** with `confirm_signup.html` (or `welcome.html`).
-3. Send yourself a sign-in from the app. You should see the green Bloom email with a button and a 6-digit code.
+2. Same for **Confirm signup**, pasting `supabase/templates/confirmation.html` (same subject).
+3. Send yourself a sign-in from the app. You should see the green Bloom email with a big 6-digit code and a smaller link underneath.
 
 If you use the Supabase CLI for local development, `supabase/templates/config.toml.snippet` has the same settings
 (`[auth.email.template.*]` and `[auth.email.smtp]`) to copy into `supabase/config.toml`. Never commit the API key.
@@ -176,11 +175,11 @@ Vercel and Netlify usually detect Vite and do this. If `/login` shows a 404, add
 
 ## 8. Test on two devices
 
-1. **Phone:** open the live site, then tap **Grown-up sign in**, enter your email, and tap **Send my sign-in link**.
+1. **Phone:** open the live site, then tap **Grown-up sign in**, enter your email, and tap **Email me a code**.
 2. Open the email **on the phone** and tap the button. You land back in the app, signed in.
 3. Add a child (name + photo), say a few phrases on the talk board, and trace a couple of letters.
    The badge at the top should go **Syncing…**, then **Synced**.
-4. **Laptop:** open the site and sign in with the **same email**. This time, try the **6-digit code** from the email instead of the link.
+4. **Laptop:** open the site and sign in with the **same email**. Type the **6-digit code** from the email. (The email also has a link, if you prefer to tap that on the same device.)
 5. The child, photo, phrases and practice history should appear within a few seconds.
 6. Change something on the laptop, then reload the phone. It should show the change.
 7. Turn the phone's Wi-Fi off, trace a letter (badge: **Offline · will sync later**), and turn Wi-Fi back on.
@@ -251,7 +250,7 @@ We store the minimum needed for the app to work for a family:
 - **The email link opens a 404 page.** Add the SPA rewrite (step 7) and make sure `<site>/login` is in Redirect URLs (step 4).
 - **The email link goes to `localhost`.** Fix the **Site URL** (step 4).
 - **"Expired" or "invalid" link/code.** Links work once and expire. Send a new one. Email scanners that "pre-click" links can
-  use them up; the 6-digit code avoids that.
+  use them up; typing the 6-digit code avoids that.
 - **No email arrives.** Check spam. Without custom SMTP, Supabase only emails your own team's addresses, about 2 per hour (step 5).
 - **No 6-digit code in the email.** The branded template (with `{{ .Token }}`) isn't in use yet. See step 5.
 - **Admin pages don't show.** Run the step 6 SQL with the exact email you signed in with, then reload.

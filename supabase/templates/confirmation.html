@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<body style="margin:0;padding:0;background:#F4EFE4;font-family:'Nunito','Helvetica Neue',Arial,sans-serif;color:#1E4A32;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4EFE4;">
+  <tr><td align="center" style="padding:28px 12px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFDF8;border:3px solid #D7E4CB;border-radius:22px;">
+      <tr><td style="padding:22px 28px 8px;">
+        <p style="margin:0;font-size:22px;font-weight:800;">Bloom With Me</p>
+      </td></tr>
+      <tr><td style="padding:14px 28px 6px;">
+        <h1 style="margin:0 0 10px;font-size:26px;">Your sign-in code</h1>
+        <p style="margin:0;font-size:16px;line-height:1.55;">Type this 6-digit code on the Bloom sign-in screen. Do not share it.</p>
+      </td></tr>
+      <tr><td style="padding:6px 28px 18px;">
+        <p style="margin:0;text-align:center;font-size:34px;letter-spacing:8px;font-weight:800;color:#1E4A32;background:#D7E4CB;border-radius:14px;padding:12px 0;">{{ .Token }}</p>
+      </td></tr>
+      <tr><td style="padding:0 28px 24px;">
+        <p style="margin:0 0 10px;font-size:14px;color:#4F6E45;">Or, if you'd rather not type the code, tap this link on the same device to sign in:</p>
+        <p style="text-align:center;margin:0;"><a href="{{ .ConfirmationURL }}" style="color:#1E4A32;">Sign in to Bloom without typing the code</a></p>
+        <p style="margin:12px 0 0;font-size:13px;color:#4F6E45;">The code and the link work once and expire soon. If you didn't ask for this email, you can ignore it.</p>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

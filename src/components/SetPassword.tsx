@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { auth } from '../lib/cloud/cloud'
+import { PasswordField } from './PasswordField'
 
 /** Optional: signed-in grown-ups can add a password, so next time they can sign in with email + password instead of waiting for a code. */
 export function SetPassword() {
@@ -19,8 +20,8 @@ export function SetPassword() {
     }}>
       <h3>Sign in with a password (optional)</h3>
       <p className="muted">Email codes still work. A password just saves waiting for an email.</p>
-      <label>New password (8 or more characters)<input type="password" autoComplete="new-password" minLength={8} value={pw} onChange={(e) => setPw(e.target.value)} required /></label>
-      <label>Type it again<input type="password" autoComplete="new-password" minLength={8} value={again} onChange={(e) => setAgain(e.target.value)} required /></label>
+      <PasswordField label="New password (8 or more characters)" autoComplete="new-password" minLength={8} value={pw} onChange={setPw} required />
+      <PasswordField label="Type it again" autoComplete="new-password" minLength={8} value={again} onChange={setAgain} required />
       <button className="btn secondary" type="submit" disabled={busy || pw.length < 8}>Save password</button>
       {msg && <p role="status">{msg}</p>}
       {err && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 700 }}>{err}</p>}

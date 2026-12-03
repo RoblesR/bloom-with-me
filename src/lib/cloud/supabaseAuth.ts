@@ -32,8 +32,8 @@ const toParent = (u: User, name?: string): ParentAccount => {
 }
 
 /**
- * Real parent sign-in with Supabase email OTP. The email contains a magic link (opens the app
- * signed in) and, if the template includes {{ .Token }}, a 6-digit code for signing in on a
+ * Real parent sign-in with Supabase email OTP. The email leads with a 6-digit code (when the
+ * template includes {{ .Token }}) and a fallback magic link that opens the app signed in, for signing in on a
  * different device than the one that opened the email.
  */
 export class SupabaseAuth implements AuthBackend {

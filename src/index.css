@@ -48,6 +48,15 @@ input, select, textarea {
   border-radius: 14px; border: 3px solid var(--leaf); background: var(--white); color: var(--forest);
 }
 label { font-weight: 700; display: flex; flex-direction: column; gap: .3rem; }
+
+.password-field { display: flex; align-items: stretch; gap: .35rem; }
+.password-field input { flex: 1; min-width: 0; }
+.password-toggle {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; min-height: 44px; padding: 0; border: 2px solid var(--sage);
+  border-radius: 12px; background: #fff; color: var(--forest); cursor: pointer;
+}
+.password-toggle[aria-pressed="true"] { background: var(--sage); }
 table { border-collapse: collapse; width: 100%; background: var(--white); border-radius: 14px; overflow: hidden; }
 th, td { text-align: left; padding: .6rem .8rem; border-bottom: 2px solid var(--leaf); }
 th { background: var(--leaf); }

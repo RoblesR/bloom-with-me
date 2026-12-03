@@ -4,6 +4,7 @@ import { auth, cloudConfigured } from '../lib/cloud/cloud'
 import { useSession } from '../lib/auth/Session'
 import { safeNext } from '../lib/auth/next'
 import { KeepSignedIn } from '../components/KeepSignedIn'
+import { PasswordField } from '../components/PasswordField'
 import { setKeepSignedIn, rememberLoginKind } from '../lib/auth/keepSignedIn'
 
 /** Signer sign-in: email + password. Accounts are made by a Bloom admin (there is no sign-up here). */
@@ -47,7 +48,7 @@ export function SignerLogin() {
         } catch (err) { setError((err as Error).message) } finally { setBusy(false) }
       }}>
         <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-        <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+        <PasswordField label="Password" autoComplete="current-password" value={password} onChange={setPassword} required />
         <KeepSignedIn value={keep} onChange={setKeep} />
         <button className="btn" type="submit" disabled={busy || !email || !password}>Sign in</button>
       </form>

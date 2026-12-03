@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import type { MagicLinkRequest } from '../lib/auth/auth'
 import { auth, cloudConfigured } from '../lib/cloud/cloud'
@@ -8,6 +8,7 @@ import { safeNext } from '../lib/auth/next'
 import { peekClipResume } from '../lib/sign/clipAccess'
 import { KeepSignedIn } from '../components/KeepSignedIn'
 import { SetPassword } from '../components/SetPassword'
+import { PasswordField } from '../components/PasswordField'
 import { rememberLoginKind, setKeepSignedIn } from '../lib/auth/keepSignedIn'
 
 function friendly(e: unknown): string {
@@ -53,6 +54,8 @@ export function Login() {
   /** Coming back from an expired session: return to the same word instead of the children page. */
   const next = safeNext(params.get('next'))
   const landing = () => next ?? afterSignIn()
+  const codeInput = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (sent) codeInput.current?.focus() }, [sent])
 
   useEffect(() => {
     if (!token || auth.mode !== 'demo') return
@@ -64,7 +67,7 @@ export function Login() {
   if (parent) return (
     <div className="card stack">
       <h1>You're signed in</h1>
-      <p>{parent.email}</p>
+      <p>No need to type a code. You're signed in as <strong>{parent.email}</strong>.</p>
       <DemoModeNotice />
       <div className="row">
         {(next ?? peekClipResume()?.path) && <Link className="btn" to={(next ?? peekClipResume()?.path)!}>Back to the word</Link>}
@@ -114,13 +117,13 @@ export function Login() {
             } catch (err) { setError(friendly(err)) } finally { setBusy(false) }
           }}>
             <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-            <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+            <PasswordField label="Password" autoComplete="current-password" value={password} onChange={setPassword} required />
             <KeepSignedIn value={keep} onChange={setKeep} />
             <button className="btn" type="submit" disabled={busy || !email || !password}>Sign in</button>
           </form>
         </>
       ) : (<>
-      <p>Enter your email and we'll send you a sign-in code and link. Prefer a password? Choose “Use my password” above.
+      <p>Enter your email and we'll email you a 6-digit code. Type it back on this screen. The email also has a link, if you'd rather tap that on this device. Prefer a password? Choose “Use my password” above.
         {as === 'staff' ? ' Staff access is turned on by a Bloom admin.' : ' Got a link code from your child\u2019s teacher? Enter it on My child\u2019s progress after you sign in.'}</p>
       <form className="stack" onSubmit={async (e) => {
         e.preventDefault(); setError('')
@@ -129,21 +132,21 @@ export function Login() {
         <label>Email<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label>Your name<input type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} /></label>
         <KeepSignedIn value={keep} onChange={setKeep} />
-        <button className="btn" type="submit">{sent ? 'Send it again' : 'Send my sign-in link'}</button>
+        <button className="btn" type="submit">{sent ? 'Send it again' : 'Email me a code'}</button>
       </form>
       </>)}
       {error && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 700 }}>{error}</p>}
       {sent && auth.mode === 'supabase' && (
         <div className="stack notice" role="status">
-          <p><strong>Check your email ({sent.email}).</strong> Tap the link in it on this device. If you opened the email on
-          another device, type the 6-digit code from the email here instead.</p>
+          <p><strong>Check your email for a 6-digit code and type it here.</strong> We sent it to {sent.email}.</p>
           <form className="row" onSubmit={async (e) => {
             e.preventDefault(); setError('')
             try { setParent(await auth.verify(code, sent.email, name)); navigate(landing()) } catch (err) { setError(friendly(err)) }
           }}>
-            <label>6-digit code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" value={code} onChange={(e) => setCode(e.target.value)} /></label>
+            <label>6-digit code<input ref={codeInput} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" value={code} onChange={(e) => setCode(e.target.value)} /></label>
             <button className="btn" type="submit" disabled={code.trim().length < 6}>Sign in</button>
           </form>
+          <p className="muted small-print">Or tap the link in the email on this device to sign in without typing the code.</p>
         </div>
       )}
       {auth.mode === 'supabase' && <p className="muted small-print"><Link to="/signer/login">Signer sign-in</Link></p>}
