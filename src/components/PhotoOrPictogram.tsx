@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Pictogram } from './Pictogram'
 import { getPhoto, removePhoto, savePhoto } from '../lib/board/photos'
 import type { PictureCard } from '../lib/board/plan'
+import { PlaceBadge } from './PlaceBadge'
 
 /** Shows the parent's own photo for a card when one exists, otherwise the original pictogram. */
 export function PhotoOrPictogram({ card, size = 180, editable = false }: { card: PictureCard; size?: number; editable?: boolean }) {
@@ -12,18 +13,20 @@ export function PhotoOrPictogram({ card, size = 180, editable = false }: { card:
   useEffect(() => {
     let alive = true
     let made: string | null = null
-    getPhoto(card.photoKey).then((b) => {
+    getPhoto(card.photoKey).then(async (b) => (b ?? (card.legacyPhotoKey ? await getPhoto(card.legacyPhotoKey) : undefined))).then((b) => {
       if (!alive) return
       made = b ? URL.createObjectURL(b) : null
       setUrl(made)
     })
     return () => { alive = false; if (made) URL.revokeObjectURL(made) }
-  }, [card.photoKey, version])
+  }, [card.photoKey, card.legacyPhotoKey, version])
 
   return (
     <div className="stack" style={{ alignItems: 'center', gap: '.5rem' }}>
       {url ? (
         <img src={url} alt={card.label} width={size} height={size} style={{ objectFit: 'cover', borderRadius: 18 }} />
+      ) : card.place ? (
+        <PlaceBadge place={card.place} size={size} />
       ) : (
         <Pictogram id={card.pictogram} label={card.label} size={size} />
       )}

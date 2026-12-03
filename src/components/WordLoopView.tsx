@@ -12,6 +12,8 @@ import { LANGUAGES, isLangCode, signLanguageOf, type SignLanguageCode } from '..
 import { letterColor, LETTER_PENDING } from '../lib/trace/letterColors'
 import { useSession } from '../lib/auth/Session'
 import { SignClipDialog } from './SignClipDialog'
+import { GrownUpGate } from './GrownUpGate'
+import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { takeClipResume } from '../lib/sign/clipAccess'
 
 /** Which sign language is on the panel: always labeled, so an LSM gap is never mistaken for ASL. */
@@ -95,6 +97,10 @@ export function WordLoopView({ word, label, backTo, lessonTitle, ...opts }: Word
   const { parent, isAdmin, isSigner } = useSession()
   const canEditClips = !!parent && (isAdmin || !!isSigner)
   const [clipOpen, setClipOpen] = useState(false)
+  // Nobody signed in and no child picked on this device: a grown-up (behind a quick check) may contribute a clip.
+  const { child } = useCurrentChild()
+  const canContribute = !parent && !child
+  const [gateOpen, setGateOpen] = useState(false)
   const [retryLetter, setRetryLetter] = useState(0)
   useEffect(() => { if (canEditClips && takeClipResume(word)) setClipOpen(true) }, [canEditClips, word])
   useEffect(() => {
@@ -152,6 +158,10 @@ export function WordLoopView({ word, label, backTo, lessonTitle, ...opts }: Word
             <div className="sign-stage" aria-live="polite" data-testid="sign-stage">
               <Media view={view} speed={loop.speed} onEnded={loop.mediaEnded} />
             </div>
+            {canContribute && (
+              <button type="button" className="sign-stage-gate" data-testid="sign-contribute"
+                aria-label={`Grown-ups: contribute a sign clip for ${word.toLowerCase()}`} onClick={() => setGateOpen(true)} />
+            )}
             {canEditClips && (
               <button type="button" className="sign-stage-edit" data-testid="sign-edit"
                 aria-label={`Add or replace the sign clip for ${word.toLowerCase()}`} onClick={() => setClipOpen(true)}>
@@ -183,7 +193,8 @@ export function WordLoopView({ word, label, backTo, lessonTitle, ...opts }: Word
             onComplete={loop.letterTraced} />
         </InkRegion>
       </div>
-      {clipOpen && canEditClips && (
+      {gateOpen && canContribute && <GrownUpGate onCancel={() => setGateOpen(false)} onPass={() => { setGateOpen(false); setClipOpen(true) }} />}
+      {clipOpen && (canEditClips || canContribute) && (
         <SignClipDialog word={word} signLanguage={'signLanguage' in view ? view.signLanguage : signLanguageOf(isLangCode(state.lang) ? state.lang : active)} onClose={() => setClipOpen(false)} />
       )}
     </div>

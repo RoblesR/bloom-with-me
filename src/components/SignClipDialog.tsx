@@ -4,7 +4,7 @@ import { useSession } from '../lib/auth/Session'
 import { SIGN_LANGUAGES, type SignLanguageCode } from '../lib/i18n/languages'
 import { fingerspellLetters, normalizeGloss } from '../lib/sign/gloss'
 import { ClipLockedError, clipId, getLocalClip, clipStorageKey, isClipLocked, saveLocalClip, type StoredClip } from '../lib/sign/signSource'
-import { classifyPushError, discardClips, flushClips, LOCKED_MESSAGE, saveClipResume, verifyClipAccess, type ClipAccess } from '../lib/sign/clipAccess'
+import { classifyPushError, clipOwnerEmail, CONTACT_MESSAGE, discardClips, flushClips, issueCode, LOCKED_MESSAGE, redeemCode, refreshClips, saveClipResume, submitClip, verifyClipAccess, type ClipAccess } from '../lib/sign/clipAccess'
 
 interface Slot { gloss: string; label: string; short: string }
 
@@ -40,6 +40,18 @@ export function SignClipDialog({ word, signLanguage, onClose }: { word: string; 
   const [license, setLicense] = useState('Bloom talent release v1')
   const [reviewed, setReviewed] = useState(false)
   const [consent, setConsent] = useState(false)
+  // Nobody signed in: contributions go through the server function (always locked, never verified).
+  const anonymous = !parent
+  const [contactEmail, setContactEmail] = useState(parent?.email ?? '')
+  /** Slots unlocked by a one-time code: the single-use grant the server gave us for that one clip. */
+  const [grants, setGrants] = useState<Record<string, { grant: string; email: string }>>({})
+  const [codeFor, setCodeFor] = useState<string | null>(null)
+  const [codeEmail, setCodeEmail] = useState(parent?.email ?? '')
+  const [codeText, setCodeText] = useState('')
+  /** Admin: a freshly made code for one slot, shown once, with the mailto: link. */
+  const [issued, setIssued] = useState<{ gloss: string; email: string; code: string; expiresAt: string } | null>(null)
+  const [issueFor, setIssueFor] = useState<string | null>(null)
+  const [issueEmail, setIssueEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
@@ -62,7 +74,8 @@ export function SignClipDialog({ word, signLanguage, onClose }: { word: string; 
   useEffect(() => {
     let alive = true
     closeBtn.current?.focus()
-    verifyClipAccess({ isAdmin, isSigner }).then((a) => { if (alive) { setAccess(a); if (a.status === 'expired') sessionExpired() } })
+    if (anonymous) setAccess({ status: 'ok', role: 'anonymous', canUnlock: false })
+    else verifyClipAccess({ isAdmin, isSigner }).then((a) => { if (alive) { setAccess(a); if (a.status === 'expired') sessionExpired() } })
     loadExisting()
     return () => { alive = false }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -74,7 +87,7 @@ export function SignClipDialog({ word, signLanguage, onClose }: { word: string; 
   }, [onClose])
 
   const canUnlock = access?.status === 'ok' && access.canUnlock
-  const isLocked = (g: string) => isClipLocked(existing[g]) && !unlocked.includes(g)
+  const isLocked = (g: string) => isClipLocked(existing[g]) && !unlocked.includes(g) && !grants[g]
   const draftKeys = Object.keys(drafts)
   const wordSlot = slots[0]
 
@@ -88,20 +101,79 @@ export function SignClipDialog({ word, signLanguage, onClose }: { word: string; 
     setMsg('Unlocked. Record or choose a new video, then tap “Save and lock”. It locks again automatically.')
   }
 
+  const openCodeForm = (g: string) => { setCodeFor(g); setCodeText(''); setErr(''); setMsg('') }
+  const redeem = async (s: Slot) => {
+    setErr(''); setMsg(''); setBusy(true)
+    try {
+      const r = await redeemCode({ gloss: s.gloss, signLanguage, email: codeEmail.trim(), code: codeText.trim() })
+      if (!r.ok) { setErr(r.message); return }
+      setGrants((g) => ({ ...g, [s.gloss]: { grant: r.grant, email: r.email } }))
+      setContactEmail((e) => e || r.email)
+      setCodeFor(null); setCodeText('')
+      setMsg('Unlocked. Record or choose a new video, then tap “Save and lock”. It locks again when you save.')
+    } finally { setBusy(false) }
+  }
+  const startIssue = async (s: Slot) => {
+    setErr(''); setMsg(''); setIssued(null); setIssueFor(s.gloss)
+    setIssueEmail((await clipOwnerEmail(s.gloss, signLanguage)) ?? '')
+  }
+  const makeCode = async (s: Slot) => {
+    setErr(''); setBusy(true)
+    try {
+      const a = await verifyClipAccess({ isAdmin, isSigner })
+      if (a.status === 'expired') { sessionExpired(); return }
+      if (a.status !== 'ok' || !a.canUnlock) { setErr('Only the Bloom admin can send unlock codes.'); return }
+      const r = await issueCode({ gloss: s.gloss, signLanguage, email: issueEmail.trim() || undefined })
+      if (!r.ok) { setErr(r.message); return }
+      setIssued({ gloss: s.gloss, email: r.email, code: r.code, expiresAt: r.expiresAt })
+    } finally { setBusy(false) }
+  }
+  const mailtoFor = (s: Slot, i: NonNullable<typeof issued>) => {
+    const path = location.pathname === '/trace' ? `/trace?word=${encodeURIComponent(word.toUpperCase())}` : `${location.pathname}${location.search}`
+    const subject = `Your Bloom unlock code for “${word.toLowerCase()}”`
+    const body = `Hi,\n\nHere is your one-time Bloom unlock code for ${s.label} (${signLanguage}): ${i.code}\n\nIt works once and expires in 24 hours.\n\n1. Open ${window.location.origin}${path}\n2. Tap the sign square and pick “I have an unlock code”.\n3. Enter this email address and the code.\n\nThank you!\nRicardo`
+    return `mailto:${encodeURIComponent(i.email).replace('%40', '@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+  }
+
   const save = async () => {
     setErr(''); setMsg(''); setBusy(true)
     try {
-      const a = await verifyClipAccess({ isAdmin, isSigner })
-      setAccess(a)
-      if (a.status === 'expired') { sessionExpired(); return }
-      if (a.status !== 'ok') { setErr('Only signers and the Bloom admin can add clips.'); return }
+      let a: ClipAccess = { status: 'ok', role: 'anonymous', canUnlock: false }
+      if (!anonymous) {
+        a = await verifyClipAccess({ isAdmin, isSigner })
+        setAccess(a)
+        if (a.status === 'expired') { sessionExpired(); return }
+        if (a.status !== 'ok') { setErr('Only signers and the Bloom admin can add clips.'); return }
+      }
+      const canUnlockNow = a.status === 'ok' && a.canUnlock
+      const viaServer = draftKeys.filter((g) => anonymous || grants[g])
+      const viaApp = draftKeys.filter((g) => !viaServer.includes(g))
+      // 1) Clips that go through the server function (no-login contributions, and code-unlocked replacements).
+      let serverSaved = 0
+      for (const g of viaServer) {
+        const grant = grants[g]
+        const r = await submitClip({
+          gloss: g, signLanguage, kind: g.startsWith('FS-') ? 'fingerspell' : 'word', file: drafts[g],
+          name: signer.trim(), email: (grant?.email ?? contactEmail).trim(), grant: grant?.grant,
+        })
+        if (!r.ok) {
+          setErr(r.reason === 'locked' ? LOCKED_MESSAGE : r.message)
+          if (serverSaved) { await refreshClips(); await loadExisting() }
+          return
+        }
+        serverSaved++
+        setDrafts((d) => { const n = { ...d }; delete n[g]; return n })
+        setGrants((x) => { const n = { ...x }; delete n[g]; return n })
+      }
+      if (serverSaved) await refreshClips()
+      // 2) Signed-in signers and admins: saved on this device, then pushed; the database locks them.
       const saved: string[] = []
       try {
-        for (const g of draftKeys) {
+        for (const g of viaApp) {
           await saveLocalClip({
             gloss: g, signLanguage, blob: drafts[g], signer: signer.trim(), license: license.trim(),
-            source: 'Recorded by a signer in Bloom', verified: reviewed && a.canUnlock, kind: g.startsWith('FS-') ? 'fingerspell' : 'word',
-          }, { unlocker: a.canUnlock && unlocked.includes(g) })
+            source: 'Recorded by a signer in Bloom', verified: reviewed && canUnlockNow, kind: g.startsWith('FS-') ? 'fingerspell' : 'word',
+          }, { unlocker: canUnlockNow && unlocked.includes(g) })
           saved.push(g)
         }
       } catch (e) {
@@ -123,9 +195,11 @@ export function SignClipDialog({ word, signLanguage, onClose }: { word: string; 
       }
       setDrafts({}); setUnlocked([])
       await loadExisting()
-      setMsg(res.ok
-        ? `Saved and locked ${saved.length} clip${saved.length === 1 ? '' : 's'}. Only the Bloom admin can change them now.`
-        : `Saved and locked ${saved.length} clip${saved.length === 1 ? '' : 's'} on this device. ${res.message}`)
+      const total = serverSaved + saved.length
+      if (anonymous || (serverSaved && !saved.length)) setMsg(CONTACT_MESSAGE)
+      else setMsg(res.ok
+        ? `Saved and locked ${total} clip${total === 1 ? '' : 's'}. Only the Bloom admin can change them now.`
+        : `Saved and locked ${total} clip${total === 1 ? '' : 's'} on this device. ${res.message}`)
     } catch (e) {
       setErr(`Could not save: ${(e as Error).message}`)
     } finally { setBusy(false) }
@@ -133,15 +207,19 @@ export function SignClipDialog({ word, signLanguage, onClose }: { word: string; 
 
   const lockedWord = isLocked(wordSlot.gloss) && !canUnlock
   const canRecord = access?.status === 'ok'
+  const needEmail = anonymous || Object.keys(grants).length > 0
+  const saveDisabled = busy || !draftKeys.length || !signer.trim() || !consent || (needEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) || (!anonymous && !license.trim())
+  const heading = word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
 
   return (
     <div className="clip-dialog-backdrop">
       <div className="clip-dialog card stack" role="dialog" aria-modal="true" aria-labelledby="clip-dlg-h">
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <h2 id="clip-dlg-h" style={{ margin: 0 }}>Sign clips for {word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()} · {signLanguage}</h2>
+          <h2 id="clip-dlg-h" style={{ margin: 0 }}>Sign clips for {heading} · {signLanguage}</h2>
           <button ref={closeBtn} type="button" className="btn small secondary" onClick={onClose}>Close</button>
         </div>
-        <p className="muted small-print" style={{ margin: 0 }}>{SIGN_LANGUAGES[signLanguage]}. Real signers only. Pick or record a video for any part, re-record it as often as you like, then tap “Save and lock”. Nothing is saved or locked until then.</p>
+        <p className="muted small-print" style={{ margin: 0 }}>{SIGN_LANGUAGES[signLanguage]}. Real signers only. Pick or record a video for any part, re-record it as often as you like, then tap “Save and lock”. Nothing is saved or locked until then.
+          {anonymous && ' Clips from visitors are saved locked and stay hidden from children until the Bloom admin reviews them.'}</p>
         {!access && <p role="status">Checking your sign-in…</p>}
         {access?.status === 'denied' && <p role="alert" className="notice">Only signers and the Bloom admin can add clips. Sign in with your signer account.</p>}
         {lockedWord && <p role="status" className="notice" data-testid="locked-note">{LOCKED_MESSAGE}</p>}
@@ -156,12 +234,20 @@ export function SignClipDialog({ word, signLanguage, onClose }: { word: string; 
                   <li key={s.gloss} className="clip-slot" data-gloss={s.gloss}>
                     <strong>{s.short}</strong>
                     <span className="muted small-print">
-                      {locked ? '🔒 Locked' : draft ? `Draft ready: ${draft.name} (not saved yet)` : has ? 'Unlocked: choose a new video to replace' : 'No clip yet'}
+                      {locked ? '🔒 Locked' : draft ? `Draft ready: ${draft.name} (not saved yet)` : grants[s.gloss] ? 'Unlocked with your code: choose a new video to replace' : has ? 'Unlocked: choose a new video to replace' : 'No clip yet'}
                     </span>
                     {locked ? (
-                      canUnlock
-                        ? <button type="button" className="btn small secondary" onClick={() => unlock(s.gloss)} aria-label={`Unlock ${s.label} to replace it`}>Unlock</button>
-                        : <span className="muted small-print">Only the admin can unlock</span>
+                      canUnlock ? (
+                        <>
+                          <button type="button" className="btn small secondary" onClick={() => unlock(s.gloss)} aria-label={`Unlock ${s.label} to replace it`}>Unlock</button>
+                          <button type="button" className="btn small secondary" onClick={() => startIssue(s)} aria-label={`Send an unlock code for ${s.label}`}>Send unlock code</button>
+                        </>
+                      ) : (
+                        <>
+                          <span className="muted small-print">Only the admin can unlock</span>
+                          <button type="button" className="btn small secondary" onClick={() => openCodeForm(s.gloss)} aria-label={`I have an unlock code for ${s.label}`}>I have an unlock code</button>
+                        </>
+                      )
                     ) : (
                       <>
                         <label className="btn small secondary clip-pick">
@@ -173,13 +259,37 @@ export function SignClipDialog({ word, signLanguage, onClose }: { word: string; 
                         {draft && <button type="button" className="btn small secondary" onClick={() => setDrafts((d) => { const n = { ...d }; delete n[s.gloss]; return n })} aria-label={`Discard the draft for ${s.label}`}>Discard</button>}
                       </>
                     )}
+                    {codeFor === s.gloss && (
+                      <form className="row clip-code-form" style={{ flexBasis: '100%' }} onSubmit={(e) => { e.preventDefault(); redeem(s) }}>
+                        <label>Your email<input type="email" value={codeEmail} onChange={(e) => setCodeEmail(e.target.value)} required autoComplete="email" /></label>
+                        <label>Unlock code<input value={codeText} onChange={(e) => setCodeText(e.target.value)} required autoComplete="off" autoCapitalize="characters" maxLength={12} /></label>
+                        <button className="btn small" type="submit" disabled={busy || !codeEmail.trim() || codeText.trim().length < 6}>Unlock this clip</button>
+                      </form>
+                    )}
+                    {issueFor === s.gloss && (
+                      <div className="stack clip-issue" style={{ flexBasis: '100%' }}>
+                        {!issued || issued.gloss !== s.gloss ? (
+                          <div className="row">
+                            <label>Contributor's email<input type="email" value={issueEmail} onChange={(e) => setIssueEmail(e.target.value)} autoComplete="off" /></label>
+                            <button type="button" className="btn small" disabled={busy} onClick={() => makeCode(s)}>Make a one-time code</button>
+                          </div>
+                        ) : (
+                          <div className="notice" role="status">
+                            <p style={{ margin: 0 }}>Code for {issued.email}: <strong data-testid="issued-code" style={{ fontFamily: 'monospace', fontSize: '1.4rem', letterSpacing: '.1em' }}>{issued.code}</strong></p>
+                            <p className="muted small-print" style={{ margin: '.2rem 0' }}>Works once, for this clip only, and expires {new Date(issued.expiresAt).toLocaleString()}. Bloom does not send anything: tap below, then press Send in your email app.</p>
+                            <a className="btn small" href={mailtoFor(s, issued)}>Open email to {issued.email}</a>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </li>
                 )
               })}
             </ul>
             <div className="row">
-              <label>Signer name<input value={signer} onChange={(e) => setSigner(e.target.value)} required /></label>
-              <label>License / release<input value={license} onChange={(e) => setLicense(e.target.value)} required /></label>
+              <label>{anonymous ? 'Your name' : 'Signer name'}<input value={signer} onChange={(e) => setSigner(e.target.value)} required autoComplete="name" /></label>
+              {needEmail && <label>Your email (so the Bloom admin can reach you)<input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} required autoComplete="email" /></label>}
+              {!anonymous && <label>License / release<input value={license} onChange={(e) => setLicense(e.target.value)} required /></label>}
             </div>
             {canUnlock && (
               <label style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -189,9 +299,9 @@ export function SignClipDialog({ word, signLanguage, onClose }: { word: string; 
             )}
             <label style={{ flexDirection: 'row', alignItems: 'center' }}>
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: 28, minHeight: 28 }} />
-              The signer agreed to be recorded and to the release above. No children are filmed.
+              The signer agreed to be recorded and to the release. No children are filmed.
             </label>
-            <button type="button" className="btn" disabled={busy || !draftKeys.length || !signer.trim() || !license.trim() || !consent} onClick={save}>
+            <button type="button" className="btn" disabled={saveDisabled} onClick={save}>
               Save and lock {draftKeys.length ? `(${draftKeys.length})` : ''}
             </button>
           </>

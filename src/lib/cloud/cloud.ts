@@ -8,7 +8,8 @@ import { SyncedStore, type SyncStatus } from './syncedStore'
 import { LocalClassroom, SupabaseClassroom, type ClassroomBackend, type ClassroomClient } from '../classroom/backend'
 import { LocalRoles, SupabaseRoles, type RolesBackend, type RolesClient } from '../roles/backend'
 import type { MyRoles } from '../roles/types'
-import { classifyPushError, setClipBackend, type ClipAccess, type ClipFlush } from '../sign/clipAccess'
+import { classifyPushError, setClipBackend, type ClipAccess, type ClipFlush, type IssueResult, type RedeemResult, type SubmitResult } from '../sign/clipAccess'
+import { clipStorageKey } from '../sign/signSource'
 
 /**
  * App-wide cloud wiring.
@@ -159,6 +160,33 @@ if (client && synced) {
       for (const k of keys) await synced.discard(k)
       await pullAndNotify()
     },
+    async refresh() { await pullAndNotify() },
+    async submit(i): Promise<SubmitResult> {
+      const form = new FormData()
+      form.set('file', i.file); form.set('gloss', i.gloss); form.set('signLanguage', i.signLanguage)
+      form.set('name', i.name); form.set('email', i.email); form.set('agreed', 'true')
+      if (i.grant) form.set('grant', i.grant)
+      const r = await callFunction('submit-clip', form)
+      if (r.ok) return { ok: true }
+      const message = String(r.data?.message ?? 'Could not save the clip. Please try again.')
+      return { ok: false, reason: r.status === 409 ? 'locked' : r.status === 429 ? 'rate' : r.status >= 500 || r.status === 0 ? 'error' : 'invalid', message }
+    },
+    async redeem(i): Promise<RedeemResult> {
+      const r = await callFunction('unlock-code', { action: 'redeem', gloss: i.gloss, signLanguage: i.signLanguage, email: i.email, code: i.code })
+      if (r.ok) return { ok: true, grant: String(r.data.grant), email: String(r.data.email) }
+      const e = String(r.data?.error ?? '')
+      const reason = (['wrong', 'expired', 'used', 'too_many'] as const).find((x) => x === e) ?? (e === 'none' ? 'wrong' : 'error')
+      return { ok: false, reason, message: String(r.data?.message ?? 'Could not check the code. Please try again.'), attemptsLeft: Number(r.data?.attemptsLeft ?? 0) }
+    },
+    async issue(i): Promise<IssueResult> {
+      const r = await callFunction('unlock-code', { action: 'issue', gloss: i.gloss, signLanguage: i.signLanguage, email: i.email })
+      if (r.ok) return { ok: true, code: String(r.data.code), email: String(r.data.email), expiresAt: String(r.data.expiresAt) }
+      return { ok: false, message: String(r.data?.message ?? 'Could not make a code.') }
+    },
+    async ownerEmail(gloss, sl) {
+      const { data } = await client.from('clip_contributions').select('contributor_email').eq('key', clipStorageKey(gloss, sl)).maybeSingle()
+      return (data as { contributor_email?: string | null } | null)?.contributor_email ?? null
+    },
   })
 }
 
@@ -187,4 +215,18 @@ export async function createSignerAccount(input: { email: string; password: stri
     throw new Error(detail || error.message)
   }
   return { email: (data as { email: string }).email }
+}
+
+/** Calls an Edge Function and returns the JSON body even for 4xx/5xx answers. */
+async function callFunction(name: string, body: FormData | Record<string, unknown>): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> {
+  try {
+    const { data, error } = await client!.functions.invoke(name, { body })
+    if (!error) return { ok: true, status: 200, data: (data ?? {}) as Record<string, unknown> }
+    const res = (error as { context?: Response }).context
+    let parsed: Record<string, unknown> = {}
+    try { parsed = (await res?.json()) ?? {} } catch { /* no JSON body */ }
+    return { ok: false, status: res?.status ?? 0, data: parsed }
+  } catch (e) {
+    return { ok: false, status: 0, data: { message: (e as Error).message } }
+  }
 }

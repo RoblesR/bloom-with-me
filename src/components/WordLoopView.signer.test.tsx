@@ -153,7 +153,8 @@ describe('locked clips', () => {
     const row = document.querySelector('[data-gloss="APPLE"]')!
     expect(within(row as HTMLElement).queryByLabelText(/record or choose/i)).toBeNull()
     expect(within(row as HTMLElement).getByText(/only the admin can unlock/i)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /unlock/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^unlock /i })).toBeNull() // only the admin gets Unlock
+    expect(screen.queryByRole('button', { name: /send an unlock code/i })).toBeNull()
   })
 
   it('the server refusing a save (non-admin) shows the locked message and rolls the local copy back', async () => {

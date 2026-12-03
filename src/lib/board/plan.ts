@@ -1,12 +1,17 @@
 import type { ChildSex } from '../profile/types'
 import { parseChoices } from './choices'
 import { pictogramFor, type PictogramId } from './concepts'
+import { namedPlace, placeFor, type PlaceInfo } from './places'
 
 export interface PictureCard {
   label: string
   pictogram: PictogramId
   /** Key used to look up a parent-uploaded photo for this label. */
   photoKey: string
+  /** Set when the phrase names a place: an original stand-in badge is shown (a grown-up's photo still wins). */
+  place?: PlaceInfo
+  /** Older photo key for this card, so photos saved before place badges still show. */
+  legacyPhotoKey?: string
 }
 
 export type PicturePlan =
@@ -50,12 +55,20 @@ export function planOutput(phrase: string, sex?: ChildSex | null): OutputPlan {
       picture: {
         kind: 'choices',
         prompt: choice.prompt,
-        cards: choice.options.map((label) => ({ label, pictogram: optionPictogram(label, sex), photoKey: photoKey(label) })),
+        cards: choice.options.map((label) => ({ label, pictogram: optionPictogram(label, sex), photoKey: photoKey(label), ...(isProperName(label) || placeFor(label) ? { place: namedPlace(label) } : {}) })),
       },
       answerCards: false,
     }
   }
   const pictogram = pictogramFor(p, sex, 'talk')
+  const place = placeFor(p)
+  if (place) {
+    return {
+      phrase: p, speech: p, signText: p,
+      picture: { kind: 'single', card: { label: p, pictogram, photoKey: photoKey(place.name), legacyPhotoKey: photoKey(pictogram), place } },
+      answerCards: p.endsWith('?'),
+    }
+  }
   return {
     phrase: p,
     speech: p,

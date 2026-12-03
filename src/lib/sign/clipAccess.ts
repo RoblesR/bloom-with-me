@@ -2,11 +2,18 @@ import type { SignLanguageCode } from '../i18n/languages'
 
 /** What the SERVER says about the signed-in user right now (never just what the screen remembered). */
 export type ClipAccess =
-  | { status: 'ok'; role: 'admin' | 'signer'; /** May replace or delete a locked clip (Ricardo's admin account). */ canUnlock: boolean }
+  | { status: 'ok'; role: 'admin' | 'signer' | 'anonymous'; /** May replace or delete a locked clip (Ricardo's admin account). */ canUnlock: boolean }
   | { status: 'expired' }
   | { status: 'denied' }
 
 export type ClipFlush = { ok: true } | { ok: false; reason: 'expired' | 'denied' | 'offline' | 'error'; message: string }
+
+export interface SubmitInput { gloss: string; signLanguage: SignLanguageCode; kind: 'word' | 'fingerspell'; file: File; name: string; email: string; grant?: string }
+export type SubmitResult = { ok: true } | { ok: false; reason: 'locked' | 'rate' | 'invalid' | 'error'; message: string }
+export interface RedeemInput { gloss: string; signLanguage: SignLanguageCode; email: string; code: string }
+export type RedeemResult = { ok: true; grant: string; email: string } | { ok: false; reason: 'wrong' | 'expired' | 'used' | 'too_many' | 'error'; message: string; attemptsLeft?: number }
+export interface IssueInput { gloss: string; signLanguage: SignLanguageCode; email?: string }
+export type IssueResult = { ok: true; code: string; email: string; expiresAt: string } | { ok: false; message: string }
 
 /** Cloud side of the clip flow. Registered by cloud.ts when Supabase is configured; absent in demo mode. */
 export interface ClipBackend {
@@ -15,6 +22,16 @@ export interface ClipBackend {
   flush(keys: string[]): Promise<ClipFlush>
   /** Undo a write the server refused and bring the server's copy back. */
   discard(keys: string[]): Promise<void>
+  /** No-login contribution (and unlock-grant replacement): the server stores it locked and unverified. */
+  submit?(input: SubmitInput): Promise<SubmitResult>
+  /** Contributor enters the one-time code Ricardo sent. */
+  redeem?(input: RedeemInput): Promise<RedeemResult>
+  /** Admin only: make a one-time code (shown to the admin, never emailed by the server). */
+  issue?(input: IssueInput): Promise<IssueResult>
+  /** Admin only: the contributor's email on record for a clip. */
+  ownerEmail?(gloss: string, signLanguage: SignLanguageCode): Promise<string | null>
+  /** Pull the newest clips down. */
+  refresh?(): Promise<void>
 }
 
 let backend: ClipBackend | null = null
@@ -41,6 +58,14 @@ export function classifyPushError(message: string): 'expired' | 'denied' | 'erro
   return 'error'
 }
 
+const NEEDS_SERVER = 'Contributing clips needs the Bloom server (Supabase). This is local demo mode.'
+export const submitClip = async (i: SubmitInput): Promise<SubmitResult> => backend?.submit ? backend.submit(i) : { ok: false, reason: 'error', message: NEEDS_SERVER }
+export const redeemCode = async (i: RedeemInput): Promise<RedeemResult> => backend?.redeem ? backend.redeem(i) : { ok: false, reason: 'error', message: NEEDS_SERVER }
+export const issueCode = async (i: IssueInput): Promise<IssueResult> => backend?.issue ? backend.issue(i) : { ok: false, message: NEEDS_SERVER }
+export const clipOwnerEmail = async (gloss: string, sl: SignLanguageCode) => (backend?.ownerEmail ? backend.ownerEmail(gloss, sl) : null)
+export const refreshClips = async () => { await backend?.refresh?.() }
+
+export const CONTACT_MESSAGE = 'Saved and locked. To change it, contact Ricardo at sr.rich52@gmail.com, or enter an unlock code if he sends you one.'
 export const EXPIRED_MESSAGE = 'Your sign-in expired, please sign in again.'
 export const LOCKED_MESSAGE = 'This clip is locked. Only the Bloom admin can unlock or replace it.'
 

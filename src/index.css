@@ -667,6 +667,8 @@ main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-ri
   cursor: pointer; display: flex; align-items: flex-end; justify-content: flex-end; padding: .5rem; color: var(--cream); font: 800 1rem 'Fredoka', system-ui;
 }
 .sign-stage-edit span { background: var(--forest); padding: .35rem .7rem; border-radius: 999px; min-height: 44px; display: inline-flex; align-items: center; }
+.sign-stage-gate { position: absolute; inset: 0; width: 100%; background: transparent; border: 0; padding: 0; border-radius: 16px; cursor: default; }
+.sign-stage-gate:focus-visible { outline: 3px solid var(--gold, #C8922A); outline-offset: 2px; }
 .sign-stage-edit:focus-visible { outline: 4px solid var(--gold, #C8922A); outline-offset: 2px; }
 .clip-dialog-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(30,74,50,.55); display: flex; align-items: center; justify-content: center; padding: .75rem; overflow-y: auto; }
 .clip-dialog { width: min(640px, 100%); max-height: calc(100dvh - 1.5rem); overflow-y: auto; background: var(--white, #FFFDF8); }
@@ -674,3 +676,11 @@ main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-ri
 .clip-slot > strong { min-width: 5rem; }
 .clip-pick { position: relative; cursor: pointer; }
 .sr-only-input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+
+/* Stand-in place pictures (original badges, never real logos). */
+.place-badge { display: flex; flex-direction: column; align-items: center; gap: .35rem; }
+.place-badge-art { position: relative; border-radius: 28%; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgba(30,74,50,.25); animation: place-bob 3.2s ease-in-out infinite; }
+.place-badge-letter { position: absolute; top: -.35rem; left: -.35rem; width: 2rem; height: 2rem; border-radius: 50%; background: var(--cream, #FFFDF8); color: var(--forest, #1E4A32); display: flex; align-items: center; justify-content: center; font: 800 1.1rem 'Fredoka', system-ui; border: 2px solid var(--forest, #1E4A32); }
+.place-badge-name { font: 700 1.15rem 'Fredoka', system-ui; text-align: center; }
+@keyframes place-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .place-badge-art { animation: none; } }
