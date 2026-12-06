@@ -133,3 +133,14 @@ Files: `src/lib/i18n/strings.ts` (app lines, praise, letter names, greetings) an
 4. Recruit native signers and Deaf reviewers for the sign language and record its alphabet and core signs
    (see `docs/SIGN_LIBRARY.md`). Until then its sign slots show "not yet recorded".
 5. Mark the new translations for native review in this file.
+
+## App (screen) language
+
+Separate from the spoken-language card setting above. The 🌐 button in the top bar opens a menu with
+English, Español, 简体中文, Tiếng Việt, Tagalog, 한국어, العربية (right-to-left), Русский, Português and Français.
+The choice is saved in `localStorage` under `bloom:ui-lang`, sets `<html lang>` and `dir`, and changes labels at once.
+
+- Strings live in `src/lib/i18n/uiStrings.ts` (English text is the key; a missing entry shows English). Use `const t = useT()` in a component.
+- Sign videos and word cards stay ASL/English; an ASL notice shows at login, kids sign-in, child setup and in the menu.
+- **All translations are drafts. Have a native speaker review them before launch**, especially anything a parent reads.
+- Not yet translated: Settings, Homework, Board and admin screens, error messages (they show English).

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useT } from './lib/i18n/ui'
 import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Layout, type NavItem } from './components/Layout'
 import { Home } from './pages/Home'
@@ -75,6 +76,7 @@ function AdminOnly({ isAdmin, ready, parent, children }: { isAdmin: boolean; rea
 }
 
 export default function App() {
+  const t = useT()
   const [parent, setParentState] = useState<ParentAccount | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
   const [isSigner, setIsSigner] = useState(false)
@@ -204,13 +206,13 @@ export default function App() {
         <>
           {child
             ? <Link to="/profiles" className="greeting" aria-label={`${greeting(child.name)}. Switch child`}>{greeting(child.name)}</Link>
-            : <Link to="/profiles" className="btn small secondary">Who's here?</Link>}
-          <button type="button" className="btn small secondary sign-out-btn" onClick={() => { void signOut().then(() => navigate('/')) }}>Sign out</button>
+            : <Link to="/profiles" className="btn small secondary">{t("Who's here?")}</Link>}
+          <button type="button" className="btn small secondary sign-out-btn" onClick={() => { void signOut().then(() => navigate('/')) }}>{t('Sign out')}</button>
         </>
       ) : (
         <>
-          <Link to="/kids" className="btn small">Kids sign in</Link>
-          <Link to="/login" className="btn small secondary">Grown-up sign in</Link>
+          <Link to="/kids" className="btn small">{t('Kids sign in')}</Link>
+          <Link to="/login" className="btn small secondary">{t('Grown-up sign in')}</Link>
         </>
       )}
     </div>

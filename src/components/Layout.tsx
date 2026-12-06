@@ -6,6 +6,7 @@ import { useDeliberateTaps } from '../lib/ui/useDeliberateTaps'
 import { addPhrase } from '../lib/phrases/phrases'
 import { CommunicatorOverlay, SavePhrasePrompt } from './Communicator'
 import { LanguagePicker } from './LanguagePicker'
+import { useT } from '../lib/i18n/ui'
 import { detectLanguage, getLanguages, setActiveLanguage } from '../lib/i18n/langPrefs'
 import { sayPhrase } from '../lib/i18n/say'
 
@@ -37,6 +38,7 @@ const SHORT_LANDSCAPE = '(max-height: 500px) and (orientation: landscape)'
  * page's tools. Page content (including the writing areas) starts below it plus a dead-zone gap.
  */
 export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]; children: ReactNode; right?: ReactNode; kiosk?: boolean }) {
+  const t = useT()
   const bar = useRef<HTMLElement>(null)
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
   const handler = useRef<PhraseHandler | null>(null)
@@ -108,10 +110,10 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
   const link = (n: NavItem) => {
     const m = meta(n)
     return (
-      <NavLink key={n.to} to={n.to} end={n.to === '/'} aria-label={n.label} className="nav-link">
+      <NavLink key={n.to} to={n.to} end={n.to === '/'} aria-label={t(n.label)} className="nav-link">
         <span className="nav-icon" aria-hidden="true">{m.icon}</span>
-        <span className="nav-label-full">{n.label}</span>
-        <span className="nav-label-short">{m.short}</span>
+        <span className="nav-label-full">{t(n.label)}</span>
+        <span className="nav-label-short">{t(m.short)}</span>
       </NavLink>
     )
   }
@@ -119,7 +121,7 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
   return (
     <PhraseHandlerContext.Provider value={registry}>
       <TopBarSlot.Provider value={slot}>
-        <a href="#main" className="sr-only">Skip to content</a>
+        <a href="#main" className="sr-only">{t('Skip to content')}</a>
         <header className={`topbar ${kiosk ? 'kiosk' : ''} ${away ? 'is-away' : ''}`} ref={bar}>
           <div className="topbar-inner">
             <Link to={kiosk ? '#' : '/'} className="brand" aria-label="Bloom With Me home" onClick={kiosk ? (e) => e.preventDefault() : undefined}>
@@ -132,10 +134,10 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
                 {secondary.map((n) => {
                   const m = meta(n)
                   return (
-                    <NavLink key={n.to} to={n.to} end={n.to === '/'} aria-label={n.label} className="nav-link nav-desktop-only">
+                    <NavLink key={n.to} to={n.to} end={n.to === '/'} aria-label={t(n.label)} className="nav-link nav-desktop-only">
                       <span className="nav-icon" aria-hidden="true">{m.icon}</span>
-                      <span className="nav-label-full">{n.label}</span>
-                      <span className="nav-label-short">{m.short}</span>
+                      <span className="nav-label-full">{t(n.label)}</span>
+                      <span className="nav-label-short">{t(m.short)}</span>
                     </NavLink>
                   )
                 })}
@@ -150,7 +152,7 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
               {!kiosk && (
                 <button type="button" className="topbar-more-btn" aria-expanded={moreOpen} aria-controls="topbar-more"
                   onClick={() => { setAway(false); setMoreOpen((o) => !o) }}>
-                  {moreOpen ? '✕' : 'More'}
+                  {moreOpen ? '✕' : t('More')}
                 </button>
               )}
             </div>
@@ -167,7 +169,7 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
           )}
         </header>
         {away && !kiosk && (
-          <button type="button" className="topbar-reveal" aria-label="Show menu" onClick={() => setAway(false)}>☰ Menu</button>
+          <button type="button" className="topbar-reveal" aria-label="Show menu" onClick={() => setAway(false)}>☰ {t('Menu')}</button>
         )}
         <main id="main" className={kiosk ? 'kiosk' : undefined}>{children}</main>
         {live && !kiosk && <CommunicatorOverlay text={live.text} nonce={live.nonce} onClose={() => setLive(null)} />}

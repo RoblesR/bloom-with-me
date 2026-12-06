@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { applyHomeDefault, setLanguages, suggestedPair, swapLanguages, toggleLanguage, useLanguages } from '../lib/i18n/langPrefs'
 import { LANGUAGES, LANG_CODES, SIGN_LANGUAGE_FOLLOWS_SPOKEN, type LangCode } from '../lib/i18n/languages'
+import { UI_LANGS, setUiLang, useT, useUiLang } from '../lib/i18n/ui'
+import { AslNotice } from './AslNotice'
 import { pickVoiceFor, speechAvailable, useVoices } from '../lib/i18n/voice'
 
 const pairLabel = (p: LangCode[]) => p.map((l) => LANGUAGES[l].nativeName).join(' + ')
@@ -17,6 +19,10 @@ export function LanguagePicker() {
   const { child } = useCurrentChild()
   const voices = useVoices()
   const [open, setOpen] = useState(false)
+  const [uiOpen, setUiOpen] = useState(false)
+  const uiBtn = useRef<HTMLButtonElement>(null)
+  const { lang: uiLang } = useUiLang()
+  const t = useT()
   const root = useRef<HTMLDivElement>(null)
   const home = child?.homeLanguages
   const homeKey = (home ?? []).join(',')
@@ -32,6 +38,26 @@ export function LanguagePicker() {
 
   return (
     <div className="lang-picker" role="group" aria-label="Spoken languages" ref={root}>
+      <button type="button" ref={uiBtn} className="lang-chip ui-lang-btn" aria-haspopup="dialog" aria-expanded={uiOpen} aria-controls="ui-lang-panel"
+        aria-label={`${t('App language')}: ${UI_LANGS.find((l) => l.code === uiLang)?.name}`}
+        onClick={() => { setOpen(false); setUiOpen((o) => !o) }}>
+        <span aria-hidden="true">🌐</span> {UI_LANGS.find((l) => l.code === uiLang)?.nativeName}
+      </button>
+      {uiOpen && (
+        <LangMenu id="ui-lang-panel" label={t('App language')} anchor={uiBtn.current} onClose={() => setUiOpen(false)}>
+          <div className="ui-lang-list" role="radiogroup" aria-label={t('App language')}>
+            {UI_LANGS.map((l) => (
+              <button key={l.code} type="button" role="radio" aria-checked={uiLang === l.code} lang={l.code}
+                className={`btn small ui-lang-option ${uiLang === l.code ? '' : 'secondary'}`}
+                onClick={() => { setUiLang(l.code); setUiOpen(false) }}>
+                {l.nativeName}
+              </button>
+            ))}
+          </div>
+          <AslNotice />
+          <p className="muted small-print" style={{ margin: 0 }}>{t('Translations are drafts. A native speaker should review them.')}</p>
+        </LangMenu>
+      )}
       <span className="lang-picker-label" aria-hidden="true">🗣</span>
       {LANG_CODES.map((l) => {
         const on = langs.includes(l)
@@ -51,7 +77,7 @@ export function LanguagePicker() {
           aria-label={`Swap order: ${pairLabel(swapLanguages(langs))}`} title="Swap which language goes first">⇄</button>
       )}
       <button type="button" className="lang-chip" aria-expanded={open} aria-controls="lang-more" aria-haspopup="dialog"
-        onClick={() => setOpen((o) => !o)} aria-label="More language options">{open ? '✕' : '⋯'}</button>
+        onClick={() => { setUiOpen(false); setOpen((o) => !o) }} aria-label="More language options">{open ? '✕' : '⋯'}</button>
       {open && (
         <LangMenu anchor={root.current} onClose={() => setOpen(false)}>
           {LANG_CODES.map((l) => {
@@ -91,7 +117,7 @@ export function LanguagePicker() {
 }
 
 /** Fixed, portaled panel so the top bar's overflow cannot clip it on a phone or iPad. */
-function LangMenu({ anchor, onClose, children }: { anchor: HTMLElement | null; onClose: () => void; children: ReactNode }) {
+function LangMenu({ anchor, onClose, children, id = 'lang-more', label = 'Language options' }: { anchor: HTMLElement | null; onClose: () => void; children: ReactNode; id?: string; label?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<CSSProperties>({ position: 'fixed', top: 8, right: 8, zIndex: 200 })
   useLayoutEffect(() => {
@@ -128,7 +154,7 @@ function LangMenu({ anchor, onClose, children }: { anchor: HTMLElement | null; o
   }, [anchor, onClose])
   if (typeof document === 'undefined') return null
   return createPortal(
-    <div ref={ref} id="lang-more" className="lang-more-panel" role="region" aria-label="Language options" style={pos}>
+    <div ref={ref} id={id} className="lang-more-panel" role="region" aria-label={label} style={pos}>
       {children}
     </div>,
     document.body,

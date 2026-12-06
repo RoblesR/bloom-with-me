@@ -10,6 +10,8 @@ import { KeepSignedIn } from '../components/KeepSignedIn'
 import { SetPassword } from '../components/SetPassword'
 import { PasswordField } from '../components/PasswordField'
 import { rememberLoginKind, setKeepSignedIn } from '../lib/auth/keepSignedIn'
+import { useT } from '../lib/i18n/ui'
+import { AslNotice } from '../components/AslNotice'
 
 function friendly(e: unknown): string {
   const m = (e as Error)?.message ?? String(e)
@@ -44,6 +46,7 @@ export function accountRole(s: { isAdmin?: boolean; isStaff?: boolean; isSigner?
 }
 
 export function Login() {
+  const t = useT()
   const { parent, setParent, signOut, isAdmin, isStaff, isSigner } = useSession()
   const [as, setAsState] = useState<SignInAs>(readAs)
   const setAs = (a: SignInAs) => { setAsState(a); try { localStorage.setItem(AS_KEY, a) } catch { /* private mode */ } }
@@ -84,17 +87,17 @@ export function Login() {
 
   if (parent) return (
     <div className="card stack">
-      <h1>You're signed in</h1>
+      <h1>{t("You're signed in")}</h1>
       <p>You're signed in as <strong>{parent.email}</strong> ({role}). No need to type a code.</p>
       <DemoModeNotice />
       <div className="row">
         {(next ?? peekClipResume()?.path) && <Link className="btn" to={(next ?? peekClipResume()?.path)!}>Back to the word</Link>}
-        <Link className="btn secondary" to="/kids">Kids sign in</Link>
-        {isStaff && <Link className="btn" to="/staff">Open staff dashboard</Link>}
-        <Link className={`btn ${isStaff ? 'secondary' : ''}`} to="/profiles">Choose a child</Link>
-        <Link className="btn secondary" to="/family">My child's progress</Link>
-        <button type="button" className="btn secondary" onClick={() => { void signOut() }}>Sign out</button>
-        <button type="button" className="btn" onClick={() => { void switchToParent() }}>Switch account / sign in as a parent</button>
+        <Link className="btn secondary" to="/kids">{t('Kids sign in')}</Link>
+        {isStaff && <Link className="btn" to="/staff">{t('Open staff dashboard')}</Link>}
+        <Link className={`btn ${isStaff ? 'secondary' : ''}`} to="/profiles">{t('Choose a child')}</Link>
+        <Link className="btn secondary" to="/family">{t("My child's progress")}</Link>
+        <button type="button" className="btn secondary" onClick={() => { void signOut() }}>{t('Sign out')}</button>
+        <button type="button" className="btn" onClick={() => { void switchToParent() }}>{t('Switch account / sign in as a parent')}</button>
       </div>
       <SetPassword />
     </div>
@@ -102,25 +105,26 @@ export function Login() {
 
   return (
     <div className="card stack signin-page" style={{ maxWidth: 720 }}>
-      <h1>Who is signing in?</h1>
+      <h1>{t('Who is signing in?')}</h1>
       <DemoModeNotice />
       <Link to="/kids" className="signin-kid">
         <KidIcon size={112} />
         <span className="signin-kid-copy">
-          <span className="signin-kid-label">I&apos;m a kid</span>
-          <span className="muted">Tap your picture. You don&apos;t need an email.</span>
+          <span className="signin-kid-label">{t("I'm a kid")}</span>
+          <span className="muted">{t("Tap your picture. You don't need an email.")}</span>
         </span>
       </Link>
-      <h2 className="signin-grownup-heading">Grown-ups</h2>
+      <AslNotice />
+      <h2 className="signin-grownup-heading">{t('Grown-ups')}</h2>
       <div className="row signin-grownup-roles" role="radiogroup" aria-label="I'm signing in as">
-        <button type="button" role="radio" aria-checked={as === 'family'} className={`btn ${as === 'family' ? '' : 'secondary'}`} onClick={() => setAs('family')}>Parent or family</button>
-        <button type="button" role="radio" aria-checked={as === 'staff'} className={`btn ${as === 'staff' ? '' : 'secondary'}`} onClick={() => setAs('staff')}>Teacher, BII or staff</button>
+        <button type="button" role="radio" aria-checked={as === 'family'} className={`btn ${as === 'family' ? '' : 'secondary'}`} onClick={() => setAs('family')}>{t('Parent or family')}</button>
+        <button type="button" role="radio" aria-checked={as === 'staff'} className={`btn ${as === 'staff' ? '' : 'secondary'}`} onClick={() => setAs('staff')}>{t('Teacher, BII or staff')}</button>
       </div>
       {params.get('reason') === 'expired' && <p role="status" className="notice">Your sign-in expired, please sign in again.</p>}
       {auth.mode === 'supabase' && auth.signInWithPassword && (
         <div className="row signin-how" role="radiogroup" aria-label="How to sign in">
-          <button type="button" role="radio" aria-checked={how === 'code'} className={`btn ${how === 'code' ? '' : 'secondary'}`} onClick={() => { setHow('code'); setError('') }}>Email me a code</button>
-          <button type="button" role="radio" aria-checked={how === 'password'} className={`btn ${how === 'password' ? '' : 'secondary'}`} onClick={() => { setHow('password'); setError('') }}>Log in</button>
+          <button type="button" role="radio" aria-checked={how === 'code'} className={`btn ${how === 'code' ? '' : 'secondary'}`} onClick={() => { setHow('code'); setError('') }}>{t('Email me a code')}</button>
+          <button type="button" role="radio" aria-checked={how === 'password'} className={`btn ${how === 'password' ? '' : 'secondary'}`} onClick={() => { setHow('password'); setError('') }}>{t('Log in')}</button>
         </div>
       )}
       {how === 'password' ? (
@@ -135,10 +139,10 @@ export function Login() {
               setParent(p); navigate(landing())
             } catch (err) { setError(friendly(err)) } finally { setBusy(false) }
           }}>
-            <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-            <PasswordField label="Password" autoComplete="current-password" value={password} onChange={setPassword} required />
+            <label>{t('Email')}<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+            <PasswordField label={t('Password')} autoComplete="current-password" value={password} onChange={setPassword} required />
             <KeepSignedIn value={keep} onChange={setKeep} />
-            <button className="btn" type="submit" disabled={busy || !email || !password}>Sign in</button>
+            <button className="btn" type="submit" disabled={busy || !email || !password}>{t('Sign in')}</button>
           </form>
         </>
       ) : (<>
@@ -148,22 +152,22 @@ export function Login() {
         e.preventDefault(); setError('')
         try { setKeepSignedIn(keep); setSent(await auth.requestMagicLink(email, name)) } catch (err) { setError(friendly(err)) }
       }}>
-        <label>Email<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
-        <label>Your name<input type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} /></label>
+        <label>{t('Email')}<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+        <label>{t('Your name')}<input type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} /></label>
         <KeepSignedIn value={keep} onChange={setKeep} />
-        <button className="btn" type="submit">{sent ? 'Send it again' : 'Email me a code'}</button>
+        <button className="btn" type="submit">{sent ? t('Send it again') : t('Email me a code')}</button>
       </form>
       </>)}
       {error && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 700 }}>{error}</p>}
       {sent && auth.mode === 'supabase' && (
         <div className="stack notice" role="status">
-          <p><strong>Check your email for a 6-digit code and type it here.</strong> We sent it to {sent.email}.</p>
+          <p><strong>{t('Check your email for a 6-digit code and type it here.')}</strong> We sent it to {sent.email}.</p>
           <form className="row" onSubmit={async (e) => {
             e.preventDefault(); setError('')
             try { setParent(await auth.verify(code, sent.email, name)); navigate(landing()) } catch (err) { setError(friendly(err)) }
           }}>
-            <label>6-digit code<input ref={codeInput} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" value={code} onChange={(e) => setCode(e.target.value)} /></label>
-            <button className="btn" type="submit" disabled={code.trim().length < 6}>Sign in</button>
+            <label>{t('6-digit code')}<input ref={codeInput} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" value={code} onChange={(e) => setCode(e.target.value)} /></label>
+            <button className="btn" type="submit" disabled={code.trim().length < 6}>{t('Sign in')}</button>
           </form>
           <p className="muted small-print">Or tap the link in the email on this device to sign in without typing the code.</p>
         </div>

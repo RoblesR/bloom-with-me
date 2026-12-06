@@ -154,7 +154,7 @@ main {
   .lang-picker-label { font-size: 1.1rem; }
   .lang-chip { min-height: 44px; min-width: 44px; padding: .1rem .45rem; font-size: .9rem; }
   /* Keep the active pair (and swap) one tap away; tuck unused languages and the options panel. */
-  .lang-chip:not(.on):not([aria-label^="Swap"]):not([aria-controls="lang-more"]) { display: none; }
+  .lang-chip:not(.on):not([aria-label^="Swap"]):not([aria-controls="lang-more"]):not(.ui-lang-btn) { display: none; }
   /* Language choices are portaled (.lang-more-panel); do not position them inside this clipped row. */
   .sideboard-tab-label { display: none; }
   .sideboard-tab { min-width: 44px; padding: 0 .6rem; }
@@ -697,3 +697,10 @@ main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-ri
 .place-badge-name { font: 700 1.15rem 'Fredoka', system-ui; text-align: center; }
 @keyframes place-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .place-badge-art { animation: none; } }
+
+/* UI language menu */
+.ui-lang-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .5rem; width: 100%; }
+.ui-lang-option { min-height: 48px; justify-content: center; }
+.ui-lang-btn { white-space: nowrap; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
+html[dir="rtl"] .lang-more-panel { text-align: right; }
+.asl-notice { margin: 0; }

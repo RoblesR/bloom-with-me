@@ -14,6 +14,8 @@ import { sayLine } from '../lib/i18n/say'
 import { dayPart } from '../lib/profile/children'
 import { resolveKidSignIn, type KidSignInTarget } from '../lib/profile/kidSignIn'
 import type { ChildProfile } from '../lib/profile/types'
+import { useT } from '../lib/i18n/ui'
+import { AslNotice } from '../components/AslNotice'
 
 type View = { kind: 'loading' } | KidSignInTarget | Pick
 
@@ -32,6 +34,7 @@ function KidPhoto({ child }: { child: ChildProfile }) {
 
 /** Kid sign-in: family profile picker, or classroom photo card plus secret picture. Never asks for email. */
 export function KidsSignIn({ backend = defaultBackend }: { backend?: ClassroomBackend }) {
+  const t = useT()
   const navigate = useNavigate()
   const { setChild } = useCurrentChild()
   const [view, setView] = useState<View>({ kind: 'loading' })
@@ -104,8 +107,9 @@ export function KidsSignIn({ backend = defaultBackend }: { backend?: ClassroomBa
     const tap = (s: RosterStudent) => { setMsg(''); setTries(0); setView(selectStudent(s)) }
     return (
       <div className="bigscreen stack kids-signin">
-        <h1 className="bigscreen-title">Who's here?</h1>
-        <p className="muted" style={{ margin: 0 }}>Tap your picture. You don't need an email.</p>
+        <h1 className="bigscreen-title">{t("Who's here?")}</h1>
+        <p className="muted" style={{ margin: 0 }}>{t("Tap your picture. You don't need an email.")}</p>
+      <AslNotice />
         <div className="roster-grid" role="list" aria-label="Kids on this device">
           {view.roster.map((s) => (
             <div role="listitem" key={s.childId}>
@@ -122,8 +126,9 @@ export function KidsSignIn({ backend = defaultBackend }: { backend?: ClassroomBa
 
   return (
     <div className="stack kids-signin">
-      <h1>Who's here?</h1>
-      <p className="muted" style={{ margin: 0 }}>Tap your picture. You don't need an email.</p>
+      <h1>{t("Who's here?")}</h1>
+      <p className="muted" style={{ margin: 0 }}>{t("Tap your picture. You don't need an email.")}</p>
+      <AslNotice />
       <div className="grid kids-signin-grid" role="list" aria-label="Kids on this device">
         {view.children.map((c) => (
           <div key={c.id} role="listitem">

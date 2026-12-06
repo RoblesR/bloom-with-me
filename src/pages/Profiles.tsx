@@ -31,6 +31,8 @@ function HomeLanguages({ value, onChange, idPrefix }: { value: LangCode[]; onCha
 }
 import { ClassroomJoin } from '../components/classroom/ClassroomJoin'
 import { cloudConfigured } from '../lib/cloud/cloud'
+import { useT } from '../lib/i18n/ui'
+import { AslNotice } from '../components/AslNotice'
 
 function ChildPhoto({ child }: { child: ChildProfile }) {
   const [url, setUrl] = useState<string | null>(null)
@@ -45,6 +47,7 @@ function ChildPhoto({ child }: { child: ChildProfile }) {
 }
 
 export function Profiles() {
+  const t = useT()
   const { parent } = useSession()
   const { child: current, setChild } = useCurrentChild()
   const navigate = useNavigate()
@@ -95,7 +98,8 @@ export function Profiles() {
           await addChild(parent.id, { name, sex, photo: photo ?? undefined, homeLanguages: home })
           setName(''); setSex('unspecified'); setPhoto(null); setHome(['en']); refresh()
         }}>
-          <h2>Add a child</h2>
+          <h2>{t('Add a child')}</h2>
+          <AslNotice />
           <label>First name<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
           <fieldset className="stack" style={{ border: 'none', padding: 0 }}>
             <legend style={{ fontWeight: 700 }}>Restroom sign to show</legend>
