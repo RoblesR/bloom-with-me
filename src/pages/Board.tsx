@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TripleOutput } from '../components/TripleOutput'
 import { Pictogram } from '../components/Pictogram'
+import type { PictogramId } from '../lib/board/concepts'
+import type { ChildSex } from '../lib/profile/types'
+import { PhotoOrPictogram } from '../components/PhotoOrPictogram'
 import { TopBarTools, usePhraseHandlerRegistry } from '../components/TopBar'
 import { pictogramFor } from '../lib/board/concepts'
 import { mainSubject } from '../lib/board/subject'
@@ -116,7 +119,7 @@ export function Board() {
             ) : (
               <>
                 <button type="button" className="phrase-btn" onClick={() => play(p)} style={{ width: '100%' }}>
-                  <Pictogram id={pictureId(p.text)} size={56} label="" />
+                  <PhrasePicture text={p.text} sex={sex} fallback={pictureId(p.text)} />
                   <span className="phrase-label">
                     <span>{p.text}</span>
                     {subs(p.text).map((s) => <span key={s.lang} className="phrase-sub" lang={s.lang}>{s.text}</span>)}
@@ -139,4 +142,11 @@ export function Board() {
       {parentMode && <p className="muted small-print">Grown-up mode also lets you add your own photo on the picture cards above.</p>}
     </div>
   )
+}
+
+/** The phrase's own picture (a grown-up's photo) on the board button, else the usual pictogram. */
+function PhrasePicture({ text, sex, fallback }: { text: string; sex: ChildSex | null; fallback: PictogramId }) {
+  const plan = planOutput(text, sex)
+  if (plan.picture.kind !== 'single') return <Pictogram id={fallback} size={56} label="" />
+  return <PhotoOrPictogram card={{ ...plan.picture.card, pictogram: fallback, place: undefined }} size={56} decorative />
 }

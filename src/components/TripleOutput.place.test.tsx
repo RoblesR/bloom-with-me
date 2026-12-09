@@ -6,6 +6,8 @@ import { planOutput } from '../lib/board/plan'
 import { placeFor } from '../lib/board/places'
 import { savePhoto } from '../lib/board/photos'
 import { MemoryStore, setStore } from '../lib/storage/store'
+import { SessionContext } from '../lib/auth/Session'
+import { setGrownUpMode } from '../lib/board/boardAccess'
 
 const said: string[] = []
 vi.mock('../lib/i18n/say', () => ({
@@ -16,9 +18,11 @@ vi.mock('../lib/i18n/say', () => ({
 vi.mock('./SignPanel', () => ({ SignPanel: ({ text }: { text: string }) => <div data-testid="sign-panel">{text}</div> }))
 
 beforeEach(() => { said.length = 0; localStorage.clear(); setStore(new MemoryStore()); URL.createObjectURL = vi.fn(() => 'blob:mine'); URL.revokeObjectURL = vi.fn() })
-afterEach(() => cleanup())
+afterEach(() => { cleanup(); setGrownUpMode(false) })
 
-const show = (phrase: string, parentMode = false) => render(<MemoryRouter><TripleOutput phrase={phrase} nonce={1} parentMode={parentMode} /></MemoryRouter>)
+const grownUp = { parent: { id: 'p1', email: 'a@b.c', createdAt: 1 }, setParent: () => {}, isAdmin: false, signOut: async () => {} }
+// parentMode here means "grown-up mode unlocked by an allowed account" (Board does the gate).
+const show = (phrase: string, parentMode = false) => { setGrownUpMode(parentMode); return render(<MemoryRouter><SessionContext.Provider value={grownUp}><TripleOutput phrase={phrase} nonce={1} parentMode={parentMode} /></SessionContext.Provider></MemoryRouter>) }
 
 describe('place pictures on the board', () => {
   it('"I want to go to McDonald\'s" shows an original place badge with the name, plus voice and sign', async () => {
@@ -66,13 +70,13 @@ describe('place pictures on the board', () => {
     show("I want to go to McDonald's", true)
     await waitFor(() => expect(screen.getByRole('img', { name: "I want to go to McDonald's" })).toHaveAttribute('src', 'blob:mine'))
     expect(screen.queryByTestId('place-badge')).toBeNull()
-    expect(screen.getByRole('button', { name: /change photo/i })).toBeInTheDocument() // Grown-up mode swap is still there
+    expect(screen.getByRole('button', { name: /choose a different picture/i })).toBeInTheDocument() // Grown-up mode swap is still there
   })
 
   it('Grown-up mode offers "Add my photo" on the badge, and the badge respects reduced motion', async () => {
     show("I want to go to McDonald's", true)
     await screen.findByTestId('place-badge')
-    expect(screen.getByRole('button', { name: /add my photo/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /choose a picture/i })).toBeInTheDocument()
     const css = (await import('node:fs')).readFileSync('src/index.css', 'utf8')
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.place-badge-art\s*\{\s*animation: none/)
   })

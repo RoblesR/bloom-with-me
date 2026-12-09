@@ -19,6 +19,8 @@ export function canManageBoard(s: { signedIn: boolean; isAdmin?: boolean; isStaf
 let grownUpMode = false
 const listeners = new Set<() => void>()
 export function setGrownUpMode(on: boolean) { if (grownUpMode !== on) { grownUpMode = on; listeners.forEach((f) => f()) } }
+export const isGrownUpMode = () => grownUpMode
+export function useGrownUpMode(): boolean { return useSyncExternalStore(subscribe, () => grownUpMode, () => false) }
 const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f) } }
 
 /**

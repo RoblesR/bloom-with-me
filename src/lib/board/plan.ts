@@ -30,6 +30,9 @@ export interface OutputPlan {
   answerCards: boolean
 }
 
+/** A picture attached to this exact phrase (place phrases share one picture per place instead). Falls back to the old per-concept picture. */
+export const phrasePhotoKey = (phrase: string): string => `phrase-${photoKey(phrase)}`
+
 export function photoKey(label: string): string {
   return label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 }
@@ -73,7 +76,7 @@ export function planOutput(phrase: string, sex?: ChildSex | null): OutputPlan {
     phrase: p,
     speech: p,
     signText: p,
-    picture: { kind: 'single', card: { label: p, pictogram, photoKey: photoKey(pictogram) } },
+    picture: { kind: 'single', card: { label: p, pictogram, photoKey: phrasePhotoKey(p), legacyPhotoKey: photoKey(pictogram) } },
     answerCards: p.endsWith('?'),
   }
 }
