@@ -74,9 +74,12 @@ The sign-in link in the email must send parents back to your app. This is a dash
    - `https://bloom-with-me.grok.me/login`
    - `https://bloomwithme.grok.me/login`
    - Optional, if you host on Vercel/Netlify too: `https://*.vercel.app/login` or `https://*.netlify.app/login`.
+   - **For "Forgot password?"** also add the same hosts with `/reset-password`: `https://bloom-with-me-blue.vercel.app/reset-password`, `https://bloom-with-me.grok.me/reset-password`, `https://bloomwithme.grok.me/reset-password` and `http://localhost:5173/reset-password` (or `https://*.vercel.app/reset-password`).
 4. Click **Save**.
 
-The app always asks Supabase to return to `<the site the parent is on>/login`, so that address must be on this list.
+The app asks Supabase to return to `<the site the parent is on>/login` (sign-in links) or `<the site>/reset-password` (the Forgot password? email), so both addresses must be on this list.
+
+**Forgot password?** Settings → Your account (signed in) and the wrong-password message (signed out) lead to `/forgot-password`: enter email, **Send reset link**. The email uses Supabase's **Reset Password** template (its default text works as is, because it contains `{{ .ConfirmationURL }}`; a branded copy is optional and needs custom SMTP). The link opens `/reset-password` with a recovery session, where they choose a new password twice and are signed in.
 
 ## 5. Branded sign-in and welcome emails (needs your own email sender, SMTP)
 

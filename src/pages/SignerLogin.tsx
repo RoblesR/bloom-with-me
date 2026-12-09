@@ -49,10 +49,11 @@ export function SignerLogin() {
       }}>
         <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <PasswordField label="Password" autoComplete="current-password" value={password} onChange={setPassword} required />
+        <p className="muted small-print" style={{ margin: 0 }}>Email codes still work. A password just saves waiting for an email.</p>
         <KeepSignedIn value={keep} onChange={setKeep} />
         <button className="btn" type="submit" disabled={busy || !email || !password}>Sign in</button>
       </form>
-      {error && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 700 }}>{error}</p>}
+      {error && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 700 }}>{error}{auth.requestPasswordReset && /did not match/.test(error) && <> <Link to={`/forgot-password?email=${encodeURIComponent(email)}`}>Forgot password?</Link></>}</p>}
       <p className="muted small-print"><Link to="/login">Back to grown-up sign-in</Link></p>
     </div>
   )

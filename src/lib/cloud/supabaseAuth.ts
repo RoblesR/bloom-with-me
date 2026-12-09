@@ -13,10 +13,18 @@ export interface AuthLike {
   }): Promise<{ error: AuthErr | null }>
   verifyOtp(args: { email: string; token: string; type: 'email' }): Promise<{ data: { session: Session | null; user: User | null }; error: AuthErr | null }>
   signInWithPassword?(args: { email: string; password: string }): Promise<{ data: { session: Session | null; user: User | null }; error: AuthErr | null }>
+  resetPasswordForEmail?(email: string, opts?: { redirectTo?: string }): Promise<{ error: AuthErr | null }>
   updateUser(args: { data?: { display_name: string }; password?: string }): Promise<{ error: AuthErr | null }>
   getSession(): Promise<{ data: { session: Session | null }; error?: AuthErr | null }>
   signOut(): Promise<{ error: AuthErr | null }>
   onAuthStateChange(cb: (event: string, session: Session | null) => void): { data: { subscription: { unsubscribe(): void } } }
+}
+
+/** What did the page open with? A reset link carries type=recovery (or a code); a dead one carries an error. */
+export function classifyResetUrl(hash: string, search: string): 'none' | 'link' | 'error' {
+  if (/[#&?](error|error_code|error_description)=/.test(hash) || /[?&](error|error_code|error_description)=/.test(search)) return 'error'
+  if (/type=recovery/.test(hash) || /type=recovery/.test(search) || /[?&]code=/.test(search)) return 'link'
+  return 'none'
 }
 
 /** Own-row upsert into public.parents (RLS: the signed-in user). */
@@ -43,11 +51,50 @@ export class SupabaseAuth implements AuthBackend {
   private parents?: ParentsTable
   private pendingName = ''
   private clearLocal?: () => void
+  private recoverySeen = false
+  private openedWith: 'none' | 'link' | 'error' = 'none'
+  private recoveryListeners = new Set<() => void>()
   constructor(auth: AuthLike, redirectTo: string, parents?: ParentsTable, clearLocal?: () => void) {
     this.auth = auth
     this.redirectTo = redirectTo
     this.parents = parents
     this.clearLocal = clearLocal
+    // Look at the address before supabase-js cleans it, and listen from the start so the PASSWORD_RECOVERY event is not missed.
+    if (typeof window !== 'undefined') this.openedWith = classifyResetUrl(window.location.hash, window.location.search)
+    try {
+      this.auth.onAuthStateChange?.((event) => {
+        if (event === 'PASSWORD_RECOVERY') { this.recoverySeen = true; this.recoveryListeners.forEach((f) => f()) }
+      })
+    } catch { /* a mock without a listener */ }
+  }
+
+  /** "Forgot password?": email a link that opens /reset-password here (the Reset Password email template). */
+  async requestPasswordReset(email: string): Promise<void> {
+    const clean = email.trim().toLowerCase()
+    if (!isValidEmail(clean)) throw new Error('Please enter a valid email.')
+    if (!this.auth.resetPasswordForEmail) throw new Error('Password reset is not available here.')
+    let origin = ''
+    try { origin = new URL(this.redirectTo).origin } catch { origin = typeof window !== 'undefined' ? window.location.origin : '' }
+    const { error } = await this.auth.resetPasswordForEmail(clean, { redirectTo: `${origin}/reset-password` })
+    if (error) throw new Error(/rate limit|too many|seconds/i.test(error.message) ? 'Too many emails were sent. Please wait a minute and try again.' : error.message)
+  }
+
+  async recoveryStatus(): Promise<'ready' | 'invalid' | 'none'> {
+    if (this.recoverySeen) return 'ready'
+    if (this.openedWith === 'error') return 'invalid'
+    if (this.openedWith === 'none') return 'none'
+    await new Promise<void>((resolve) => {
+      const done = () => { clearTimeout(timer); this.recoveryListeners.delete(done); resolve() }
+      const timer = setTimeout(done, 5000)
+      this.recoveryListeners.add(done)
+    })
+    return this.recoverySeen ? 'ready' : 'invalid'
+  }
+  clearRecovery() { this.recoverySeen = false; this.openedWith = 'none' }
+  onRecovery(cb: () => void) {
+    if (this.recoverySeen) cb()
+    this.recoveryListeners.add(cb)
+    return () => { this.recoveryListeners.delete(cb) }
   }
 
   async requestMagicLink(email: string, displayName?: string): Promise<MagicLinkRequest> {
@@ -80,7 +127,7 @@ export class SupabaseAuth implements AuthBackend {
     if (!isValidEmail(clean)) throw new Error('Please enter a valid email.')
     if (!this.auth.signInWithPassword) throw new Error('Password sign-in is not available here.')
     const { data, error } = await this.auth.signInWithPassword({ email: clean, password })
-    if (error || !data.user) throw new Error(/invalid login/i.test(error?.message ?? '') ? 'That email or password did not match. No password yet? Use “Email me a code” on the grown-up sign-in, then set one in Settings. Signers: ask the Bloom admin for a new temporary password.' : (error?.message ?? 'Could not sign in.'))
+    if (error || !data.user) throw new Error(/invalid login/i.test(error?.message ?? '') ? 'That email or password did not match.' : (error?.message ?? 'Could not sign in.'))
     return toParent(data.user)
   }
 

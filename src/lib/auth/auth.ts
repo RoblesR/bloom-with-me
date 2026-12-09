@@ -27,6 +27,14 @@ export interface AuthBackend {
   setPassword?(password: string): Promise<void>
   /** Supabase only: grown-ups, teachers, staff, admins and signers can sign in with an email and password. */
   signInWithPassword?(email: string, password: string): Promise<ParentAccount>
+  /** Supabase only: email a "reset your password" link. The link opens /reset-password on this site. */
+  requestPasswordReset?(email: string): Promise<void>
+  /** Supabase only: was this page opened from a reset link? 'ready' = recovery session in hand, 'invalid' = expired or bad link, 'none' = no link. */
+  recoveryStatus?(): Promise<'ready' | 'invalid' | 'none'>
+  /** Supabase only: the reset link was used up (password saved). */
+  clearRecovery?(): void
+  /** Supabase only: called when a reset link is opened (also if it landed on another page). */
+  onRecovery?(cb: () => void): () => void
   /** Supabase only: notified when the session changes (e.g. after tapping the email link). */
   onChange?(cb: (p: ParentAccount | null) => void): () => void
 }

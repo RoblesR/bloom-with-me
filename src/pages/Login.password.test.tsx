@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useState } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { SessionContext } from '../lib/auth/Session'
 import { KEEP_PREF_KEY } from '../lib/auth/keepSignedIn'
 import { Login } from './Login'
 import { SignerLogin } from './SignerLogin'
 
-const h = vi.hoisted(() => ({ signIn: vi.fn(), magic: vi.fn(), setPassword: vi.fn() }))
+const h = vi.hoisted(() => ({ signIn: vi.fn(), magic: vi.fn(), setPassword: vi.fn(), reset: vi.fn() }))
 vi.mock('../lib/cloud/cloud', () => ({
   cloudConfigured: true,
   auth: {
@@ -15,6 +15,7 @@ vi.mock('../lib/cloud/cloud', () => ({
     signInWithPassword: (...a: unknown[]) => h.signIn(...a),
     requestMagicLink: (...a: unknown[]) => h.magic(...a),
     setPassword: (...a: unknown[]) => h.setPassword(...a),
+    requestPasswordReset: (...a: unknown[]) => h.reset(...a),
     verify: vi.fn(),
   },
 }))
@@ -29,7 +30,7 @@ const ui = (el: React.ReactElement, parent: typeof acct | null = null, setParent
     </SessionContext.Provider>,
   )
 }
-beforeEach(() => { localStorage.clear(); h.signIn.mockReset(); h.magic.mockReset(); h.setPassword.mockReset() })
+beforeEach(() => { localStorage.clear(); h.signIn.mockReset(); h.magic.mockReset(); h.setPassword.mockReset(); h.reset.mockReset() })
 afterEach(() => cleanup())
 
 describe('grown-up sign-in: password option and keep-signed-in', () => {
@@ -69,6 +70,27 @@ describe('grown-up sign-in: password option and keep-signed-in', () => {
     expect(screen.getByRole('button', { name: /email me a code/i })).toBeInTheDocument()
   })
 
+  it('"Forgot password?" is only inside the wrong-password message, and goes to the reset screen with the email', async () => {
+    h.signIn.mockRejectedValue(new Error('That email or password did not match.'))
+    ui(<Login />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Log in' }))
+    expect(screen.queryByText('Forgot password?')).toBeNull() // nothing under the Sign in button
+    expect(screen.getByText(/Email codes still work\. A password just saves waiting for an email\./)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.co' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'nope-nope-1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    const alert = await screen.findByRole('alert')
+    const link = within(alert).getByRole('link', { name: 'Forgot password?' })
+    expect(link).toHaveAttribute('href', '/forgot-password?email=a%40b.co')
+    expect(alert).toHaveTextContent('That email or password did not match.')
+  })
+
+  it('a signed-in grown-up sees no password form on the sign-in card', () => {
+    ui(<Login />, acct)
+    expect(screen.queryByLabelText(/new password/i)).toBeNull()
+    expect(screen.queryByText(/Sign in with a password/i)).toBeNull()
+  })
+
   it('choosing OFF is saved before the code email is requested, so the session lands in sessionStorage', async () => {
     h.magic.mockResolvedValue({ email: 'a@b.co' })
     ui(<Login />)
@@ -79,42 +101,6 @@ describe('grown-up sign-in: password option and keep-signed-in', () => {
     expect(localStorage.getItem(KEEP_PREF_KEY)).toBe('0')
   })
 
-  it('a signed-in grown-up can add an optional password', async () => {
-    h.setPassword.mockResolvedValue(undefined)
-    ui(<Login />, acct)
-    fireEvent.change(screen.getByLabelText(/new password/i), { target: { value: 'my-password-1' } })
-    fireEvent.change(screen.getByLabelText(/type it again/i), { target: { value: 'my-password-1' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save password' }))
-    await screen.findByText(/Password saved/)
-    expect(h.setPassword).toHaveBeenCalledWith('my-password-1')
-  })
-
-  it('both set-password fields can be shown and keep the new-password autocomplete', () => {
-    ui(<Login />, acct)
-    const first = screen.getByLabelText(/new password/i)
-    const again = screen.getByLabelText(/type it again/i)
-    expect(first).toHaveAttribute('type', 'password')
-    expect(first).toHaveAttribute('autocomplete', 'new-password')
-    expect(again).toHaveAttribute('type', 'password')
-    expect(again).toHaveAttribute('autocomplete', 'new-password')
-    const toggles = screen.getAllByRole('button', { name: 'Show password' })
-    expect(toggles).toHaveLength(2)
-    fireEvent.click(toggles[0])
-    expect(screen.getByLabelText(/new password/i)).toHaveAttribute('type', 'text')
-    expect(screen.getByLabelText(/type it again/i)).toHaveAttribute('type', 'password')
-    fireEvent.click(toggles[1])
-    expect(screen.getByLabelText(/type it again/i)).toHaveAttribute('type', 'text')
-    expect(h.setPassword).not.toHaveBeenCalled()
-  })
-
-  it('refuses a password that does not match its confirmation', async () => {
-    ui(<Login />, acct)
-    fireEvent.change(screen.getByLabelText(/new password/i), { target: { value: 'my-password-1' } })
-    fireEvent.change(screen.getByLabelText(/type it again/i), { target: { value: 'different-one' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save password' }))
-    await screen.findByText('The two passwords do not match.')
-    expect(h.setPassword).not.toHaveBeenCalled()
-  })
 })
 
 

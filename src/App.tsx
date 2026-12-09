@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ForgotPassword } from './pages/ForgotPassword'
+import { ResetPassword } from './pages/ResetPassword'
 import { useT } from './lib/i18n/ui'
 import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Layout, type NavItem } from './components/Layout'
@@ -128,7 +130,9 @@ export default function App() {
     auth.current().then((p) => { if (alive) setParent(p) }).catch(() => {}).finally(() => { if (alive) setRestoring(false) })
     startPublicSync()
     const off = auth.onChange?.((p) => { if (p) setParent(p); else sessionEnded() })
-    return () => { alive = false; off?.() }
+    // A "reset your password" link may land on any page: go to the reset screen.
+    const offRecovery = auth.onRecovery?.(() => navigateRef.current('/reset-password', { replace: true }))
+    return () => { alive = false; off?.(); offRecovery?.() }
   }, [setParent, sessionEnded])
 
   // Wake from sleep / come back to the tab / back online: refresh the session, re-check roles now and then. Offline never signs anyone out.
@@ -234,6 +238,8 @@ export default function App() {
             <Route path="/homework" element={<Homework />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signer/login" element={<SignerLogin />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/kids" element={<KidsSignIn />} />
             <Route path="/profiles" element={<Profiles />} />
             <Route path="/signers" element={<MeetSigners />} />

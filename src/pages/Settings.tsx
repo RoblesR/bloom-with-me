@@ -3,12 +3,14 @@ import { loadSettings, saveSettings, type Settings as S } from '../lib/settings'
 import { TOLERANCE, type ToleranceLevel } from '../lib/trace/tracer'
 import { loadSpeed, saveSpeed, SPEEDS, type SignSpeed } from '../lib/sign/steps'
 import { useSession } from '../lib/auth/Session'
-import { SetPassword } from '../components/SetPassword'
 import { LANG_CODES, LANGUAGES, type LangCode } from '../lib/i18n/languages'
 import { DEFAULT_PRAISE, PRAISE_MAX_LEN, applyPraise, loadPraiseLines, praiseHint, savePraiseLines } from '../lib/i18n/praiseLines'
+import { useNavigate } from 'react-router-dom'
+import { auth } from '../lib/cloud/cloud'
 
 export function Settings() {
   const { isAdmin, parent, signOut } = useSession()
+  const navigate = useNavigate()
   const [s, setS] = useState<S>(loadSettings)
   const update = (patch: Partial<S>) => { const n = { ...s, ...patch }; setS(n); saveSettings(n) }
   const [speed, setSpeed] = useState<SignSpeed>(loadSpeed)
@@ -19,7 +21,14 @@ export function Settings() {
         <h2>Your account</h2>
         <p>{parent ? <>Signed in as <strong>{parent.email}</strong>. You stay signed in on this device until you sign out.</> : 'Not signed in.'}</p>
         <div className="row"><button type="button" className="btn secondary" onClick={() => { void signOut() }}>Sign out of this device</button></div>
-        <SetPassword />
+        {auth.requestPasswordReset && parent && (
+          <p><button type="button" className="linkish" onClick={async () => {
+            if (!window.confirm('This will sign you out so you can reset your password. Continue?')) return
+            const email = parent.email
+            await signOut()
+            navigate(`/forgot-password?email=${encodeURIComponent(email)}`)
+          }}>Forgot password?</button></p>
+        )}
       </section>
       <section className="card stack">
         <h2>Letter tracing</h2>

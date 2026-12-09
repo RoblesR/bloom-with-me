@@ -7,7 +7,6 @@ import { KidIcon } from '../components/KidIcon'
 import { safeNext } from '../lib/auth/next'
 import { peekClipResume } from '../lib/sign/clipAccess'
 import { KeepSignedIn } from '../components/KeepSignedIn'
-import { SetPassword } from '../components/SetPassword'
 import { PasswordField } from '../components/PasswordField'
 import { rememberLoginKind, setKeepSignedIn } from '../lib/auth/keepSignedIn'
 import { useT } from '../lib/i18n/ui'
@@ -99,7 +98,6 @@ export function Login() {
         <button type="button" className="btn secondary" onClick={() => { void signOut() }}>{t('Sign out')}</button>
         <button type="button" className="btn" onClick={() => { void switchToParent() }}>{t('Switch account / sign in as a parent')}</button>
       </div>
-      <SetPassword />
     </div>
   )
 
@@ -129,7 +127,7 @@ export function Login() {
       )}
       {how === 'password' ? (
         <>
-          <p>Already have a password? Log in with your email and password. No password yet? Use “Email me a code” once, then add a password under Settings.</p>
+          <p>Already have a password? Log in with your email and password.</p>
           <form className="stack" onSubmit={async (e) => {
             e.preventDefault(); setError(''); setBusy(true)
             try {
@@ -141,6 +139,7 @@ export function Login() {
           }}>
             <label>{t('Email')}<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
             <PasswordField label={t('Password')} autoComplete="current-password" value={password} onChange={setPassword} required />
+            <p className="muted small-print" style={{ margin: 0 }}>{t('Email codes still work. A password just saves waiting for an email.')}</p>
             <KeepSignedIn value={keep} onChange={setKeep} />
             <button className="btn" type="submit" disabled={busy || !email || !password}>{t('Sign in')}</button>
           </form>
@@ -158,7 +157,7 @@ export function Login() {
         <button className="btn" type="submit">{sent ? t('Send it again') : t('Email me a code')}</button>
       </form>
       </>)}
-      {error && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 700 }}>{error}</p>}
+      {error && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 700 }}>{error}{auth.requestPasswordReset && /did not match/.test(error) && <> <Link to={`/forgot-password?email=${encodeURIComponent(email)}`}>{t('Forgot password?')}</Link></>}</p>}
       {sent && auth.mode === 'supabase' && (
         <div className="stack notice" role="status">
           <p><strong>{t('Check your email for a 6-digit code and type it here.')}</strong> We sent it to {sent.email}.</p>
