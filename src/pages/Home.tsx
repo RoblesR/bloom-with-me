@@ -19,18 +19,12 @@ export function Home() {
           <Link className="btn secondary" to="/trace">{t('Trace and sign')}</Link>
         </div>
       </section>
-      <section className="card">
-        <h2>{t('Part of Bloom')}</h2>
+      <footer className="card" aria-labelledby="home-bloom">
+        <h2 id="home-bloom">Bloom</h2>
         <p>
-          Bloom With Me is the front door to <strong>Bloom</strong>, a nonprofit program. It is free for people who
-          join the Bloom program. Schools outside the program pay for access.
+          <a href="https://www.supportnow.org/special-needs-app-development" target="_blank" rel="noopener noreferrer">Support finishing the app for the Bloom Down Syndrome and Autism Bridge Foundation Academy</a>
         </p>
-        <p>
-          Donate to help fully develop Bloom With Me and publish it in the app store, for the Bloom With Me, Down
-          Syndrome and Autism Bridge Foundation Academy. Donations are not tax-deductible.{' '}
-          <a href="https://www.supportnow.org/special-needs-app-development" target="_blank" rel="noopener noreferrer">Donate on SupportNow</a>
-        </p>
-      </section>
+      </footer>
     </div>
   )
 }

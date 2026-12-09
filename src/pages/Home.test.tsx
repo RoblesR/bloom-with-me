@@ -1,21 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { Home } from './Home'
 
 afterEach(() => cleanup())
 
 describe('Home welcome copy', () => {
-  it('says the app is free for people who join the Bloom program, and that schools outside it pay for access', () => {
-    render(<MemoryRouter><Home /></MemoryRouter>)
-    const card = screen.getByRole('heading', { name: 'Part of Bloom' }).closest('section')!
-    expect(card).toHaveTextContent(/free for people who join the bloom program/i)
-    expect(card).toHaveTextContent(/schools outside the program pay for access/i)
-    expect(card).not.toHaveTextContent(/free for participating schools and families/i)
-    expect(card).not.toHaveTextContent(/free for families in the bloom program/i)
-    expect(card).not.toHaveTextContent(/free for participating families/i)
-  })
-
   it('makes Kids sign in easy to find, next to grown-up sign in', () => {
     render(<MemoryRouter><Home /></MemoryRouter>)
     expect(screen.getByRole('link', { name: 'Kids sign in' })).toHaveAttribute('href', '/kids')
@@ -24,17 +14,20 @@ describe('Home welcome copy', () => {
 })
 
 
-describe('Home donate link', () => {
-  it('adds a one-tap SupportNow donate link after the unchanged Part of Bloom text', () => {
+describe('Home footer (Bloom)', () => {
+  it('is just the "Bloom" label and one whole-line SupportNow link; no old paragraph or tax text', () => {
     render(<MemoryRouter><Home /></MemoryRouter>)
-    const card = screen.getByRole('heading', { name: 'Part of Bloom' }).closest('section')!
-    expect(card).toHaveTextContent(/free for people who join the bloom program/i)
-    expect(card).toHaveTextContent('Donate to help fully develop Bloom With Me and publish it in the app store, for the Bloom With Me, Down Syndrome and Autism Bridge Foundation Academy. Donations are not tax-deductible.')
-    const link = screen.getByRole('link', { name: 'Donate on SupportNow' })
-    expect(link).toHaveAttribute('href', 'https://www.supportnow.org/special-needs-app-development')
-    expect(link).toHaveAttribute('target', '_blank')
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    const paras = card.querySelectorAll('p')
-    expect(paras[paras.length - 1]).toContainElement(link)
+    const foot = screen.getByRole('contentinfo')
+    expect(within(foot).getByRole('heading', { level: 2 })).toHaveTextContent(/^Bloom$/)
+    expect(screen.queryByRole('heading', { name: 'Part of Bloom' })).toBeNull()
+    expect(foot).not.toHaveTextContent(/front door to/i)
+    expect(foot).not.toHaveTextContent(/tax-deductible/i)
+    expect(foot.querySelectorAll('p')).toHaveLength(1)
+    const links = within(foot).getAllByRole('link')
+    expect(links).toHaveLength(1)
+    expect(links[0]).toHaveTextContent(/^Support finishing the app for the Bloom Down Syndrome and Autism Bridge Foundation Academy$/)
+    expect(links[0]).toHaveAttribute('href', 'https://www.supportnow.org/special-needs-app-development')
+    expect(links[0]).toHaveAttribute('target', '_blank')
+    expect(links[0]).toHaveAttribute('rel', 'noopener noreferrer')
   })
 })
