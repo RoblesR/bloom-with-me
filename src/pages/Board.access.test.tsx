@@ -26,7 +26,9 @@ function mount(session: Partial<SessionValue>, child: ChildProfile | null = null
     </CurrentChildContext.Provider></SessionContext.Provider></MemoryRouter>)
   return slot
 }
-const toggle = () => screen.queryByRole('checkbox', { name: /grown-up mode/i })
+const toggle = () => screen.queryByRole('button', { name: /edit cards, pictures and signs/i })
+const doneEditing = () => screen.getByRole('button', { name: /done editing/i })
+const editOn = () => screen.queryByText(/edit mode is on/i)
 const editBtns = () => screen.queryAllByRole('button', { name: /^edit /i })
 const removeBtns = () => screen.queryAllByRole('button', { name: /^remove/i })
 async function unlock() {
@@ -35,7 +37,7 @@ async function unlock() {
   const m = /what is (\d+) × (\d+)/.exec(dlg.textContent ?? '')!
   fireEvent.change(within(dlg).getByLabelText('Answer'), { target: { value: String(Number(m[1]) * Number(m[2])) } })
   fireEvent.submit(dlg)
-  await waitFor(() => expect(toggle()).toBeChecked())
+  await waitFor(() => expect(editOn()).toBeTruthy())
 }
 
 beforeEach(async () => { localStorage.clear(); (await import('../lib/i18n/langPrefs')).resetLanguageStore(); setStore(new MemoryStore()) })
@@ -72,20 +74,24 @@ describe('talk board edit and remove', () => {
     expect(toggle()).toBeNull(); expect(removeBtns()).toHaveLength(0)
   })
 
-  it('a parent is in kid mode until the grown-up gate is passed: no Edit/Remove, wrong answer stays locked', async () => {
+  it('a parent sees Edit/Remove, but they only open the grown-up question until it is passed; a wrong answer changes nothing', async () => {
     mount({ parent: account }, kid) // kid mode on a parent's device
     await screen.findAllByRole('listitem')
-    expect(editBtns()).toHaveLength(0); expect(removeBtns()).toHaveLength(0)
+    expect(editBtns().length).toBeGreaterThan(0) // visible, so a parent finds them in one step
+    const before = (await listPhrases()).length
+    tap(removeBtns()[0])
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    tap(screen.getByRole('button', { name: 'Cancel' }))
+    expect((await listPhrases()).length).toBe(before)
     tap(toggle()!)
     const dlg = screen.getByRole('dialog')
     fireEvent.change(within(dlg).getByLabelText('Answer'), { target: { value: '1' } })
     fireEvent.submit(dlg)
     expect(screen.getByRole('alert')).toHaveTextContent(/not quite/i)
-    expect(editBtns()).toHaveLength(0); expect(removeBtns()).toHaveLength(0)
-    expect(toggle()).not.toBeChecked()
+    expect(editOn()).toBeNull()
   })
 
-  it('after the gate, a parent can edit and remove; turning Grown-up mode off hides them again', async () => {
+  it('after the gate, a parent can edit and remove; Done editing locks it again', async () => {
     mount({ parent: account }, kid)
     await screen.findAllByRole('listitem')
     await unlock()
@@ -97,8 +103,12 @@ describe('talk board edit and remove', () => {
     fireEvent.change(screen.getByLabelText('Edited phrase'), { target: { value: 'Hello there' } })
     fireEvent.submit(screen.getByLabelText('Edited phrase').closest('form')!)
     await waitFor(async () => expect((await listPhrases()).some((p) => p.text === 'Hello there')).toBe(true))
-    tap(toggle()!)
-    expect(editBtns()).toHaveLength(0); expect(removeBtns()).toHaveLength(0)
+    tap(doneEditing())
+    const count = (await listPhrases()).length
+    tap(removeBtns()[0])
+    expect(screen.getByRole('dialog')).toBeInTheDocument() // asks again
+    tap(screen.getByRole('button', { name: 'Cancel' }))
+    expect((await listPhrases()).length).toBe(count)
   })
 
   it.each([['teacher', { isTeacher: true }], ['staff', { isStaff: true }], ['admin', { isAdmin: true }]])('%s accounts can unlock editing', async (_n, extra) => {
@@ -120,7 +130,12 @@ describe('talk board edit and remove', () => {
     await unlock()
     expect(removeBtns().length).toBeGreaterThan(0)
     rerender(tree(kid))
-    await waitFor(() => expect(removeBtns()).toHaveLength(0))
+    await waitFor(() => expect(editOn()).toBeNull())
+    const count = (await listPhrases()).length
+    tap(removeBtns()[0])
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    tap(screen.getByRole('button', { name: 'Cancel' }))
+    expect((await listPhrases()).length).toBe(count)
   })
 })
 
@@ -152,7 +167,7 @@ describe('restroom sign depends on who is viewing', () => {
     expect(await id()).toBe('restroom-boy')
     await unlock()
     await waitFor(async () => expect(await id()).toBe('restroom-any'))
-    tap(toggle()!)
+    tap(doneEditing())
     await waitFor(async () => expect(await id()).toBe('restroom-boy'))
   })
   it.each([['teacher', { isTeacher: true }], ['staff', { isStaff: true }], ['admin', { isAdmin: true }]])('%s sees the combined sign even with a boy profile selected', async (_n, extra) => {

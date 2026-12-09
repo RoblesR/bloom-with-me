@@ -1,5 +1,6 @@
 import manifestJson from '../../../sign-library/manifest.json'
 import { getStore } from '../storage/store'
+import { FamilySignSource, isHiddenByFamily } from './familyClips'
 import { fingerspellLetters, normalizeGloss, toGloss, type GlossResult, type GlossToken } from './gloss'
 import type { SignClip, SignManifest } from './types'
 import { DEFAULT_SIGN_LANGUAGE, isSignLanguage, type SignLanguageCode } from '../i18n/languages'
@@ -125,7 +126,13 @@ export class CompositeSignSource implements SignSource {
   constructor(sources: SignSource[]) { this.sources = sources }
   async resolve(gloss: string, signLanguage?: SignLanguageCode) {
     const id = parseClipId(gloss, signLanguage)
-    const found = ((await Promise.all(this.sources.map((s) => s.resolve(id.gloss, id.signLanguage)))).filter(Boolean) as SignClip[])
+    // A family's own override comes first: its recording replaces the library clip, and "hidden" removes it for this family only.
+    for (const s of this.sources) {
+      if (s.id !== 'family-overrides') continue
+      const o = await s.resolve(id.gloss, id.signLanguage)
+      if (o) return isHiddenByFamily(o) ? null : o
+    }
+    const found = ((await Promise.all(this.sources.filter((s) => s.id !== 'family-overrides').map((s) => s.resolve(id.gloss, id.signLanguage)))).filter(Boolean) as SignClip[])
       .filter((c) => clipSignLanguage(c) === id.signLanguage) // belt and braces: never cross sign languages
     return found.find((c) => c.verified) ?? found[0] ?? null
   }
@@ -138,7 +145,7 @@ export function registerSignSource(source: SignSource) {
   if (!extraSources.some((s) => s.id === source.id)) extraSources.push(source)
 }
 export function defaultSignSource(): SignSource {
-  return new CompositeSignSource([new LocalUploadSignSource(), ...extraSources, new ManifestSignSource()])
+  return new CompositeSignSource([new FamilySignSource(), new LocalUploadSignSource(), ...extraSources, new ManifestSignSource()])
 }
 
 /**

@@ -4,6 +4,8 @@ import { TopBarTools } from './TopBar'
 import { InkRegion } from './InkRegion'
 import { WordTraceLine } from './WordTraceLine'
 import { WordPicture } from './WordPicture'
+import { CelebrationAnimation, wordAnimationKeys } from './CelebrationAnimation'
+import { WordAnimationControls } from './WordAnimationControls'
 import { useWordLoop, type PanelView, type UseWordLoopOptions } from '../lib/wordloop/useWordLoop'
 import type { LoopState } from '../lib/wordloop/wordLoop'
 import { loadSettings } from '../lib/settings'
@@ -15,6 +17,8 @@ import { SignClipDialog } from './SignClipDialog'
 import { GrownUpGate } from './GrownUpGate'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { takeClipResume } from '../lib/sign/clipAccess'
+import { useGrownUpAccount } from './CardPictureControls'
+import { setGateRequester, setGrownUpMode } from '../lib/board/boardAccess'
 
 /** Which sign language is on the panel: always labeled, so an LSM gap is never mistaken for ASL. */
 function SlBadge({ sl }: { sl: SignLanguageCode }) {
@@ -92,10 +96,24 @@ export interface WordLoopViewProps extends UseWordLoopOptions {
 
 /** The shared word experience: trace each letter, then fingerspell, praise, sign, say. */
 export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLabel, ...opts }: WordLoopViewProps) {
-  const loop = useWordLoop(word, opts)
+  const loop = useWordLoop(word, { ...opts, onLetterTraced: (l, i) => { opts.onLetterTraced?.(l, i); cheer() } })
   const { state, view } = loop
   const { langs, active } = useLanguages()
   const [celebrating, setCelebrating] = useState(false)
+  const [letterCheer, setLetterCheer] = useState(0)
+  const grownUpAccount = useGrownUpAccount()
+  const [editGate, setEditGate] = useState(false)
+  const pendingEdit = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    if (!grownUpAccount) return
+    setGateRequester((then) => { pendingEdit.current = then; setEditGate(true) })
+    return () => setGateRequester(null)
+  }, [grownUpAccount])
+  const cheer = () => {
+    if (loadSettings().celebrateAnimations === false) return
+    setLetterCheer((n) => n + 1)
+    window.setTimeout(() => setLetterCheer((n) => Math.max(0, n - 1)), 1600)
+  }
   // Signers and admins (never kids, parents or signed-out visitors) can add or replace this word's clips.
   const { parent, isAdmin, isSigner } = useSession()
   const canEditClips = !!parent && (isAdmin || !!isSigner)
@@ -149,7 +167,15 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
           <span className={`word-card-art${celebrating ? ' is-celebrating' : ''}`} data-testid="word-card-art">
             <span className="celebrate-petals" aria-hidden="true" />
             <WordPicture word={word} size={160} />
+            <CelebrationAnimation keys={wordAnimationKeys(word)} play={celebrating || letterCheer > 0} />
           </span>
+          <WordAnimationControls word={word} />
+          {editGate && grownUpAccount && (
+            <GrownUpGate reason="To change this card" onCancel={() => { setEditGate(false); pendingEdit.current = null }} onPass={() => {
+              setEditGate(false); setGrownUpMode(true)
+              const fn = pendingEdit.current; pendingEdit.current = null; fn?.()
+            }} />
+          )}
           <p className="word-progress" aria-label={`${word}: ${PHASE_TEXT[phase]}`}>
             {letters.map((l, k) => (
               <span key={k} className={letterCls(k)} style={letterStyle(l, k)} aria-current={(tracing || phase === 'fingerspell') && k === index ? 'true' : undefined}>{show(l)}</span>

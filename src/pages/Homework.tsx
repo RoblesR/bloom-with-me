@@ -265,10 +265,15 @@ export function Homework() {
           <label className="row" style={{ flexDirection: 'row' }}>Week
             <input type="number" min={1} max={40} value={week} onChange={(e) => setWeek(Math.max(1, Number(e.target.value) || 1))} style={{ width: 64 }} />
           </label>
-          {parent && <button type="button" className="btn small" onClick={() => setMode('edit')}>Edit this week</button>}
           <button type="button" className="btn small secondary" onClick={() => setMode('draw')}>Free drawing</button>
         </TopBarTools>
       </div>
+      {parent && canUnlock && (
+        <div className="row" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          <button type="button" className="btn small" onClick={() => setMode('edit')}>Edit this week</button>
+        </div>
+      )}
+      {parent && canUnlock && !child && <p className="muted small-print">Choose a child (Children page) to see and change which set they are on.</p>}
       {child && current !== null && (
         <div className="row" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
           <span className="badge" data-testid="current-set" aria-label={`${child.name} is on set ${current}`}>Set {current}</span>

@@ -4,7 +4,7 @@ import { Pictogram } from '../components/Pictogram'
 import type { PictogramId } from '../lib/board/concepts'
 import type { ChildSex } from '../lib/profile/types'
 import { PhotoOrPictogram } from '../components/PhotoOrPictogram'
-import { TopBarTools, usePhraseHandlerRegistry } from '../components/TopBar'
+import { usePhraseHandlerRegistry } from '../components/TopBar'
 import { pictogramFor } from '../lib/board/concepts'
 import { mainSubject } from '../lib/board/subject'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
@@ -12,7 +12,7 @@ import { ConfusionDetector, logConfusion } from '../lib/confusion/confusion'
 import { planOutput } from '../lib/board/plan'
 import { useSession } from '../lib/auth/Session'
 import { GrownUpGate } from '../components/GrownUpGate'
-import { canManageBoard, setGrownUpMode, useViewerSex } from '../lib/board/boardAccess'
+import { canManageBoard, isGrownUpMode, requestEdit, setGateRequester, setGrownUpMode, useGrownUpMode, useViewerSex } from '../lib/board/boardAccess'
 import { useLanguages } from '../lib/i18n/langPrefs'
 import { translate } from '../lib/i18n/translations'
 import { greeting } from '../lib/profile/children'
@@ -23,18 +23,27 @@ export function Board() {
   const [current, setCurrent] = useState<{ phrase: string; nonce: number } | null>(null)
   const { parent, isAdmin, isStaff, isTeacher, isSigner } = useSession()
   const allowed = canManageBoard({ signedIn: !!parent, isAdmin, isStaff, isTeacher, isSigner })
-  const [unlocked, setUnlocked] = useState(false)
   const [gateOpen, setGateOpen] = useState(false)
-  /** Grown-up mode (edit, remove, add photos): only for an allowed account that passed the grown-up gate. */
+  const pending = useRef<(() => void) | null>(null)
+  const unlocked = useGrownUpMode()
+  /** Edit mode is on: an allowed grown-up account passed the grown-up question. */
   const parentMode = unlocked && allowed
+  // Let picture / sign controls elsewhere on the board ask for the grown-up question.
+  useEffect(() => {
+    if (!allowed) { setGateRequester(null); return }
+    setGateRequester((then) => { pending.current = then; setGateOpen(true) })
+    return () => setGateRequester(null)
+  }, [allowed])
+  /** Run an edit action, asking the grown-up question first if edit mode is off. */
+  const edit = (fn: () => void) => { if (allowed) requestEdit(fn) }
   const sex = useViewerSex()
   const { langs } = useLanguages()
   /** Second-language lines under the English: they follow the second-language setting (top bar), and only show when a translation exists. */
   const subs = (text: string) => langs.filter((l) => l !== 'en').flatMap((l) => { const t = translate(text, l); return t ? [{ lang: l, text: t }] : [] })
-  useEffect(() => { setGrownUpMode(parentMode); return () => setGrownUpMode(false) }, [parentMode])
   // Kid mode again: picking another child, or losing the grown-up session, locks editing.
-  useEffect(() => { setUnlocked(false); setGateOpen(false) }, [child?.id, parent?.id])
-  useEffect(() => { if (!allowed) setUnlocked(false) }, [allowed])
+  useEffect(() => { setGrownUpMode(false); setGateOpen(false); pending.current = null }, [child?.id, parent?.id])
+  useEffect(() => () => setGrownUpMode(false), [])
+  useEffect(() => { if (!allowed) setGrownUpMode(false) }, [allowed])
   const [phrases, setPhrases] = useState<SavedPhrase[]>([])
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null)
   const [undo, setUndo] = useState<string | null>(null)
@@ -83,30 +92,41 @@ export function Board() {
     <div className="stack">
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <h1>{child ? greeting(child.name) : 'Talk board'}</h1>
-        {allowed && <TopBarTools>
-          <label className="row topbar-toggle" style={{ flexDirection: 'row', fontWeight: 700 }}>
-            <input type="checkbox" checked={parentMode} onChange={(e) => { if (!allowed) return; if (e.target.checked) setGateOpen(true); else setUnlocked(false) }} style={{ width: 28, minHeight: 28 }} />
-            Grown-up mode (add photos, edit phrases)
-          </label>
-        </TopBarTools>}
+
       </div>
-      {current && <TripleOutput phrase={current.phrase} nonce={current.nonce} parentMode={parentMode} onChildResponse={() => detector.current!.onResponse()} />}
+      {allowed && (
+        <div className="row board-edit-bar" style={{ alignItems: 'center', flexWrap: 'wrap' }} data-testid="board-edit-bar">
+          {parentMode ? (
+            <>
+              <span className="badge">✏️ Edit mode is on</span>
+              <button type="button" className="btn small secondary" onClick={() => setGrownUpMode(false)}>Done editing</button>
+            </>
+          ) : (
+            <button type="button" className="btn" onClick={() => { pending.current = null; setGateOpen(true) }}>✏️ Edit cards, pictures and signs (grown-ups)</button>
+          )}
+        </div>
+      )}
+      {current && <TripleOutput phrase={current.phrase} nonce={current.nonce} onChildResponse={() => detector.current!.onResponse()} />}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 className="sr-only">Saved phrases, most used first</h2>
-        {parentMode && <button type="button" className="btn small secondary" onClick={async () => { if (!parentMode) return; await resetSeedPhrases(); refresh() }}>Reset starter phrases</button>}
+        {allowed && <button type="button" className="btn small secondary" onClick={() => edit(async () => { await resetSeedPhrases(); refresh() })}>Reset starter phrases</button>}
       </div>
-      {gateOpen && allowed && <GrownUpGate reason="To edit or remove phrases" onCancel={() => setGateOpen(false)} onPass={() => { setGateOpen(false); setUnlocked(true) }} />}
-      {undo && parentMode && (
+      {gateOpen && allowed && <GrownUpGate reason="To edit cards, pictures and signs" onCancel={() => { setGateOpen(false); pending.current = null }} onPass={() => {
+        setGateOpen(false); setGrownUpMode(true)
+        const fn = pending.current; pending.current = null
+        fn?.()
+      }} />}
+      {undo && allowed && (
         <p className="notice" role="status">
           Removed “{undo}”.
-          <button type="button" className="btn small" onClick={async () => { if (!parentMode) return; await undoDeletePhrase(); setUndo(null); refresh() }}>Undo</button>
+          <button type="button" className="btn small" onClick={async () => { if (!allowed || !isGrownUpMode()) return; await undoDeletePhrase(); setUndo(null); refresh() }}>Undo</button>
         </p>
       )}
       <div className="phrase-grid" role="list" aria-label="Saved phrases, most used first">
         {phrases.map((p) => (
           <div role="listitem" key={p.id} className="stack" style={{ gap: '.3rem' }}>
-            {parentMode && editing?.id === p.id ? (
-              <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (!parentMode) return; await updatePhrase(p.id, editing.text); setEditing(null); refresh() }}>
+            {allowed && editing?.id === p.id ? (
+              <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (!allowed || !isGrownUpMode()) return; await updatePhrase(p.id, editing.text); setEditing(null); refresh() }}>
                 <label>
                   <span className="sr-only">Edit phrase</span>
                   <input value={editing.text} onChange={(e) => setEditing({ id: p.id, text: e.target.value })} aria-label="Edited phrase" />
@@ -126,11 +146,11 @@ export function Board() {
                   </span>
                 </button>
                 <div className="row" style={{ gap: '.3rem' }}>
-                  {parentMode && <button type="button" className="btn small secondary" aria-label={`Edit ${p.text}`} onClick={() => { if (parentMode) setEditing({ id: p.id, text: p.text }) }}>✎</button>}
-                  {parentMode && <button type="button" className="btn small secondary" onClick={async () => { if (!parentMode) return; const gone = await deletePhrase(p.id); setUndo(gone?.text ?? p.text); refresh() }}>
+                  {allowed && <button type="button" className="btn small secondary" aria-label={`Edit ${p.text}`} onClick={() => edit(() => setEditing({ id: p.id, text: p.text }))}>✎</button>}
+                  {allowed && <button type="button" className="btn small secondary" onClick={() => edit(async () => { const gone = await deletePhrase(p.id); setUndo(gone?.text ?? p.text); refresh() })}>
                     Remove<span className="sr-only"> {p.text}</span>
                   </button>}
-                  {parentMode && isSeedPhrase(p) && p.seedOf && p.text !== p.seedOf && (
+                  {allowed && isSeedPhrase(p) && p.seedOf && p.text !== p.seedOf && (
                     <span className="muted small-print">Starter phrase</span>
                   )}
                 </div>
@@ -139,7 +159,7 @@ export function Board() {
           </div>
         ))}
       </div>
-      {parentMode && <p className="muted small-print">Grown-up mode also lets you add your own photo on the picture cards above.</p>}
+      
     </div>
   )
 }

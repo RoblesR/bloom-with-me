@@ -40,3 +40,18 @@ export function useViewerSex(): ChildSex | null {
   const unlocked = useSyncExternalStore(subscribe, () => grownUpMode, () => false)
   return viewerSex(child, unlocked || (!!parent && (!!isAdmin || !!isStaff || !!isTeacher)))
 }
+
+/**
+ * One grown-up check for the whole talk board. Edit controls are always VISIBLE to grown-up accounts; if edit
+ * mode is not on yet, tapping one asks the grown-up question first and then does what was tapped.
+ */
+type GateFn = (then: () => void) => void
+let gateFn: GateFn | null = null
+export function setGateRequester(fn: GateFn | null) { gateFn = fn }
+/** Run `then` now if edit mode is on, otherwise ask the grown-up question and run it after a correct answer. */
+export function requestEdit(then: () => void) {
+  if (grownUpMode) { then(); return }
+  gateFn?.(then)
+}
+/** Enter edit mode directly (the visible "Edit" button, after the gate). */
+export function enterEditMode() { setGrownUpMode(true) }

@@ -50,7 +50,39 @@ export async function listPhrases(): Promise<SavedPhrase[]> {
     list = list.map((p) => p.seedOf ? p : (SEED_PHRASES.find((t) => t.toLowerCase() === p.text.toLowerCase()) ? { ...p, seedOf: SEED_PHRASES.find((t) => t.toLowerCase() === p.text.toLowerCase()) } : p))
     await store.set(KEY, list)
   }
+  const deduped = dedupePhrases(list)
+  if (deduped.length !== list.length) { list = deduped; await store.set(KEY, list) }
   return list
+}
+
+/**
+ * Compare phrases ignoring case, punctuation and extra spaces: "Do you want to go to McDonald's?" and
+ * "do you want to go to mcdonalds" are the same card.
+ */
+export const phraseMatchKey = (t: string) => t.toLowerCase().replace(/['\u2018\u2019]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+
+/**
+ * Remove duplicate cards (same phrase by phraseMatchKey). Keeps a starter (seed) card when there is one,
+ * otherwise the earliest added, and keeps its own text. Custom cards that are not duplicates are untouched.
+ */
+export function dedupePhrases(list: SavedPhrase[]): SavedPhrase[] {
+  const keep = new Map<string, SavedPhrase>()
+  for (const p of list) {
+    const k = phraseMatchKey(p.text)
+    const cur = keep.get(k)
+    if (!cur) { keep.set(k, p); continue }
+    const better = (!!p.seedOf && !cur.seedOf) || (!!p.seedOf === !!cur.seedOf && p.createdAt < cur.createdAt)
+    if (better) keep.set(k, p)
+  }
+  const kept = new Set([...keep.values()].map((p) => p.id))
+  return list.filter((p) => kept.has(p.id))
+}
+
+/** The saved card whose phrase matches `text` (case, punctuation and spaces ignored), if any. */
+export async function findDuplicatePhrase(text: string): Promise<SavedPhrase | null> {
+  const k = phraseMatchKey(text)
+  if (!k) return null
+  return (await listPhrases()).find((p) => phraseMatchKey(p.text) === k) ?? null
 }
 
 const listeners = new Set<() => void>()

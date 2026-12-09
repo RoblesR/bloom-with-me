@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { familyClipVersion, onFamilyClipsChange } from '../lib/sign/familyClips'
 import { Link } from 'react-router-dom'
 import { defaultSignSource, planFingerspell, planSigns, type SignPlan } from '../lib/sign/signSource'
 import { recordClipUse } from '../lib/signers/store'
@@ -27,6 +28,7 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
   const [idx, setIdx] = useState(0)
   const [speed, setSpeed] = useState<SignSpeed>(loadSpeed)
   const video = useRef<HTMLVideoElement>(null)
+  const familyV = useSyncExternalStore(onFamilyClipsChange, familyClipVersion, familyClipVersion)
   const doneRef = useRef(onDone)
   doneRef.current = onDone
 
@@ -40,7 +42,7 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
       setIdx(0)
     })
     return () => { alive = false }
-  }, [text, nonce, mode, signLanguage])
+  }, [text, nonce, mode, signLanguage, familyV])
 
   const step = steps[idx]
   const next = () => setIdx((i) => {

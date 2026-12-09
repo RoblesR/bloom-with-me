@@ -15,7 +15,7 @@ export type SyncScope = Scope | 'local'
 /** Which keys sync where. Anything not listed stays on this device only. */
 export function scopeOf(key: string): SyncScope {
   if (key.startsWith('__')) return 'local'
-  if (key === 'phrases' || key.startsWith('children:') || key.startsWith('confusion') || key.startsWith('photo:') || key.startsWith('tracing:') || key.startsWith('lessons:')) return 'family'
+  if (key === 'phrases' || key.startsWith('children:') || key.startsWith('confusion') || key.startsWith('photo:') || key.startsWith('cardlock:') || key.startsWith('cardanim:') || key.startsWith('familyclip:') || key.startsWith('tracing:') || key.startsWith('lessons:')) return 'family'
   if (key === 'signers' || key === 'signer-sessions' || key === 'signer-payouts' || key.startsWith('public:') || key.startsWith('clip:')) return 'org'
   return 'local' // e.g. demo-auth keys, signer-activity counters, settings
 }

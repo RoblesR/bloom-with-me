@@ -3,7 +3,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { Sideboard } from './Sideboard'
 import { PhraseHandlerContext, TopBarSlot, type PhraseHandler } from './TopBar'
 import { useDeliberateTaps } from '../lib/ui/useDeliberateTaps'
-import { addPhrase } from '../lib/phrases/phrases'
+import { addPhrase, findDuplicatePhrase, updatePhrase, type SavedPhrase } from '../lib/phrases/phrases'
+import { canManageBoard } from '../lib/board/boardAccess'
+import { useSession } from '../lib/auth/Session'
 import { CommunicatorOverlay, SavePhrasePrompt } from './Communicator'
 import { LanguagePicker } from './LanguagePicker'
 import { useT } from '../lib/i18n/ui'
@@ -94,6 +96,9 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
   // A page change (e.g. tapping "Add a recorded clip" inside the popup) closes the Speak popup.
   useEffect(() => { setLive(null) }, [location.pathname])
   const [askSave, setAskSave] = useState<string | null>(null)
+  const [dup, setDup] = useState<SavedPhrase | null>(null)
+  const { parent, isAdmin, isStaff, isTeacher, isSigner } = useSession()
+  const grownUp = canManageBoard({ signedIn: !!parent, isAdmin, isStaff, isTeacher, isSigner })
   const onTyped = useCallback(async (text: string) => {
     const typedIn = detectLanguage(text, getLanguages())
     setActiveLanguage(typedIn)
@@ -101,6 +106,8 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
     sayPhrase(text, 'both', typedIn)
     setLive({ text, nonce: Date.now() })
     setAskSave(text)
+    setDup(null)
+    findDuplicatePhrase(text).then((d) => setDup(d)).catch(() => {})
     // Pages may listen (e.g. to highlight the board) but must not save.
     handler.current?.(text)
   }, [])
@@ -173,9 +180,9 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
         )}
         <main id="main" className={kiosk ? 'kiosk' : undefined}>{children}</main>
         {live && !kiosk && <CommunicatorOverlay text={live.text} nonce={live.nonce} onClose={() => setLive(null)} />}
-        {askSave && !kiosk && (
-          <SavePhrasePrompt text={askSave}
-            onYes={async () => { await addPhrase(askSave); setAskSave(null) }}
+        {askSave && !kiosk && !(dup && !grownUp) && (
+          <SavePhrasePrompt text={askSave} duplicate={!!dup && grownUp}
+            onYes={async () => { if (dup) { if (grownUp) await updatePhrase(dup.id, askSave) } else await addPhrase(askSave); setAskSave(null); setDup(null) }}
             onNo={dismissAsk} />
         )}
       </TopBarSlot.Provider>

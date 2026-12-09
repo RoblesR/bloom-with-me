@@ -5,6 +5,8 @@ import { detectLanguage, setActiveLanguage, useLanguages } from '../lib/i18n/lan
 import { signLanguageOf } from '../lib/i18n/languages'
 import { useViewerSex } from '../lib/board/boardAccess'
 import { PhotoOrPictogram } from './PhotoOrPictogram'
+import { CardPictureControls } from './CardPictureControls'
+import { FamilySignControls } from './FamilySignControls'
 import { Pictogram } from './Pictogram'
 import { SignPanel } from './SignPanel'
 
@@ -20,7 +22,7 @@ export interface TripleOutputProps {
  * Plays one phrase on three channels at the same time:
  * 1) spoken voice, 2) real-signer sign video, 3) the main picture (or choice cards).
  */
-export function TripleOutput({ phrase, nonce, parentMode = false, onChildResponse }: TripleOutputProps) {
+export function TripleOutput({ phrase, nonce, onChildResponse }: TripleOutputProps) {
   const sex = useViewerSex()
   const plan = useMemo(() => planOutput(phrase, sex), [phrase, sex])
 
@@ -44,7 +46,10 @@ export function TripleOutput({ phrase, nonce, parentMode = false, onChildRespons
       <div className="triple-picture card">
         <h2 className="sr-only">Picture</h2>
         {plan.picture.kind === 'single' ? (
-          <PhotoOrPictogram card={plan.picture.card} size={220} editable={parentMode} />
+          <>
+            <PhotoOrPictogram card={plan.picture.card} size={220} />
+            <CardPictureControls card={plan.picture.card} />
+          </>
         ) : (
           <div className="choices" role="group" aria-label="Choices">
             {plan.picture.cards.map((card) => (
@@ -53,7 +58,7 @@ export function TripleOutput({ phrase, nonce, parentMode = false, onChildRespons
                   <PhotoOrPictogram card={card} size={170} />
                   <span className="choice-label">{card.label}</span>
                 </button>
-                {parentMode && <PhotoOrPictogram card={card} size={0} editable />}
+                <CardPictureControls card={card} />
               </div>
             ))}
           </div>
@@ -68,6 +73,7 @@ export function TripleOutput({ phrase, nonce, parentMode = false, onChildRespons
       <div className="triple-sign card">
         <h2 className="sr-only">Sign</h2>
         <SignPanel text={plan.signText} nonce={nonce} signLanguages={signLanguages} />
+        <FamilySignControls text={plan.signText} lockKey={plan.picture.kind === 'single' ? plan.picture.card.photoKey : plan.picture.cards[0].photoKey} signLanguage={signLanguages[0]} />
       </div>
       <div className="triple-voice card">
         <h2 className="sr-only">Voice</h2>
