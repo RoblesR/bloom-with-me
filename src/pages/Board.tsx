@@ -5,6 +5,7 @@ import type { PictogramId } from '../lib/board/concepts'
 import type { ChildSex } from '../lib/profile/types'
 import { PhotoOrPictogram } from '../components/PhotoOrPictogram'
 import { usePhraseHandlerRegistry } from '../components/TopBar'
+import { SAVED_CARD_PLAYED } from '../components/Layout'
 import { pictogramFor } from '../lib/board/concepts'
 import { mainSubject } from '../lib/board/subject'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
@@ -36,6 +37,12 @@ export function Board() {
   }, [allowed])
   /** Run an edit action, asking the grown-up question first if edit mode is off. */
   const edit = (fn: () => void) => { if (allowed) requestEdit(fn) }
+  /** Open this card's edit controls and show the card above, where its picture and sign controls are. */
+  const openEdit = (p: SavedPhrase) => {
+    window.dispatchEvent(new Event(SAVED_CARD_PLAYED))
+    setEditing({ id: p.id, text: p.text })
+    setCurrent({ phrase: p.text, nonce: Date.now() })
+  }
   const sex = useViewerSex()
   const { langs } = useLanguages()
   /** Second-language lines under the English: they follow the second-language setting (top bar), and only show when a translation exists. */
@@ -67,6 +74,7 @@ export function Board() {
   }, [])
 
   const play = async (p: SavedPhrase) => {
+    window.dispatchEvent(new Event(SAVED_CARD_PLAYED))
     const plan = planOutput(p.text, sex)
     detector.current!.onPhrase(p.text, Date.now(), plan.picture.kind === 'choices' || plan.answerCards)
     setCurrent({ phrase: p.text, nonce: Date.now() })
@@ -126,34 +134,42 @@ export function Board() {
         {phrases.map((p) => (
           <div role="listitem" key={p.id} className="stack" style={{ gap: '.3rem' }}>
             {allowed && editing?.id === p.id ? (
-              <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (!allowed || !isGrownUpMode()) return; await updatePhrase(p.id, editing.text); setEditing(null); refresh() }}>
-                <label>
-                  <span className="sr-only">Edit phrase</span>
-                  <input value={editing.text} onChange={(e) => setEditing({ id: p.id, text: e.target.value })} aria-label="Edited phrase" />
-                </label>
-                <div className="row">
-                  <button type="submit" className="btn small">Save</button>
-                  <button type="button" className="btn small secondary" onClick={() => setEditing(null)}>Cancel</button>
+              <div className="stack phrase-edit" data-testid="card-edit-controls" style={{ gap: '.3rem' }}>
+                <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (!allowed || !isGrownUpMode()) return; await updatePhrase(p.id, editing.text); setEditing(null); refresh() }}>
+                  <label>
+                    <span className="sr-only">Edit phrase</span>
+                    <input value={editing.text} onChange={(e) => setEditing({ id: p.id, text: e.target.value })} aria-label="Edited phrase" />
+                  </label>
+                  <div className="row">
+                    <button type="submit" className="btn small">Save</button>
+                    <button type="button" className="btn small secondary" onClick={() => setEditing(null)}>Cancel</button>
+                  </div>
+                </form>
+                <div className="row" style={{ gap: '.3rem' }}>
+                  <button type="button" className="btn small secondary" onClick={async () => { if (!allowed || !isGrownUpMode()) return; const gone = await deletePhrase(p.id); setEditing(null); setUndo(gone?.text ?? p.text); refresh() }}>
+                    Remove<span className="sr-only"> {p.text}</span>
+                  </button>
                 </div>
-              </form>
+              </div>
             ) : (
               <>
-                <button type="button" className="phrase-btn" onClick={() => play(p)} style={{ width: '100%' }}>
-                  <PhrasePicture text={p.text} sex={sex} fallback={pictureId(p.text)} />
-                  <span className="phrase-label">
-                    <span>{p.text}</span>
-                    {subs(p.text).map((s) => <span key={s.lang} className="phrase-sub" lang={s.lang}>{s.text}</span>)}
-                  </span>
-                </button>
-                <div className="row" style={{ gap: '.3rem' }}>
-                  {allowed && <button type="button" className="btn small secondary" aria-label={`Edit ${p.text}`} onClick={() => edit(() => setEditing({ id: p.id, text: p.text }))}>✎</button>}
-                  {allowed && <button type="button" className="btn small secondary" onClick={() => edit(async () => { const gone = await deletePhrase(p.id); setUndo(gone?.text ?? p.text); refresh() })}>
-                    Remove<span className="sr-only"> {p.text}</span>
-                  </button>}
-                  {allowed && isSeedPhrase(p) && p.seedOf && p.text !== p.seedOf && (
-                    <span className="muted small-print">Starter phrase</span>
+                <div className="phrase-box">
+                  <button type="button" className="phrase-btn" onClick={() => (parentMode ? openEdit(p) : play(p))} style={{ width: '100%' }}>
+                    <PhrasePicture text={p.text} sex={sex} fallback={pictureId(p.text)} />
+                    <span className="phrase-label">
+                      <span>{p.text}</span>
+                      {subs(p.text).map((s) => <span key={s.lang} className="phrase-sub" lang={s.lang}>{s.text}</span>)}
+                    </span>
+                  </button>
+                  {allowed && (
+                    <button type="button" className="phrase-pencil" aria-label={`Edit ${p.text}`} title="Edit this card" onClick={() => edit(() => openEdit(p))}>
+                      <span aria-hidden="true">✏️</span>
+                    </button>
                   )}
                 </div>
+                {allowed && isSeedPhrase(p) && p.seedOf && p.text !== p.seedOf && (
+                  <span className="muted small-print">Starter phrase</span>
+                )}
               </>
             )}
           </div>

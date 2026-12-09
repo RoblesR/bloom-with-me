@@ -3,9 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { Sideboard } from './Sideboard'
 import { PhraseHandlerContext, TopBarSlot, type PhraseHandler } from './TopBar'
 import { useDeliberateTaps } from '../lib/ui/useDeliberateTaps'
-import { addPhrase, findDuplicatePhrase, updatePhrase, type SavedPhrase } from '../lib/phrases/phrases'
-import { canManageBoard } from '../lib/board/boardAccess'
-import { useSession } from '../lib/auth/Session'
+import { addPhrase, findDuplicatePhrase } from '../lib/phrases/phrases'
 import { CommunicatorOverlay, SavePhrasePrompt } from './Communicator'
 import { LanguagePicker } from './LanguagePicker'
 import { useT } from '../lib/i18n/ui'
@@ -39,6 +37,8 @@ const SHORT_LANDSCAPE = '(max-height: 500px) and (orientation: landscape)'
  * Fixed top bar holding every action: nav, account/sync, the parent keyboard and the current
  * page's tools. Page content (including the writing areas) starts below it plus a dead-zone gap.
  */
+export const SAVED_CARD_PLAYED = 'bloom:saved-card-played'
+
 export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]; children: ReactNode; right?: ReactNode; kiosk?: boolean }) {
   const t = useT()
   const bar = useRef<HTMLElement>(null)
@@ -96,23 +96,27 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
   // A page change (e.g. tapping "Add a recorded clip" inside the popup) closes the Speak popup.
   useEffect(() => { setLive(null) }, [location.pathname])
   const [askSave, setAskSave] = useState<string | null>(null)
-  const [dup, setDup] = useState<SavedPhrase | null>(null)
-  const { parent, isAdmin, isStaff, isTeacher, isSigner } = useSession()
-  const grownUp = canManageBoard({ signedIn: !!parent, isAdmin, isStaff, isTeacher, isSigner })
   const onTyped = useCallback(async (text: string) => {
     const typedIn = detectLanguage(text, getLanguages())
     setActiveLanguage(typedIn)
     // Never auto-save. Speak, sign, and show a flashcard; ask before adding to the list.
     sayPhrase(text, 'both', typedIn)
     setLive({ text, nonce: Date.now() })
-    setAskSave(text)
-    setDup(null)
-    findDuplicatePhrase(text).then((d) => setDup(d)).catch(() => {})
+    setAskSave(null)
+    // Only a brand-new phrase gets the "save?" prompt, and only once we know it isn't already on the board.
+    // A phrase that is already saved is simply played as the existing card: no save and no replace prompt.
+    findDuplicatePhrase(text).then((d) => { if (!d) setAskSave(text) }).catch(() => {})
     // Pages may listen (e.g. to highlight the board) but must not save.
     handler.current?.(text)
   }, [])
   useEffect(() => () => { handler.current = null }, [])
   const dismissAsk = useCallback(() => setAskSave(null), [])
+  // Tapping a saved card on the Talk board never asks to save: clear any prompt left from an earlier typed phrase.
+  useEffect(() => {
+    const clear = () => setAskSave(null)
+    window.addEventListener(SAVED_CARD_PLAYED, clear)
+    return () => window.removeEventListener(SAVED_CARD_PLAYED, clear)
+  }, [])
 
   const link = (n: NavItem) => {
     const m = meta(n)
@@ -180,9 +184,9 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
         )}
         <main id="main" className={kiosk ? 'kiosk' : undefined}>{children}</main>
         {live && !kiosk && <CommunicatorOverlay text={live.text} nonce={live.nonce} onClose={() => setLive(null)} />}
-        {askSave && !kiosk && !(dup && !grownUp) && (
-          <SavePhrasePrompt text={askSave} duplicate={!!dup && grownUp}
-            onYes={async () => { if (dup) { if (grownUp) await updatePhrase(dup.id, askSave) } else await addPhrase(askSave); setAskSave(null); setDup(null) }}
+        {askSave && !kiosk && (
+          <SavePhrasePrompt text={askSave}
+            onYes={async () => { await addPhrase(askSave); setAskSave(null) }}
             onNo={dismissAsk} />
         )}
       </TopBarSlot.Provider>

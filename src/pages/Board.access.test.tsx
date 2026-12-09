@@ -79,10 +79,11 @@ describe('talk board edit and remove', () => {
     await screen.findAllByRole('listitem')
     expect(editBtns().length).toBeGreaterThan(0) // visible, so a parent finds them in one step
     const before = (await listPhrases()).length
-    tap(removeBtns()[0])
+    tap(editBtns()[0])
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     tap(screen.getByRole('button', { name: 'Cancel' }))
     expect((await listPhrases()).length).toBe(before)
+    expect(screen.queryByTestId('card-edit-controls')).toBeNull()
     tap(toggle()!)
     const dlg = screen.getByRole('dialog')
     fireEvent.change(within(dlg).getByLabelText('Answer'), { target: { value: '1' } })
@@ -97,7 +98,8 @@ describe('talk board edit and remove', () => {
     await unlock()
     const before = (await listPhrases()).length
     expect(editBtns().length).toBeGreaterThan(0)
-    tap(removeBtns()[0])
+    tap(editBtns()[0])
+    tap(within(screen.getByTestId('card-edit-controls')).getByRole('button', { name: /^remove/i }))
     await waitFor(async () => expect((await listPhrases()).length).toBe(before - 1))
     tap(editBtns()[0])
     fireEvent.change(screen.getByLabelText('Edited phrase'), { target: { value: 'Hello there' } })
@@ -105,7 +107,7 @@ describe('talk board edit and remove', () => {
     await waitFor(async () => expect((await listPhrases()).some((p) => p.text === 'Hello there')).toBe(true))
     tap(doneEditing())
     const count = (await listPhrases()).length
-    tap(removeBtns()[0])
+    tap(editBtns()[0])
     expect(screen.getByRole('dialog')).toBeInTheDocument() // asks again
     tap(screen.getByRole('button', { name: 'Cancel' }))
     expect((await listPhrases()).length).toBe(count)
@@ -115,7 +117,7 @@ describe('talk board edit and remove', () => {
     mount({ parent: account, ...extra })
     await screen.findAllByRole('listitem')
     await unlock()
-    expect(removeBtns().length).toBeGreaterThan(0)
+    expect(editBtns().length).toBeGreaterThan(0)
   })
 
   it('switching the child locks editing again', async () => {
@@ -128,11 +130,11 @@ describe('talk board edit and remove', () => {
     const { rerender } = render(tree(null))
     await screen.findAllByRole('listitem')
     await unlock()
-    expect(removeBtns().length).toBeGreaterThan(0)
+    expect(editBtns().length).toBeGreaterThan(0)
     rerender(tree(kid))
     await waitFor(() => expect(editOn()).toBeNull())
     const count = (await listPhrases()).length
-    tap(removeBtns()[0])
+    tap(editBtns()[0])
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     tap(screen.getByRole('button', { name: 'Cancel' }))
     expect((await listPhrases()).length).toBe(count)

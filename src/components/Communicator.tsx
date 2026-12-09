@@ -44,17 +44,17 @@ export function CommunicatorOverlay({ text, nonce, onClose }: { text: string; no
  * it auto-dismisses after 10s, and the parent can also dismiss it by typing again.
  * Only Yes saves the phrase.
  */
-export function SavePhrasePrompt({ text, onYes, onNo, duplicate = false }: { text: string; onYes: () => void; onNo: () => void; duplicate?: boolean }) {
+export function SavePhrasePrompt({ text, onYes, onNo }: { text: string; onYes: () => void; onNo: () => void }) {
   useEffect(() => {
     const t = window.setTimeout(onNo, 10_000)
     return () => window.clearTimeout(t)
   }, [text, onNo, onYes])
   return (
     <div className="save-phrase-prompt" role="dialog" aria-label="Add this to your saved phrases?" data-testid="save-phrase-prompt">
-      <p>{duplicate ? 'This has already been added. Do you want to replace it?' : 'Add this to your saved phrases?'}</p>
+      <p>Add this to your saved phrases?</p>
       <div className="row" style={{ justifyContent: 'center' }}>
-        <button type="button" className="btn" onClick={onYes}>{duplicate ? 'Replace' : 'Yes'}</button>
-        <button type="button" className="btn secondary" onClick={onNo} autoFocus data-default="no">{duplicate ? 'Cancel' : 'No'}</button>
+        <button type="button" className="btn" onClick={onYes}>Yes</button>
+        <button type="button" className="btn secondary" onClick={onNo} autoFocus data-default="no">No</button>
       </div>
     </div>
   )

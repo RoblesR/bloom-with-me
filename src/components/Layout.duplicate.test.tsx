@@ -25,22 +25,14 @@ beforeEach(() => { localStorage.clear(); setStore(new MemoryStore()) })
 afterEach(() => cleanup())
 
 describe('adding a card that already exists', () => {
-  it('a grown-up gets "already been added… replace?" with Replace and Cancel; Replace updates the existing card', async () => {
+  it('a grown-up typing a phrase that is already saved gets no save or replace prompt; it plays as the existing card', async () => {
     await seed([['a', "Do you want to go to McDonald's?"]])
     mount({ parent: adult })
     await speak('do you want to go to mcdonalds')
-    const dlg = await screen.findByRole('dialog', { name: /add this to your saved phrases/i })
-    await waitFor(() => expect(dlg).toHaveTextContent('This has already been added. Do you want to replace it?'))
-    tap(screen.getByRole('button', { name: 'Replace' }))
-    await waitFor(async () => expect((await listPhrases()).filter((p) => /mcdonald/i.test(p.text))).toHaveLength(1))
-    expect((await listPhrases())[0].text).toBe('do you want to go to mcdonalds')
-  })
-  it('Cancel adds nothing', async () => {
-    await seed([['a', "Do you want to go to McDonald's?"]])
-    mount({ parent: adult })
-    await speak("Do you want to go to McDonald's")
-    await screen.findByText('This has already been added. Do you want to replace it?')
-    tap(screen.getByRole('button', { name: 'Cancel' }))
+    await screen.findByRole('dialog', { name: /saying: do you want to go to mcdonalds/i })
+    await new Promise((r) => setTimeout(r, 80))
+    expect(screen.queryByTestId('save-phrase-prompt')).toBeNull()
+    expect(screen.queryByText(/already been added/i)).toBeNull()
     expect((await listPhrases()).map((p) => p.text)).toEqual(["Do you want to go to McDonald's?"])
   })
   it('a new phrase still gets the normal add prompt', async () => {
@@ -49,7 +41,7 @@ describe('adding a card that already exists', () => {
     await speak('I want juice')
     expect(await screen.findByText('Add this to your saved phrases?')).toBeInTheDocument()
   })
-  it('kids (signed out) never see the replace prompt', async () => {
+  it('kids (signed out) never get a prompt for a phrase that is already saved', async () => {
     await seed([['a', "Do you want to go to McDonald's?"]])
     mount({})
     await speak("Do you want to go to McDonald's")
