@@ -42,13 +42,13 @@ export function TripleOutput({ phrase, nonce, onChildResponse }: TripleOutputPro
   const signLanguages = typedIn === 'en' ? langs.map(signLanguageOf) : [signLanguageOf(typedIn)]
 
   return (
+    <>
     <section className="triple" aria-label={`Saying: ${phrase}`}>
       <div className="triple-picture card">
         <h2 className="sr-only">Picture</h2>
         {plan.picture.kind === 'single' ? (
           <>
             <PhotoOrPictogram card={plan.picture.card} size={220} />
-            <CardPictureControls card={plan.picture.card} />
           </>
         ) : (
           <div className="choices" role="group" aria-label="Choices">
@@ -58,7 +58,6 @@ export function TripleOutput({ phrase, nonce, onChildResponse }: TripleOutputPro
                   <PhotoOrPictogram card={card} size={170} />
                   <span className="choice-label">{card.label}</span>
                 </button>
-                <CardPictureControls card={card} />
               </div>
             ))}
           </div>
@@ -83,5 +82,11 @@ export function TripleOutput({ phrase, nonce, onChildResponse }: TripleOutputPro
         </button>
       </div>
     </section>
+    <div className="card-controls-below" data-testid="below-card-controls">
+      {(plan.picture.kind === 'single' ? [plan.picture.card] : plan.picture.cards).map((card) => (
+        <CardPictureControls key={card.photoKey} card={card} />
+      ))}
+    </div>
+    </>
   )
 }

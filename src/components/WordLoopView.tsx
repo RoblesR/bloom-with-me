@@ -167,13 +167,10 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
       <div className="wordloop-top">
         <FlipCard text={word} className="flip-word-card">
         <article className="word-card" aria-label={`Word ${word}`}>
-          <span className={`word-card-art${celebrating ? ' is-celebrating' : ''}`} data-testid="word-card-art">
+          <span className={`word-card-art${celebrating ? ' is-celebrating' : ''}`} data-testid="word-card-art" onClick={() => setCheerCount((n) => n + 1)}>
             <span className="celebrate-petals" aria-hidden="true" />
             <WordPicture word={word} size={160} />
           </span>
-          <CardPictureControls card={wordPictureCard(word)} showAnimation={false} />
-          <CelebrationOverlay keys={wordAnimationKeys(word)} word={word} trigger={cheerCount} />
-          <WordAnimationControls word={word} />
           {editGate && grownUpAccount && (
             <GrownUpGate reason="To change this card" onCancel={() => { setEditGate(false); pendingEdit.current = null }} onPass={() => {
               setEditGate(false); setGrownUpMode(true)
@@ -185,7 +182,6 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
               <span key={k} className={letterCls(k)} style={letterStyle(l, k)} aria-current={(tracing || phase === 'fingerspell') && k === index ? 'true' : undefined}>{show(l)}</span>
             ))}
           </p>
-          <DefinitionEditor text={word} />
         </article>
         </FlipCard>
         <section className="sign-panel" aria-label="Sign panel">
@@ -236,6 +232,12 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
             resetSignal={retryLetter}
             onComplete={loop.letterTraced} />
         </InkRegion>
+      </div>
+      <CelebrationOverlay keys={wordAnimationKeys(word)} word={word} trigger={cheerCount} />
+      <div className="word-controls-below-trace" data-testid="below-trace-controls">
+        <CardPictureControls card={wordPictureCard(word)} showAnimation={false} />
+        <WordAnimationControls word={word} />
+        <DefinitionEditor text={word} />
       </div>
       {gateOpen && canContribute && <GrownUpGate onCancel={() => setGateOpen(false)} onPass={() => { setGateOpen(false); setClipOpen(true) }} />}
       {clipOpen && (canEditClips || canContribute) && (

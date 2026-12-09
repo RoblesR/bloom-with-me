@@ -752,3 +752,21 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
 .flip-word-card { display: flex; min-width: 0; min-height: 0; }
 .flip-word-card > .flip-inner > .flip-front > .word-card { height: 100%; }
 .flip-phrase { width: 100%; }
+.celebration-video-wrap { position: relative; display: flex; justify-content: center; }
+.celebration-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 1.3rem; }
+.word-controls-below-trace, .card-controls-below { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
+.flip-back { flex-direction: column; gap: .4rem; }
+.flip-back-media { position: relative; display: flex; justify-content: center; max-width: 100%; max-height: 60%; }
+.flip-back-video { max-width: 100%; max-height: 100%; border-radius: 14px; object-fit: contain; }
+.flip-back-word { position: absolute; top: .25rem; left: 50%; transform: translateX(-50%); font-size: clamp(1.2rem, 4.5vw, 2.2rem); z-index: 2; }
+.flip-back > .neon-word:not(.flip-back-word) { position: static; font-size: clamp(1.4rem, 5vw, 2.4rem); }
+/* Keep the ↻ Flip button (bottom-left) from covering the back's definition. */
+.flip-back { padding-bottom: 2.6rem; }
+.flip-btn { background: rgba(255, 255, 255, .92); }
+
+/* Narrow phones: stack the back's content above the ↻ Flip button. */
+@media (max-width: 520px) {
+  .flip-back { padding-bottom: 2.9rem; }
+  .flip-back .flip-definition { font-size: .95rem; line-height: 1.25; }
+  .flip-back-media { max-height: 52%; }
+}

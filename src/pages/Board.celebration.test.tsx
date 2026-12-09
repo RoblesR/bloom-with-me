@@ -58,13 +58,13 @@ describe('card celebration pop-up on the Talk board', () => {
     await new Promise((r) => setTimeout(r, 40))
     expect(screen.queryByTestId('celebration-overlay')).toBeNull()
   })
-  it('reduced motion: no video, the word is shown static', async () => {
+  it('reduced motion: the saved video still shows, the word is shown static', async () => {
     window.matchMedia = ((q: string) => ({ matches: q.includes('prefers-reduced-motion'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as unknown as typeof window.matchMedia
     await saveCardAnimation(phrasePhotoKey('Apple'), new Blob([new Uint8Array(20)], { type: 'video/mp4' }))
     mount()
     tap(await appleCard())
     await screen.findByTestId('celebration-overlay')
-    expect(screen.queryByTestId('celebration-video')).toBeNull()
+    expect(screen.getByTestId('celebration-video')).toBeInTheDocument()
     expect(screen.getByTestId('neon-word')).toHaveClass('is-static')
   })
 })

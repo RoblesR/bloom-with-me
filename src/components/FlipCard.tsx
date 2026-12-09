@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { builtInDefinition, getCustomDefinition, mediaVersion, onCardMediaChange, setCustomDefinition } from '../lib/cards/definitions'
 import { useGrownUpAccount } from './CardPictureControls'
+import { useCardAnimation, neonLetters, prefersReducedMotion } from './CelebrationOverlay'
+import { wordAnimationKeys } from './CelebrationAnimation'
 import { isGrownUpMode, requestEdit } from '../lib/board/boardAccess'
 
 const SWIPE_PX = 40
@@ -28,7 +30,8 @@ export function FlipCard({ text, children, className = '' }: { text: string; chi
   const start = useRef<{ x: number; y: number } | null>(null)
   const swiped = useRef(false)
   useEffect(() => { setFlipped(false) }, [text])
-  if (!def) return <>{children}</>
+  const anim = useCardAnimation(wordAnimationKeys(text)).anim
+  if (!def && !anim) return <>{children}</>
   const flip = () => setFlipped((f) => !f)
   return (
     <div className={`flip-card ${className}`} data-testid="flip-card" data-flipped={flipped}
@@ -43,6 +46,7 @@ export function FlipCard({ text, children, className = '' }: { text: string; chi
       <div className="flip-inner">
         <div className="flip-face flip-front" aria-hidden={flipped}>{children}</div>
         <div className="flip-face flip-back" aria-hidden={!flipped} data-testid="flip-back">
+          <FlipBackMedia text={text} active={flipped} />
           <p className="flip-definition">{def}</p>
         </div>
       </div>
@@ -50,6 +54,45 @@ export function FlipCard({ text, children, className = '' }: { text: string; chi
         onClick={(e) => { e.stopPropagation(); flip() }}>
         <span aria-hidden="true">↻</span> Flip
       </button>
+    </div>
+  )
+}
+
+/** Back of the card: the saved celebration video (small) with the word in neon at the top of it; without a video, the word in neon. */
+function FlipBackMedia({ text, active }: { text: string; active: boolean }) {
+  const { anim, neonText } = useCardAnimation(wordAnimationKeys(text))
+  const ref = useRef<HTMLVideoElement>(null)
+  const reduced = prefersReducedMotion()
+  const [needsPlay, setNeedsPlay] = useState(false)
+  const isVideo = !!anim?.type.startsWith('video/')
+  useEffect(() => {
+    const v = ref.current
+    if (!v || !isVideo) return
+    if (active && !reduced) {
+      try { v.currentTime = 0 } catch { /* not seekable yet */ }
+      v.muted = true
+      const p = v.play?.()
+      if (p && typeof p.catch === 'function') p.catch(() => setNeedsPlay(true))
+    } else {
+      v.pause?.()
+    }
+  }, [active, isVideo, reduced, anim?.url])
+  const shown = neonText?.trim() || text
+  const word = (
+    <p className="neon-word flip-back-word is-static" aria-label={shown} data-testid="flip-back-word">
+      {neonLetters(shown).map((ch, i) => <span key={i} aria-hidden="true" className={`neon-letter neon-${i % 4}`}>{ch === ' ' ? '\u00a0' : ch}</span>)}
+    </p>
+  )
+  if (!anim) return word
+  return (
+    <div className="flip-back-media" data-testid="flip-back-media">
+      {isVideo
+        ? <video ref={ref} className="flip-back-video" data-testid="flip-back-video" src={anim.url} muted playsInline loop preload="auto" autoPlay={active && !reduced} />
+        : <img className="flip-back-video" src={anim.url} alt="" />}
+      {word}
+      {isVideo && (reduced || needsPlay) && (
+        <button type="button" className="btn celebration-play" data-testid="flip-back-play" onClick={(e) => { e.stopPropagation(); ref.current?.play?.().then(() => setNeedsPlay(false)).catch(() => {}) }}>▶ Play</button>
+      )}
     </div>
   )
 }
