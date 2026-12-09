@@ -1,4 +1,8 @@
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Pictogram, PICTOGRAM_LABELS } from './Pictogram'
+import { getPhoto } from '../lib/board/photos'
+import { mediaVersion, onCardMediaChange } from '../lib/board/cardMedia'
+import { phrasePhotoKey, photoKey } from '../lib/board/plan'
 import { pictogramFor } from '../lib/board/concepts'
 
 const F = '#1E4A32', S = '#6E8F62', C = '#B84332', G = '#C8922A', W = '#FFFDF8'
@@ -59,8 +63,27 @@ function Cat({ label, size }: { label: string; size: number }) {
  * Original pictures for the word card. Known words get a dedicated drawing; everything
  * else reuses the board pictogram for that idea. No third-party or generated art.
  */
+/** Picture keys for a homework word: the Talk board phrase key first, then its own word key. */
+export const wordPictureKeys = (word: string) => [phrasePhotoKey(word), `word-${photoKey(word)}`]
+
 export function WordPicture({ word, size = 160 }: { word: string; size?: number }) {
   const label = word.trim() || 'word'
+  // A grown-up's own picture for this word (same storage as the Talk board card), if there is one.
+  const version = useSyncExternalStore(onCardMediaChange, mediaVersion, mediaVersion)
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  useEffect(() => {
+    let alive = true
+    let made: string | null = null
+    ;(async () => {
+      for (const k of wordPictureKeys(word)) {
+        const b = await getPhoto(k)
+        if (b) { made = URL.createObjectURL(b); break }
+      }
+      if (alive) setPhotoUrl(made)
+    })()
+    return () => { alive = false; if (made) URL.revokeObjectURL(made) }
+  }, [word, version])
+  if (photoUrl) return <img src={photoUrl} alt={label} width={size} height={size} style={{ objectFit: 'cover', borderRadius: 18 }} data-testid="word-photo" />
   const key = word.toUpperCase().replace(/[^A-Z]/g, '')
   if (key === 'APPLE') return <Apple label={label} size={size} />
   if (key === 'DOG') return <Dog label={label} size={size} />

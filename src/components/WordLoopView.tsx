@@ -17,7 +17,9 @@ import { SignClipDialog } from './SignClipDialog'
 import { GrownUpGate } from './GrownUpGate'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { takeClipResume } from '../lib/sign/clipAccess'
-import { useGrownUpAccount } from './CardPictureControls'
+import { CardPictureControls, useGrownUpAccount } from './CardPictureControls'
+import { phrasePhotoKey, photoKey } from '../lib/board/plan'
+import { pictogramFor } from '../lib/board/concepts'
 import { setGateRequester, setGrownUpMode } from '../lib/board/boardAccess'
 
 /** Which sign language is on the panel: always labeled, so an LSM gap is never mistaken for ASL. */
@@ -95,6 +97,9 @@ export interface WordLoopViewProps extends UseWordLoopOptions {
 }
 
 /** The shared word experience: trace each letter, then fingerspell, praise, sign, say. */
+/** The homework word's picture card: same photo key as its Talk board card, so a picture changed here shows there too. */
+const wordPictureCard = (word: string) => ({ label: word.toLowerCase(), pictogram: pictogramFor(word), photoKey: phrasePhotoKey(word), legacyPhotoKey: `word-${photoKey(word)}` })
+
 export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLabel, ...opts }: WordLoopViewProps) {
   const loop = useWordLoop(word, { ...opts, onLetterTraced: (l, i) => { opts.onLetterTraced?.(l, i); cheer() } })
   const { state, view } = loop
@@ -169,6 +174,7 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
             <WordPicture word={word} size={160} />
             <CelebrationAnimation keys={wordAnimationKeys(word)} play={celebrating || letterCheer > 0} />
           </span>
+          <CardPictureControls card={wordPictureCard(word)} showAnimation={false} />
           <WordAnimationControls word={word} />
           {editGate && grownUpAccount && (
             <GrownUpGate reason="To change this card" onCancel={() => { setEditGate(false); pendingEdit.current = null }} onPass={() => {

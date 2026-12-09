@@ -435,6 +435,19 @@ function AddCard({ subject, onAdd }: { subject: LessonSubject; onAdd: (c: Lesson
   const [word, setWord] = useState('')
   const [pic, setPic] = useState<PictogramId>(CARD_LIBRARY[subject.kind][0]?.pictogram ?? 'talk')
   const unused = CARD_LIBRARY[subject.kind].filter((c) => !subject.cards.some((x) => x.word === c.word))
+  // Same handling for the camera and the library: read the file as-is and add the card (as before).
+  const addPhotoCard = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    const r = new FileReader()
+    r.onload = () => {
+      const w = word.toUpperCase().replace(/[^A-Z ]/g, '').trim() || 'PHOTO'
+      onAdd({ id: uid('card_'), word: w, pictogram: pic, photo: String(r.result) })
+      setWord('')
+    }
+    r.readAsDataURL(f)
+  }
   return (
     <div className="stack">
       {unused.length > 0 && (
@@ -453,19 +466,14 @@ function AddCard({ subject, onAdd }: { subject: LessonSubject; onAdd: (c: Lesson
             {CARD_LIBRARY[subject.kind].map((c) => <option key={c.pictogram} value={c.pictogram}>{c.word.toLowerCase()}</option>)}
           </select>
         </label>
-        <label className="btn small secondary">Photo
-          <input type="file" accept="image/*" hidden onChange={(e) => {
-            const f = e.target.files?.[0]
-            if (!f) return
-            const r = new FileReader()
-            r.onload = () => {
-              const w = word.toUpperCase().replace(/[^A-Z ]/g, '').trim() || 'PHOTO'
-              onAdd({ id: uid('card_'), word: w, pictogram: pic, photo: String(r.result) })
-              setWord('')
-            }
-            r.readAsDataURL(f)
-          }} />
-        </label>
+        <span className="row" role="group" aria-label="Photo for the new card" style={{ gap: '.3rem' }}>
+          <label className="btn small secondary">Take a photo
+            <input type="file" accept="image/*" capture="environment" hidden aria-label="Take a photo for the new card" onChange={addPhotoCard} />
+          </label>
+          <label className="btn small secondary">Choose a picture
+            <input type="file" accept="image/*" hidden aria-label="Choose a picture for the new card" onChange={addPhotoCard} />
+          </label>
+        </span>
         <button className="btn small" type="submit">Add card</button>
       </form>
     </div>
@@ -481,6 +489,7 @@ function FreeDrawing({ onBack }: { onBack: () => void }) {
   const [color, setColor] = useState<string>(CRAYONS[0].value)
   const [size, setSize] = useState(10)
   const [bg, setBg] = useState<string | null>(null)
+  const useWorksheet = (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setBg(URL.createObjectURL(f)) }
   const [crayonsOpen, setCrayonsOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [shareError, setShareError] = useState('')
@@ -661,7 +670,10 @@ function FreeDrawing({ onBack }: { onBack: () => void }) {
         </button>
         <label>Crayon size<input type="range" min={4} max={30} value={size} onChange={(e) => setSize(Number(e.target.value))} /></label>
         <label className="btn small secondary" style={{ flexDirection: 'row' }}>
-          Worksheet photo<input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setBg(URL.createObjectURL(f)) }} />
+          Take a photo<input type="file" accept="image/*" capture="environment" hidden aria-label="Take a photo of the worksheet" onChange={useWorksheet} />
+        </label>
+        <label className="btn small secondary" style={{ flexDirection: 'row' }}>
+          Choose a picture<input type="file" accept="image/*" hidden aria-label="Choose a worksheet picture" onChange={useWorksheet} />
         </label>
         <button type="button" className="btn small secondary" onClick={clear}>Clear</button>
         {bg && <button type="button" className="btn small secondary" onClick={() => setBg(null)}>Remove photo</button>}

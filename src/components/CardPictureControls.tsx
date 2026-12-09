@@ -19,7 +19,7 @@ export function useGrownUpAccount(): boolean {
  * They are visible to grown-up accounts even before edit mode; tapping one asks the grown-up question first.
  * A locked picture hides the change controls until a grown-up unlocks it (which also needs edit mode).
  */
-export function CardPictureControls({ card }: { card: PictureCard }) {
+export function CardPictureControls({ card, showAnimation = true }: { card: PictureCard; showAnimation?: boolean }) {
   const grownUp = useGrownUpAccount()
   const editOn = useGrownUpMode()
   const v = useMediaVersion()
@@ -66,10 +66,10 @@ export function CardPictureControls({ card }: { card: PictureCard }) {
               Remove picture<span className="sr-only"> for {card.label}</span>
             </button>
           )}
-          <button type="button" className="btn small secondary" onClick={guard(() => anim.current?.click())}>
+          {showAnimation && <button type="button" className="btn small secondary" onClick={guard(() => anim.current?.click())}>
             {hasAnim ? 'Replace animation' : 'Add animation'}<span className="sr-only"> for {card.label}</span>
-          </button>
-          {hasAnim && (
+          </button>}
+          {showAnimation && hasAnim && (
             <button type="button" className="btn small secondary" onClick={guard(() => { void removeCardAnimation(key) })}>Remove animation<span className="sr-only"> for {card.label}</span></button>
           )}
           <button type="button" className="btn small secondary" onClick={guard(() => { void setCardLocked(key, true) })}>🔒 Lock picture<span className="sr-only"> for {card.label}</span></button>
@@ -83,11 +83,11 @@ export function CardPictureControls({ card }: { card: PictureCard }) {
             if (!f || !isGrownUpMode()) return
             try { await savePhoto(key, await compressImage(f)); setHasPhoto(true); setError('') } catch (err) { fail(err) }
           }} />
-          <input ref={anim} type="file" accept="image/gif,image/webp,video/mp4,video/webm" hidden aria-label={`Animation file for ${card.label}`} onChange={async (e) => {
+          {showAnimation && <input ref={anim} type="file" accept="image/gif,image/webp,video/mp4,video/webm" hidden aria-label={`Animation file for ${card.label}`} onChange={async (e) => {
             const f = e.target.files?.[0]; e.target.value = ''
             if (!f || !isGrownUpMode()) return
             try { await saveCardAnimation(key, f); setError('') } catch (err) { fail(err) }
-          }} />
+          }} />}
         </div>
       )}
       {error && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 700, margin: 0 }}>{error}</p>}

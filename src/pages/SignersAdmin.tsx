@@ -18,7 +18,15 @@ function SignerEditor({ signer, onSave }: { signer: FeaturedSigner; onSave: (s: 
     <form className="stack" onSubmit={(e) => { e.preventDefault(); onSave(s) }}>
       <div className="row">
         <label>Name<input value={s.name} onChange={(e) => set('name', e.target.value)} required /></label>
-        <label>Photo<input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) set('photo', f) }} /></label>
+        <div className="row" role="group" aria-label="Signer photo" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+          <span>Photo</span>
+          <label className="btn small secondary">Take a photo
+            <input type="file" accept="image/*" capture="environment" hidden aria-label="Take a photo of the signer" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) set('photo', f) }} />
+          </label>
+          <label className="btn small secondary">Choose a picture
+            <input type="file" accept="image/*" hidden aria-label="Choose a picture of the signer" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) set('photo', f) }} />
+          </label>
+        </div>
       </div>
       <label>Short bio<textarea rows={3} value={s.bio} onChange={(e) => set('bio', e.target.value)} /></label>
       <label>Social links, one per line as "Label | URL" (e.g. TikTok @handle | https://www.tiktok.com/@handle)

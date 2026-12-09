@@ -130,7 +130,16 @@ export function Profiles() {
             <p className="muted" style={{ margin: 0 }}>Bloom suggests these as the spoken languages (and their sign languages). You can still pick any combination in the top bar.</p>
             <HomeLanguages idPrefix="home-new" value={home} onChange={setHome} />
           </fieldset>
-          <label>Photo (optional, {cloudConfigured ? 'private to your family account' : 'stays on this device'})<input type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} /></label>
+          <div className="row" role="group" aria-label="Child photo" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+            <span>Photo (optional, {cloudConfigured ? 'private to your family account' : 'stays on this device'})</span>
+            <label className="btn small secondary">Take a photo
+              <input type="file" accept="image/*" capture="environment" hidden aria-label="Take a photo of the child" onChange={(e) => { setPhoto(e.target.files?.[0] ?? null); e.target.value = '' }} />
+            </label>
+            <label className="btn small secondary">Choose a picture
+              <input type="file" accept="image/*" hidden aria-label="Choose a picture of the child" onChange={(e) => { setPhoto(e.target.files?.[0] ?? null); e.target.value = '' }} />
+            </label>
+            {photo && <span className="muted small-print">Selected: {photo.name}</span>}
+          </div>
           <button className="btn" type="submit">Add child</button>
         </form>
       )}

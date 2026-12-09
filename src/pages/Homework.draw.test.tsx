@@ -57,7 +57,7 @@ describe('Free drawing', () => {
     expect(tools).toContainElement(screen.getByRole('button', { name: 'Weekly plan' }))
     expect(tools).toContainElement(screen.getByRole('button', { name: 'Crayons' }))
     expect(tools).toContainElement(screen.getByLabelText('Crayon size'))
-    expect(tools).toContainElement(screen.getByText('Worksheet photo'))
+    expect(tools).toContainElement(screen.getByText('Take a photo'))
     expect(tools).toContainElement(screen.getByRole('button', { name: 'Clear' }))
     fireEvent.click(screen.getByRole('button', { name: 'Weekly plan' }))
     expect(document.body).not.toHaveClass('no-scroll')
