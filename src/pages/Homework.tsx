@@ -17,9 +17,11 @@ import { loadSettings } from '../lib/settings'
 import type { PictogramId } from '../lib/board/concepts'
 import {
   CARD_LIBRARY, FRAMES, clearFamilyWeek, fillFrame, getProgress, getWeekPlan,
-  lessonTitleOf, markCardDone, moveCard, saveFamilyWeek, saveOrgWeek,
+  lessonTitleOf, markCardDone, getCurrentSet, advanceCurrentSet, MAX_SET, moveCard, saveFamilyWeek, saveOrgWeek,
   type LessonCard, type LessonSubject, type SubjectKind, type WeekPlan,
 } from '../lib/lessons/lessons'
+import { GrownUpGate } from '../components/GrownUpGate'
+import { canManageBoard } from '../lib/board/boardAccess'
 
 const CRAYONS = [
   { name: 'Red', value: '#E23C3C' },
@@ -164,8 +166,19 @@ function CrayonSwatch({ name, value, selected, onSelect }: { name: string; value
 /** Weekly 3-subject homework: sentence frames, vocab flashcards, whole-word trace, then the full sentence. Free drawing stays as a secondary tool. */
 export function Homework() {
   const { child } = useCurrentChild()
-  const { parent, isAdmin } = useSession()
+  const { parent, isAdmin, isStaff, isTeacher, isSigner } = useSession()
   const [week, setWeek] = useState(1)
+  /** The child's current set (lessons:current:<childId>); the page opens on it. Null = no child chosen. */
+  const [current, setCurrent] = useState<number | null>(null)
+  const [unlockGate, setUnlockGate] = useState(false)
+  const canUnlock = !!parent && canManageBoard({ signedIn: true, isAdmin, isStaff, isTeacher, isSigner })
+  useEffect(() => {
+    let alive = true
+    setUnlockGate(false)
+    if (!child) { setCurrent(null); return }
+    getCurrentSet(child.id).then((n) => { if (alive) { setCurrent(n); setWeek(n) } })
+    return () => { alive = false }
+  }, [child?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const [plan, setPlan] = useState<WeekPlan | null>(null)
   const [done, setDone] = useState<string[]>([])
   const [mode, setMode] = useState<Mode>('plan')
@@ -256,6 +269,24 @@ export function Homework() {
           <button type="button" className="btn small secondary" onClick={() => setMode('draw')}>Free drawing</button>
         </TopBarTools>
       </div>
+      {child && current !== null && (
+        <div className="row" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          <span className="badge" data-testid="current-set" aria-label={`${child.name} is on set ${current}`}>Set {current}</span>
+          {canUnlock && current < MAX_SET && (
+            <button type="button" className="btn small" onClick={() => setUnlockGate(true)}>Mark as learned — unlock next set</button>
+          )}
+          {canUnlock && current >= MAX_SET && <span className="muted small-print">This is the last set.</span>}
+        </div>
+      )}
+      {unlockGate && canUnlock && child && (
+        <GrownUpGate reason={`To mark set ${current} as learned and unlock set ${Math.min(MAX_SET, (current ?? 1) + 1)} for ${child.name}`}
+          onCancel={() => setUnlockGate(false)}
+          onPass={async () => {
+            setUnlockGate(false)
+            const n = await advanceCurrentSet(child.id)
+            setCurrent(n); setWeek(n); setNotice(`${child.name} is now on set ${n}.`)
+          }} />
+      )}
       <p className="muted">Each week has three subjects. Open one to hear and see its sentence, then trace each word and use it in the sentence.</p>
       {notice && <p className="notice" role="status">{notice}</p>}
       {!plan ? <p className="muted">Loading this week’s plan…</p> : (

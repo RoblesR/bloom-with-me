@@ -145,6 +145,22 @@ export async function clearFamilyWeek(week: number): Promise<void> {
   await getStore().del(familyWeekKey(week))
 }
 
+/** Highest set (week) number. */
+export const MAX_SET = 40
+/** The set each child is on. Only a grown-up moves it (no timer). Synced with the rest of lessons:* (family scope). */
+export const currentSetKey = (childId: string) => `lessons:current:${childId}`
+
+export async function getCurrentSet(childId: string): Promise<number> {
+  const n = Number(await getStore().get<number>(currentSetKey(childId)))
+  return Number.isFinite(n) && n >= 1 ? Math.min(MAX_SET, Math.floor(n)) : 1
+}
+/** Mark the child's current set as learned: moves them to set+1 (capped at MAX_SET). Returns the new set. */
+export async function advanceCurrentSet(childId: string): Promise<number> {
+  const next = Math.min(MAX_SET, (await getCurrentSet(childId)) + 1)
+  await getStore().set(currentSetKey(childId), next)
+  return next
+}
+
 export async function getProgress(childId: string, week: number): Promise<WeekProgress> {
   const all = (await getStore().get<WeekProgress[]>(progressKey(childId))) ?? []
   return all.find((p) => p.week === week) ?? { childId, week, done: [] }
