@@ -222,7 +222,7 @@ export default function App() {
   const items = [...nav, ...(parent ? parentNav : []), ...(isTeacher === true ? [{ to: '/classroom', label: 'Classroom' }] : []), ...(isStaff ? [{ to: '/staff', label: 'Staff dashboard' }] : []), ...(isAdmin ? adminNav : [])]
 
   return (
-    <SessionContext.Provider value={{ parent, setParent, isAdmin, isSigner, isStaff, signOut }}>
+    <SessionContext.Provider value={{ parent, setParent, isAdmin, isSigner, isStaff, isTeacher: isTeacher === true, signOut }}>
       <CurrentChildContext.Provider value={{ child, setChild }}>
         <Layout nav={items} right={right} kiosk={kiosk}>
           {restoring && GATED.test(location.pathname)

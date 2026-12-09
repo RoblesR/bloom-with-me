@@ -10,6 +10,8 @@ export interface SessionValue {
   isSigner?: boolean
   /** Staff (BII / teacher / staff) or admin: can open the staff dashboard. */
   isStaff?: boolean
+  /** Teacher account (classroom mode). */
+  isTeacher?: boolean
   signOut: () => Promise<void>
 }
 export const SessionContext = createContext<SessionValue>({ parent: null, setParent: () => {}, isAdmin: false, signOut: async () => {} })

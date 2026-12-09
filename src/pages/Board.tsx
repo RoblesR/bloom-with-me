@@ -7,13 +7,24 @@ import { mainSubject } from '../lib/board/subject'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { ConfusionDetector, logConfusion } from '../lib/confusion/confusion'
 import { planOutput } from '../lib/board/plan'
+import { useSession } from '../lib/auth/Session'
+import { GrownUpGate } from '../components/GrownUpGate'
+import { canManageBoard } from '../lib/board/boardAccess'
 import { greeting } from '../lib/profile/children'
 import { deletePhrase, isSeedPhrase, listPhrases, onPhrasesChange, rankPhrases, recordUse, resetSeedPhrases, undoDeletePhrase, updatePhrase, type SavedPhrase } from '../lib/phrases/phrases'
 
 export function Board() {
   const { child } = useCurrentChild()
   const [current, setCurrent] = useState<{ phrase: string; nonce: number } | null>(null)
-  const [parentMode, setParentMode] = useState(false)
+  const { parent, isAdmin, isStaff, isTeacher, isSigner } = useSession()
+  const allowed = canManageBoard({ signedIn: !!parent, isAdmin, isStaff, isTeacher, isSigner })
+  const [unlocked, setUnlocked] = useState(false)
+  const [gateOpen, setGateOpen] = useState(false)
+  /** Grown-up mode (edit, remove, add photos): only for an allowed account that passed the grown-up gate. */
+  const parentMode = unlocked && allowed
+  // Kid mode again: picking another child, or losing the grown-up session, locks editing.
+  useEffect(() => { setUnlocked(false); setGateOpen(false) }, [child?.id, parent?.id])
+  useEffect(() => { if (!allowed) setUnlocked(false) }, [allowed])
   const [phrases, setPhrases] = useState<SavedPhrase[]>([])
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null)
   const [undo, setUndo] = useState<string | null>(null)
@@ -62,29 +73,30 @@ export function Board() {
     <div className="stack">
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <h1>{child ? greeting(child.name) : 'Talk board'}</h1>
-        <TopBarTools>
+        {allowed && <TopBarTools>
           <label className="row topbar-toggle" style={{ flexDirection: 'row', fontWeight: 700 }}>
-            <input type="checkbox" checked={parentMode} onChange={(e) => setParentMode(e.target.checked)} style={{ width: 28, minHeight: 28 }} />
+            <input type="checkbox" checked={parentMode} onChange={(e) => { if (!allowed) return; if (e.target.checked) setGateOpen(true); else setUnlocked(false) }} style={{ width: 28, minHeight: 28 }} />
             Grown-up mode (add photos, edit phrases)
           </label>
-        </TopBarTools>
+        </TopBarTools>}
       </div>
       {current && <TripleOutput phrase={current.phrase} nonce={current.nonce} parentMode={parentMode} onChildResponse={() => detector.current!.onResponse()} />}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 className="sr-only">Saved phrases, most used first</h2>
-        <button type="button" className="btn small secondary" onClick={async () => { await resetSeedPhrases(); refresh() }}>Reset starter phrases</button>
+        {parentMode && <button type="button" className="btn small secondary" onClick={async () => { if (!parentMode) return; await resetSeedPhrases(); refresh() }}>Reset starter phrases</button>}
       </div>
-      {undo && (
+      {gateOpen && allowed && <GrownUpGate reason="To edit or remove phrases" onCancel={() => setGateOpen(false)} onPass={() => { setGateOpen(false); setUnlocked(true) }} />}
+      {undo && parentMode && (
         <p className="notice" role="status">
           Removed “{undo}”.
-          <button type="button" className="btn small" onClick={async () => { await undoDeletePhrase(); setUndo(null); refresh() }}>Undo</button>
+          <button type="button" className="btn small" onClick={async () => { if (!parentMode) return; await undoDeletePhrase(); setUndo(null); refresh() }}>Undo</button>
         </p>
       )}
       <div className="phrase-grid" role="list" aria-label="Saved phrases, most used first">
         {phrases.map((p) => (
           <div role="listitem" key={p.id} className="stack" style={{ gap: '.3rem' }}>
-            {editing?.id === p.id ? (
-              <form className="stack" onSubmit={async (e) => { e.preventDefault(); await updatePhrase(p.id, editing.text); setEditing(null); refresh() }}>
+            {parentMode && editing?.id === p.id ? (
+              <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (!parentMode) return; await updatePhrase(p.id, editing.text); setEditing(null); refresh() }}>
                 <label>
                   <span className="sr-only">Edit phrase</span>
                   <input value={editing.text} onChange={(e) => setEditing({ id: p.id, text: e.target.value })} aria-label="Edited phrase" />
@@ -101,11 +113,11 @@ export function Board() {
                   <span>{p.text}</span>
                 </button>
                 <div className="row" style={{ gap: '.3rem' }}>
-                  <button type="button" className="btn small secondary" aria-label={`Edit ${p.text}`} onClick={() => setEditing({ id: p.id, text: p.text })}>✎</button>
-                  <button type="button" className="btn small secondary" onClick={async () => { const gone = await deletePhrase(p.id); setUndo(gone?.text ?? p.text); refresh() }}>
+                  {parentMode && <button type="button" className="btn small secondary" aria-label={`Edit ${p.text}`} onClick={() => { if (parentMode) setEditing({ id: p.id, text: p.text }) }}>✎</button>}
+                  {parentMode && <button type="button" className="btn small secondary" onClick={async () => { if (!parentMode) return; const gone = await deletePhrase(p.id); setUndo(gone?.text ?? p.text); refresh() }}>
                     Remove<span className="sr-only"> {p.text}</span>
-                  </button>
-                  {isSeedPhrase(p) && p.seedOf && p.text !== p.seedOf && (
+                  </button>}
+                  {parentMode && isSeedPhrase(p) && p.seedOf && p.text !== p.seedOf && (
                     <span className="muted small-print">Starter phrase</span>
                   )}
                 </div>

@@ -1,0 +1,125 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { Board } from './Board'
+import { TopBarSlot } from '../components/TopBar'
+import { SessionContext, type SessionValue } from '../lib/auth/Session'
+import { CurrentChildContext } from '../lib/profile/CurrentChild'
+import { canManageBoard } from '../lib/board/boardAccess'
+import { MemoryStore, setStore } from '../lib/storage/store'
+import { listPhrases } from '../lib/phrases/phrases'
+import type { ChildProfile } from '../lib/profile/types'
+
+vi.mock('../lib/i18n/say', () => ({ sayPhrase: () => {}, sayLine: () => {} }))
+vi.mock('../components/SignPanel', () => ({ SignPanel: () => null }))
+
+const tap = (el: HTMLElement) => fireEvent.click(el, { detail: 0 })
+const account = { id: 'u1', email: 'a@b.c' } as SessionValue['parent']
+const kid = { id: 'k1', name: 'Lia', sex: 'girl' } as unknown as ChildProfile
+
+function mount(session: Partial<SessionValue>, child: ChildProfile | null = null) {
+  const slot = document.createElement('div'); document.body.appendChild(slot)
+  const value: SessionValue = { parent: null, setParent: () => {}, isAdmin: false, signOut: async () => {}, ...session }
+  render(
+    <MemoryRouter><SessionContext.Provider value={value}><CurrentChildContext.Provider value={{ child, setChild: () => {} }}>
+      <TopBarSlot.Provider value={slot}><Board /></TopBarSlot.Provider>
+    </CurrentChildContext.Provider></SessionContext.Provider></MemoryRouter>)
+  return slot
+}
+const toggle = () => screen.queryByRole('checkbox', { name: /grown-up mode/i })
+const editBtns = () => screen.queryAllByRole('button', { name: /^edit /i })
+const removeBtns = () => screen.queryAllByRole('button', { name: /^remove/i })
+async function unlock() {
+  tap(toggle()!)
+  const dlg = screen.getByRole('dialog')
+  const m = /what is (\d+) × (\d+)/.exec(dlg.textContent ?? '')!
+  fireEvent.change(within(dlg).getByLabelText('Answer'), { target: { value: String(Number(m[1]) * Number(m[2])) } })
+  fireEvent.submit(dlg)
+  await waitFor(() => expect(toggle()).toBeChecked())
+}
+
+beforeEach(() => { localStorage.clear(); setStore(new MemoryStore()) })
+afterEach(() => { cleanup(); document.body.innerHTML = '' })
+
+describe('canManageBoard', () => {
+  it('allows parents, teachers, staff and admins; not signed-out visitors or signer-only accounts', () => {
+    expect(canManageBoard({ signedIn: true })).toBe(true)
+    expect(canManageBoard({ signedIn: true, isTeacher: true })).toBe(true)
+    expect(canManageBoard({ signedIn: true, isStaff: true })).toBe(true)
+    expect(canManageBoard({ signedIn: true, isAdmin: true, isSigner: true })).toBe(true)
+    expect(canManageBoard({ signedIn: true, isSigner: true })).toBe(false)
+    expect(canManageBoard({ signedIn: false, isAdmin: true })).toBe(false)
+  })
+})
+
+describe('talk board edit and remove', () => {
+  it('a signed-out visitor / kid can tap phrases but sees no Grown-up mode, Edit, Remove or Reset', async () => {
+    mount({})
+    await screen.findAllByRole('listitem')
+    expect(toggle()).toBeNull()
+    expect(editBtns()).toHaveLength(0)
+    expect(removeBtns()).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: /reset starter/i })).toBeNull()
+    // phrase buttons are still there to tap and speak
+    expect(screen.getAllByRole('button', { name: /thirsty/i }).length).toBeGreaterThan(0)
+    tap(screen.getAllByRole('button', { name: /thirsty/i })[0])
+    expect(removeBtns()).toHaveLength(0)
+  })
+
+  it('a signer-only account gets no edit rights on the board', async () => {
+    mount({ parent: account, isSigner: true })
+    await screen.findAllByRole('listitem')
+    expect(toggle()).toBeNull(); expect(removeBtns()).toHaveLength(0)
+  })
+
+  it('a parent is in kid mode until the grown-up gate is passed: no Edit/Remove, wrong answer stays locked', async () => {
+    mount({ parent: account }, kid) // kid mode on a parent's device
+    await screen.findAllByRole('listitem')
+    expect(editBtns()).toHaveLength(0); expect(removeBtns()).toHaveLength(0)
+    tap(toggle()!)
+    const dlg = screen.getByRole('dialog')
+    fireEvent.change(within(dlg).getByLabelText('Answer'), { target: { value: '1' } })
+    fireEvent.submit(dlg)
+    expect(screen.getByRole('alert')).toHaveTextContent(/not quite/i)
+    expect(editBtns()).toHaveLength(0); expect(removeBtns()).toHaveLength(0)
+    expect(toggle()).not.toBeChecked()
+  })
+
+  it('after the gate, a parent can edit and remove; turning Grown-up mode off hides them again', async () => {
+    mount({ parent: account }, kid)
+    await screen.findAllByRole('listitem')
+    await unlock()
+    const before = (await listPhrases()).length
+    expect(editBtns().length).toBeGreaterThan(0)
+    tap(removeBtns()[0])
+    await waitFor(async () => expect((await listPhrases()).length).toBe(before - 1))
+    tap(editBtns()[0])
+    fireEvent.change(screen.getByLabelText('Edited phrase'), { target: { value: 'Hello there' } })
+    fireEvent.submit(screen.getByLabelText('Edited phrase').closest('form')!)
+    await waitFor(async () => expect((await listPhrases()).some((p) => p.text === 'Hello there')).toBe(true))
+    tap(toggle()!)
+    expect(editBtns()).toHaveLength(0); expect(removeBtns()).toHaveLength(0)
+  })
+
+  it.each([['teacher', { isTeacher: true }], ['staff', { isStaff: true }], ['admin', { isAdmin: true }]])('%s accounts can unlock editing', async (_n, extra) => {
+    mount({ parent: account, ...extra })
+    await screen.findAllByRole('listitem')
+    await unlock()
+    expect(removeBtns().length).toBeGreaterThan(0)
+  })
+
+  it('switching the child locks editing again', async () => {
+    const slot = document.createElement('div'); document.body.appendChild(slot)
+    const value: SessionValue = { parent: account, setParent: () => {}, isAdmin: false, signOut: async () => {} }
+    const tree = (c: ChildProfile | null) => (
+      <MemoryRouter><SessionContext.Provider value={value}><CurrentChildContext.Provider value={{ child: c, setChild: () => {} }}>
+        <TopBarSlot.Provider value={slot}><Board /></TopBarSlot.Provider>
+      </CurrentChildContext.Provider></SessionContext.Provider></MemoryRouter>)
+    const { rerender } = render(tree(null))
+    await screen.findAllByRole('listitem')
+    await unlock()
+    expect(removeBtns().length).toBeGreaterThan(0)
+    rerender(tree(kid))
+    await waitFor(() => expect(removeBtns()).toHaveLength(0))
+  })
+})
