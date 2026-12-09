@@ -15,6 +15,7 @@ import { useSession } from '../lib/auth/Session'
 import { GrownUpGate } from '../components/GrownUpGate'
 import { CelebrationOverlay } from '../components/CelebrationOverlay'
 import { wordAnimationKeys } from '../components/CelebrationAnimation'
+import { DefinitionEditor, FlipCard } from '../components/FlipCard'
 import { canManageBoard, isGrownUpMode, requestEdit, setGateRequester, setGrownUpMode, useGrownUpMode, useViewerSex } from '../lib/board/boardAccess'
 import { useLanguages } from '../lib/i18n/langPrefs'
 import { translate } from '../lib/i18n/translations'
@@ -151,6 +152,7 @@ export function Board() {
                     <button type="button" className="btn small secondary" onClick={() => setEditing(null)}>Cancel</button>
                   </div>
                 </form>
+                <DefinitionEditor text={p.text} />
                 <div className="row" style={{ gap: '.3rem' }}>
                   <button type="button" className="btn small secondary" onClick={async () => { if (!allowed || !isGrownUpMode()) return; const gone = await deletePhrase(p.id); setEditing(null); setUndo(gone?.text ?? p.text); refresh() }}>
                     Remove<span className="sr-only"> {p.text}</span>
@@ -160,6 +162,7 @@ export function Board() {
             ) : (
               <>
                 <div className="phrase-box">
+                  <FlipCard text={p.text} className="flip-phrase">
                   <button type="button" className="phrase-btn" onClick={() => (parentMode ? openEdit(p) : play(p))} style={{ width: '100%' }}>
                     <PhrasePicture text={p.text} sex={sex} fallback={pictureId(p.text)} />
                     <span className="phrase-label">
@@ -167,6 +170,7 @@ export function Board() {
                       {subs(p.text).map((s) => <span key={s.lang} className="phrase-sub" lang={s.lang}>{s.text}</span>)}
                     </span>
                   </button>
+                  </FlipCard>
                   {allowed && (
                     <button type="button" className="phrase-pencil" aria-label={`Edit ${p.text}`} title="Edit this card" onClick={() => edit(() => openEdit(p))}>
                       <span aria-hidden="true">✏️</span>

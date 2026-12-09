@@ -6,6 +6,7 @@ import { WordTraceLine } from './WordTraceLine'
 import { WordPicture } from './WordPicture'
 import { wordAnimationKeys } from './CelebrationAnimation'
 import { CelebrationOverlay } from './CelebrationOverlay'
+import { DefinitionEditor, FlipCard } from './FlipCard'
 import { WordAnimationControls } from './WordAnimationControls'
 import { useWordLoop, type PanelView, type UseWordLoopOptions } from '../lib/wordloop/useWordLoop'
 import type { LoopState } from '../lib/wordloop/wordLoop'
@@ -164,6 +165,7 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
         )}
       </TopBarTools>
       <div className="wordloop-top">
+        <FlipCard text={word} className="flip-word-card">
         <article className="word-card" aria-label={`Word ${word}`}>
           <span className={`word-card-art${celebrating ? ' is-celebrating' : ''}`} data-testid="word-card-art">
             <span className="celebrate-petals" aria-hidden="true" />
@@ -183,7 +185,9 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
               <span key={k} className={letterCls(k)} style={letterStyle(l, k)} aria-current={(tracing || phase === 'fingerspell') && k === index ? 'true' : undefined}>{show(l)}</span>
             ))}
           </p>
+          <DefinitionEditor text={word} />
         </article>
+        </FlipCard>
         <section className="sign-panel" aria-label="Sign panel">
           <div className={`sign-stage-wrap${canEditClips ? ' is-editable' : ''}`}>
             <div className="sign-stage" aria-live="polite" data-testid="sign-stage">

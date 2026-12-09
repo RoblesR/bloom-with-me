@@ -1,0 +1,76 @@
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { builtInDefinition, getCustomDefinition, mediaVersion, onCardMediaChange, setCustomDefinition } from '../lib/cards/definitions'
+import { useGrownUpAccount } from './CardPictureControls'
+import { isGrownUpMode, requestEdit } from '../lib/board/boardAccess'
+
+const SWIPE_PX = 40
+
+/** The card's definition: a grown-up's own one if saved, else the hand-written one, else none. */
+export function useDefinition(text: string) {
+  const v = useSyncExternalStore(onCardMediaChange, mediaVersion, mediaVersion)
+  const [custom, setCustom] = useState<string | undefined>(undefined)
+  useEffect(() => {
+    let alive = true
+    getCustomDefinition(text).then((d) => { if (alive) setCustom(d) })
+    return () => { alive = false }
+  }, [text, v])
+  return custom?.trim() || builtInDefinition(text)
+}
+
+/**
+ * Flips a flashcard to its back (a short definition). Flip by swiping left or right on the card, or with the
+ * small ↻ Flip button. Tapping the card is left alone (it still speaks / plays the celebration).
+ * 3D flip; reduced motion gets a crossfade (CSS). No definition: renders children unchanged, no flip.
+ */
+export function FlipCard({ text, children, className = '' }: { text: string; children: ReactNode; className?: string }) {
+  const def = useDefinition(text)
+  const [flipped, setFlipped] = useState(false)
+  const start = useRef<{ x: number; y: number } | null>(null)
+  const swiped = useRef(false)
+  useEffect(() => { setFlipped(false) }, [text])
+  if (!def) return <>{children}</>
+  const flip = () => setFlipped((f) => !f)
+  return (
+    <div className={`flip-card ${className}`} data-testid="flip-card" data-flipped={flipped}
+      onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY }; swiped.current = false }}
+      onPointerUp={(e) => {
+        const s = start.current; start.current = null
+        if (!s) return
+        const dx = e.clientX - s.x, dy = e.clientY - s.y
+        if (Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy) * 1.5) { swiped.current = true; flip() }
+      }}
+      onClickCapture={(e) => { if (swiped.current) { swiped.current = false; e.preventDefault(); e.stopPropagation() } }}>
+      <div className="flip-inner">
+        <div className="flip-face flip-front" aria-hidden={flipped}>{children}</div>
+        <div className="flip-face flip-back" aria-hidden={!flipped} data-testid="flip-back">
+          <p className="flip-definition">{def}</p>
+        </div>
+      </div>
+      <button type="button" className="flip-btn" aria-label={`Flip the ${text.toLowerCase()} card`} aria-pressed={flipped}
+        onClick={(e) => { e.stopPropagation(); flip() }}>
+        <span aria-hidden="true">↻</span> Flip
+      </button>
+    </div>
+  )
+}
+
+/** Grown-up field to write a definition for a card that has none built in (behind the grown-up gate). */
+export function DefinitionEditor({ text }: { text: string }) {
+  const grownUp = useGrownUpAccount()
+  const def = useDefinition(text)
+  const [draft, setDraft] = useState('')
+  const [editing, setEditing] = useState(false)
+  if (!grownUp) return null
+  if (!editing) return (
+    <button type="button" className="btn small secondary" onClick={() => requestEdit(() => { setDraft(def ?? ''); setEditing(true) })}>
+      {def ? 'Edit definition' : 'Add definition'}<span className="sr-only"> for {text.toLowerCase()}</span>
+    </button>
+  )
+  return (
+    <form className="row" style={{ gap: '.3rem', flexWrap: 'wrap' }} onSubmit={(e) => { e.preventDefault(); if (isGrownUpMode()) void setCustomDefinition(text, draft); setEditing(false) }}>
+      <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={160} aria-label={`Definition for ${text.toLowerCase()}`} placeholder="Short kid-friendly definition" />
+      <button className="btn small" type="submit">Save</button>
+      <button className="btn small secondary" type="button" onClick={() => setEditing(false)}>Cancel</button>
+    </form>
+  )
+}
