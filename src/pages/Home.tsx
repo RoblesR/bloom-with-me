@@ -25,6 +25,11 @@ export function Home() {
           Bloom With Me is the front door to <strong>Bloom</strong>, a nonprofit program. It is free for people who
           join the Bloom program. Schools outside the program pay for access.
         </p>
+        <p>
+          Donate to help fully develop Bloom With Me and publish it in the app store, for the Bloom With Me, Down
+          Syndrome and Autism Bridge Foundation Academy. Donations are not tax-deductible.{' '}
+          <a href="https://www.supportnow.org/special-needs-app-development" target="_blank" rel="noopener noreferrer">Donate on SupportNow</a>
+        </p>
       </section>
     </div>
   )
