@@ -152,6 +152,41 @@ See `docs/SIGNER_PROGRAM.md`. Clips from a signer enter the sign library only on
 7. PWA / offline install for tablets. Spanish voice and phrases.
 8. Usability testing with families, schools, and speech therapists. Tune confusion thresholds.
 
+### Unit: Danger & Safety (planned)
+
+For kids with Down syndrome who may not instinctively recognize hazards. It uses the same three-part format
+as the rest of Bloom With Me: **voice**, **sign video** and **picture**, all at the same time.
+
+**Danger words and their safe partners**
+
+| Danger word | Safe partner |
+|---|---|
+| hot | cold |
+| sharp | soft or smooth |
+| poison | safe to eat |
+| don't touch | okay to touch |
+| stop | go |
+| danger | safe |
+| street / cars | sidewalk / hold hands |
+| fire | water |
+| medicine (grown-up only) | ask a grown-up |
+
+**Emergency words:** help, hurt, 911, call a grown-up, lost, my name, my phone number. For "my name" and
+"my phone number", the practice is saying and signing their own name and phone number.
+
+**Visuals and sound**
+- Calm, clear, friendly pictures. No scary images, blood, crying faces or alarm sounds.
+- The danger card has a soft red border and a gentle "uh-oh" tone.
+- The safe partner card has a green border and a smile.
+
+**Sign videos:** real, licensed signers only. No AI-generated signing.
+
+**Possible activities**
+- Danger or safe sorting game
+- "Stop!" practice
+- A matching game for each danger word and its safe partner
+- Caregiver tips
+
 ## License
 
 Code © Ricardo Robles / Bloom. All rights reserved until a license is chosen. Sign clips belong to their
