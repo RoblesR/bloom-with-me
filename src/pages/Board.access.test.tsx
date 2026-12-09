@@ -123,3 +123,46 @@ describe('talk board edit and remove', () => {
     await waitFor(() => expect(removeBtns()).toHaveLength(0))
   })
 })
+
+describe('restroom sign depends on who is viewing', () => {
+  const boy = { id: 'k2', name: 'Sam', sex: 'boy' } as unknown as ChildProfile
+  const unset = { id: 'k3', name: 'Pat', sex: 'unspecified' } as unknown as ChildProfile
+  const sign = async () => {
+    const btn = (await screen.findAllByRole('button', { name: /restroom/i })).find((b) => b.classList.contains('phrase-btn'))!
+    const svg = btn.querySelector('svg')!
+    return [svg.getAttribute('data-pictogram'), svg.getAttribute('aria-label')] // phrase buttons pass label="" so read the id
+  }
+  const id = async () => (await sign())[0]
+
+  it('viewerSex: kids get their own sign, grown-ups and unset kids get the combined one', async () => {
+    const { viewerSex } = await import('../lib/board/boardAccess')
+    expect(viewerSex(boy, false)).toBe('boy')
+    expect(viewerSex(kid, false)).toBe('girl')
+    expect(viewerSex(unset, false)).toBeNull()
+    expect(viewerSex(null, false)).toBeNull()
+    expect(viewerSex(boy, true)).toBeNull()
+  })
+  it('boy profile in kid mode → boys sign; girl → girls sign; unset → both', async () => {
+    mount({}, boy); expect(await id()).toBe('restroom-boy'); cleanup()
+    mount({}, kid); expect(await id()).toBe('restroom-girl'); cleanup()
+    mount({}, unset); expect(await id()).toBe('restroom-any')
+  })
+  it('a parent on the kid\'s profile sees the kid sign until grown-up mode is unlocked, then the combined sign', async () => {
+    mount({ parent: account }, boy)
+    expect(await id()).toBe('restroom-boy')
+    await unlock()
+    await waitFor(async () => expect(await id()).toBe('restroom-any'))
+    tap(toggle()!)
+    await waitFor(async () => expect(await id()).toBe('restroom-boy'))
+  })
+  it.each([['teacher', { isTeacher: true }], ['staff', { isStaff: true }], ['admin', { isAdmin: true }]])('%s sees the combined sign even with a boy profile selected', async (_n, extra) => {
+    mount({ parent: account, ...extra }, boy)
+    expect(await id()).toBe('restroom-any')
+  })
+  it('alt text names the sign', async () => {
+    const { PICTOGRAM_LABELS } = await import('../components/Pictogram')
+    expect(PICTOGRAM_LABELS['restroom-boy']).toBe('Boys restroom')
+    expect(PICTOGRAM_LABELS['restroom-girl']).toBe('Girls restroom')
+    expect(PICTOGRAM_LABELS['restroom-any']).toBe('Restroom (boys and girls)')
+  })
+})

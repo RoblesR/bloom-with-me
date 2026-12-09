@@ -3,7 +3,7 @@ import { planOutput } from '../lib/board/plan'
 import { sayLine, sayPhrase } from '../lib/i18n/say'
 import { detectLanguage, setActiveLanguage, useLanguages } from '../lib/i18n/langPrefs'
 import { signLanguageOf } from '../lib/i18n/languages'
-import { useCurrentChild } from '../lib/profile/CurrentChild'
+import { useViewerSex } from '../lib/board/boardAccess'
 import { PhotoOrPictogram } from './PhotoOrPictogram'
 import { Pictogram } from './Pictogram'
 import { SignPanel } from './SignPanel'
@@ -21,8 +21,8 @@ export interface TripleOutputProps {
  * 1) spoken voice, 2) real-signer sign video, 3) the main picture (or choice cards).
  */
 export function TripleOutput({ phrase, nonce, parentMode = false, onChildResponse }: TripleOutputProps) {
-  const { child } = useCurrentChild()
-  const plan = useMemo(() => planOutput(phrase, child?.sex), [phrase, child?.sex])
+  const sex = useViewerSex()
+  const plan = useMemo(() => planOutput(phrase, sex), [phrase, sex])
 
   const { langs } = useLanguages()
   const typedIn = detectLanguage(plan.speech, langs)

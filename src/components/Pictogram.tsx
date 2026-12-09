@@ -285,7 +285,7 @@ const SHAPES: Record<PictogramId, ReactNode> = {
 
 export const PICTOGRAM_LABELS: Record<PictogramId, string> = {
   food: 'Food', drink: 'Drink', 'restroom-boy': 'Boys restroom', 'restroom-girl': 'Girls restroom',
-  'restroom-any': 'Restroom', sleep: 'Sleep', play: 'Play', outside: 'Outside', car: 'Car', home: 'Home',
+  'restroom-any': 'Restroom (boys and girls)', sleep: 'Sleep', play: 'Play', outside: 'Outside', car: 'Car', home: 'Home',
   school: 'School', help: 'Help', yes: 'Yes', no: 'No', hurt: 'Hurt', place: 'Place', talk: 'Talk',
   apple: 'Apple', banana: 'Banana', orange: 'Orange', grapes: 'Grapes', carrot: 'Carrot', broccoli: 'Broccoli',
   restaurant: 'Restaurant', park: 'Park', store: 'Store',

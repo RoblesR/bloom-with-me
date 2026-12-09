@@ -81,4 +81,8 @@ export const ROWS: readonly Row[] = [
     'Os vídeos de sinais são em Língua de Sinais Americana (ASL), seja qual for o idioma da tela.',
     'Les vidéos de signes sont en langue des signes américaine (ASL), quelle que soit la langue de l’écran.'],
   ['Translations are drafts. A native speaker should review them.', 'Las traducciones son borradores. Un hablante nativo debe revisarlas.', '翻译为草稿，需由母语人士审核。', 'Bản dịch là bản nháp. Cần người bản ngữ xem lại.', 'Mga draft ang mga salin. Dapat itong suriin ng native speaker.', '번역은 초안입니다. 원어민의 검토가 필요합니다.', 'الترجمات مسودات. يجب أن يراجعها متحدث أصلي.', 'Переводы — черновики. Их должен проверить носитель языка.', 'As traduções são rascunhos. Um falante nativo deve revisá-las.', 'Les traductions sont des brouillons. Un locuteur natif doit les relire.'],
+  ['Restroom sign to show', 'Letrero de baño que se muestra', '显示的洗手间标志', 'Biển nhà vệ sinh hiển thị', 'Palatandaan ng banyo na ipapakita', '표시할 화장실 표지', 'لافتة دورة المياه المعروضة', 'Какой знак туалета показывать', 'Placa de banheiro a mostrar', 'Panneau de toilettes à afficher'],
+  ['Boy', 'Niño', '男孩', 'Bé trai', 'Lalaki', '남자아이', 'ولد', 'Мальчик', 'Menino', 'Garçon'],
+  ['Girl', 'Niña', '女孩', 'Bé gái', 'Babae', '여자아이', 'بنت', 'Девочка', 'Menina', 'Fille'],
+  ['Not set (show both)', 'Sin definir (mostrar ambos)', '未设置（显示两个）', 'Chưa chọn (hiện cả hai)', 'Hindi nakatakda (ipakita pareho)', '설정 안 함 (둘 다 표시)', 'غير محدد (عرض الاثنين)', 'Не задано (показать оба)', 'Não definido (mostrar ambos)', 'Non défini (afficher les deux)'],
 ]

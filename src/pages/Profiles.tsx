@@ -83,6 +83,17 @@ export function Profiles() {
             </button>
             {editing && (
               <>
+                <fieldset className="stack" style={{ border: 'none', padding: 0 }}>
+                  <legend style={{ fontWeight: 700 }}>{t('Restroom sign to show')}</legend>
+                  <div className="row" role="radiogroup" aria-label={`${t('Restroom sign to show')}: ${c.name}`}>
+                    {(['boy', 'girl', 'unspecified'] as ChildSex[]).map((s) => (
+                      <button key={s} type="button" role="radio" aria-checked={c.sex === s} className={`btn small ${c.sex === s ? '' : 'secondary'}`}
+                        onClick={async () => { const u = { ...c, sex: s }; await updateChild(u); if (current?.id === c.id) setChild(u); refresh() }}>
+                        {s === 'boy' ? t('Boy') : s === 'girl' ? t('Girl') : t('Not set (show both)')}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
                 <HomeLanguages idPrefix={`home-${c.id}`} value={c.homeLanguages ?? ['en']}
                   onChange={async (v) => { const u = { ...c, homeLanguages: v }; await updateChild(u); if (current?.id === c.id) setChild(u); refresh() }} />
                 <button className="btn small secondary" onClick={async () => { await removeChild(parent.id, c.id); refresh() }}>Remove {c.name}</button>
@@ -102,14 +113,14 @@ export function Profiles() {
           <AslNotice />
           <label>First name<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
           <fieldset className="stack" style={{ border: 'none', padding: 0 }}>
-            <legend style={{ fontWeight: 700 }}>Restroom sign to show</legend>
+            <legend style={{ fontWeight: 700 }}>{t('Restroom sign to show')}</legend>
             <p className="muted" style={{ margin: 0 }}>This picks the restroom picture so it matches the door your child will use. Learning that sign helps them go on their own.</p>
             <div className="row">
               {(['boy', 'girl', 'unspecified'] as ChildSex[]).map((s) => (
                 <label key={s} className="choice-btn" style={{ cursor: 'pointer', borderColor: sex === s ? 'var(--forest)' : undefined }}>
                   <input type="radio" name="sex" value={s} checked={sex === s} onChange={() => setSex(s)} className="sr-only" />
                   <Pictogram id={restroomPictogram(s)} size={80} label="" />
-                  <span>{s === 'boy' ? 'Boy' : s === 'girl' ? 'Girl' : 'Not set (show both)'}</span>
+                  <span>{s === 'boy' ? t('Boy') : s === 'girl' ? t('Girl') : t('Not set (show both)')}</span>
                 </label>
               ))}
             </div>

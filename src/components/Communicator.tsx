@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { mainSubject } from '../lib/board/subject'
-import { useCurrentChild } from '../lib/profile/CurrentChild'
+import { useViewerSex } from '../lib/board/boardAccess'
 import { detectLanguage, useLanguages } from '../lib/i18n/langPrefs'
 import { signLanguageOf } from '../lib/i18n/languages'
 import { Pictogram } from './Pictogram'
@@ -8,11 +8,11 @@ import { SignPanel } from './SignPanel'
 
 /** Live result of speaking to the child: signer + optional subject flashcard. Nothing is saved here. */
 export function CommunicatorOverlay({ text, nonce, onClose }: { text: string; nonce: number; onClose: () => void }) {
-  const { child } = useCurrentChild()
+  const sex = useViewerSex()
   const { langs } = useLanguages()
   const typedIn = detectLanguage(text, langs)
   const signLanguages = typedIn === 'en' ? langs.map(signLanguageOf) : [signLanguageOf(typedIn)]
-  const subject = mainSubject(text, child?.sex)
+  const subject = mainSubject(text, sex)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }

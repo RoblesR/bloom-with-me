@@ -9,7 +9,7 @@ import { ConfusionDetector, logConfusion } from '../lib/confusion/confusion'
 import { planOutput } from '../lib/board/plan'
 import { useSession } from '../lib/auth/Session'
 import { GrownUpGate } from '../components/GrownUpGate'
-import { canManageBoard } from '../lib/board/boardAccess'
+import { canManageBoard, setGrownUpMode, useViewerSex } from '../lib/board/boardAccess'
 import { greeting } from '../lib/profile/children'
 import { deletePhrase, isSeedPhrase, listPhrases, onPhrasesChange, rankPhrases, recordUse, resetSeedPhrases, undoDeletePhrase, updatePhrase, type SavedPhrase } from '../lib/phrases/phrases'
 
@@ -22,6 +22,8 @@ export function Board() {
   const [gateOpen, setGateOpen] = useState(false)
   /** Grown-up mode (edit, remove, add photos): only for an allowed account that passed the grown-up gate. */
   const parentMode = unlocked && allowed
+  const sex = useViewerSex()
+  useEffect(() => { setGrownUpMode(parentMode); return () => setGrownUpMode(false) }, [parentMode])
   // Kid mode again: picking another child, or losing the grown-up session, locks editing.
   useEffect(() => { setUnlocked(false); setGateOpen(false) }, [child?.id, parent?.id])
   useEffect(() => { if (!allowed) setUnlocked(false) }, [allowed])
@@ -48,7 +50,7 @@ export function Board() {
   }, [])
 
   const play = async (p: SavedPhrase) => {
-    const plan = planOutput(p.text, child?.sex)
+    const plan = planOutput(p.text, sex)
     detector.current!.onPhrase(p.text, Date.now(), plan.picture.kind === 'choices' || plan.answerCards)
     setCurrent({ phrase: p.text, nonce: Date.now() })
     await recordUse(p.id)
@@ -67,7 +69,7 @@ export function Board() {
     return () => window.clearTimeout(t)
   }, [undo])
 
-  const pictureId = (text: string) => mainSubject(text, child?.sex)?.pictogram ?? pictogramFor(text, child?.sex)
+  const pictureId = (text: string) => mainSubject(text, sex)?.pictogram ?? pictogramFor(text, sex)
 
   return (
     <div className="stack">
