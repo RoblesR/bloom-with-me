@@ -85,4 +85,7 @@ export const ROWS: readonly Row[] = [
   ['Boy', 'Niño', '男孩', 'Bé trai', 'Lalaki', '남자아이', 'ولد', 'Мальчик', 'Menino', 'Garçon'],
   ['Girl', 'Niña', '女孩', 'Bé gái', 'Babae', '여자아이', 'بنت', 'Девочка', 'Menina', 'Fille'],
   ['Not set (show both)', 'Sin definir (mostrar ambos)', '未设置（显示两个）', 'Chưa chọn (hiện cả hai)', 'Hindi nakatakda (ipakita pareho)', '설정 안 함 (둘 다 표시)', 'غير محدد (عرض الاثنين)', 'Не задано (показать оба)', 'Não definido (mostrar ambos)', 'Non défini (afficher les deux)'],
+  ['Talk to your child', 'Habla con tu hijo/a', '和您的孩子说话', 'Trò chuyện với con bạn', 'Kausapin ang anak mo', '우리 아이와 대화하기', 'تحدّث مع طفلك', 'Поговорите с ребёнком', 'Fale com seu filho', 'Parlez à votre enfant'],
+  ['Talk to your student', 'Habla con tu estudiante', '和您的学生说话', 'Trò chuyện với học sinh của bạn', 'Kausapin ang estudyante mo', '학생과 대화하기', 'تحدّث مع طالبك', 'Поговорите с учеником', 'Fale com seu aluno', 'Parlez à votre élève'],
+  ['Behavioral interventionist (BII)', 'Intervencionista conductual (BII)', '行为干预师 (BII)', 'Chuyên viên can thiệp hành vi (BII)', 'Behavioral interventionist (BII)', '행동 중재 전문가 (BII)', 'أخصائي التدخل السلوكي (BII)', 'Специалист по поведенческой коррекции (BII)', 'Interventor comportamental (BII)', 'Intervenant comportemental (BII)'],
 ]

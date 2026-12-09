@@ -2,7 +2,7 @@ import type { ConfusionEvent } from '../confusion/confusion'
 
 /** Staff roles. BII and teachers and other staff all review student work; the label is for display. */
 export type StaffRole = 'bii' | 'teacher' | 'staff'
-export const STAFF_ROLE_LABEL: Record<StaffRole, string> = { bii: 'BII', teacher: 'Teacher', staff: 'Staff' }
+export const STAFF_ROLE_LABEL: Record<StaffRole, string> = { bii: 'Behavioral interventionist (BII)', teacher: 'Teacher', staff: 'Staff' }
 
 export interface StaffMember {
   userId: string

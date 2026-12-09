@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useDeliberateTaps } from '../lib/ui/useDeliberateTaps'
+import { useSession } from '../lib/auth/Session'
+import { talkLabel } from '../lib/roles/talkLabel'
+import { useT } from '../lib/i18n/ui'
 import { listPhrases, rankPhrases, type SavedPhrase } from '../lib/phrases/phrases'
 
 const ROWS = [
@@ -14,6 +17,9 @@ const ROWS = [
  * Suggestions come from usage ranking and only fill the field.
  */
 export function Sideboard({ onSubmit, onTyping }: { onSubmit: (text: string) => void; onTyping?: () => void }) {
+  const { parent, isAdmin, isStaff, isTeacher } = useSession()
+  const t = useT()
+  const label = t(talkLabel({ signedIn: !!parent, isAdmin, isStaff, isTeacher }))
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [shift, setShift] = useState(true)
@@ -58,8 +64,8 @@ export function Sideboard({ onSubmit, onTyping }: { onSubmit: (text: string) => 
         <span aria-hidden="true">⌨</span>
         <span className="sideboard-tab-label">{open ? 'Close' : 'Type a phrase'}</span>
       </button>
-      <aside ref={panel} id="sideboard" className={`sideboard ${open ? 'open' : ''}`} aria-label="Talk to your child" aria-hidden={!open} inert={!open}>
-        <h2>Talk to your child</h2>
+      <aside ref={panel} id="sideboard" className={`sideboard ${open ? 'open' : ''}`} aria-label={label} aria-hidden={!open} inert={!open}>
+        <h2>{label}</h2>
         <p className="muted">Type what you want to say. Speak will say it, sign it, and show a picture. It is not saved unless you choose Yes afterward.</p>
         <label>
           <span className="sr-only">Phrase</span>

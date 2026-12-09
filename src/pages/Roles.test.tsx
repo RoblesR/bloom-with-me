@@ -42,7 +42,7 @@ describe('Staff dashboard', () => {
     const roster = await screen.findByRole('list', { name: 'Students' })
     await waitFor(() => expect(within(roster).getByText('Jayden')).toBeInTheDocument())
     expect(within(roster).queryByText('Eva')).not.toBeInTheDocument()
-    expect(screen.getByText(/BII · 1 class/)).toBeInTheDocument()
+    expect(screen.getByText(/\(BII\) · 1 class/)).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /Staff accounts/ })).not.toBeInTheDocument() // admin-only panel
 
     fireEvent.click(screen.getByRole('button', { name: "Open Jayden's work" }))
