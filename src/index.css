@@ -770,3 +770,10 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
   .flip-back .flip-definition { font-size: .95rem; line-height: 1.25; }
   .flip-back-media { max-height: 52%; }
 }
+/* Grown-up lock / picture / animation / definition controls: a tidy block AFTER the tracing screen.
+   It is outside .wordloop, so the word card, signer and tracing line keep their original size and alignment. */
+.word-controls-below-trace {
+  margin-top: .8rem; padding: .6rem .8rem; border: 2px dashed #D8CFC0; border-radius: 16px;
+  flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center;
+}
+.word-controls-below-trace:empty { display: none; }

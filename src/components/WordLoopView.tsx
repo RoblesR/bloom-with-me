@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { TopBarTools } from './TopBar'
 import { InkRegion } from './InkRegion'
@@ -12,6 +12,7 @@ import { useWordLoop, type PanelView, type UseWordLoopOptions } from '../lib/wor
 import type { LoopState } from '../lib/wordloop/wordLoop'
 import { loadSettings } from '../lib/settings'
 import { useLanguages } from '../lib/i18n/langPrefs'
+import { KID_RATE, speakOne } from '../lib/i18n/voice'
 import { LANGUAGES, isLangCode, signLanguageOf, type SignLanguageCode } from '../lib/i18n/languages'
 import { letterColor, LETTER_PENDING } from '../lib/trace/letterColors'
 import { useSession } from '../lib/auth/Session'
@@ -109,6 +110,17 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
   const [celebrating, setCelebrating] = useState(false)
   const [cheerCount, setCheerCount] = useState(0)
   const grownUpAccount = useGrownUpAccount()
+  // Say the word once when the celebration pop-up opens after the whole word is traced (uses the test speak hook if given).
+  const speakRef = useRef(opts.speak)
+  speakRef.current = opts.speak
+  const activeRef = useRef(active)
+  activeRef.current = active
+  const speakWord = useCallback((text: string) => {
+    const lang = isLangCode(activeRef.current) ? activeRef.current : 'en'
+    const custom = speakRef.current
+    if (custom) { custom(text, KID_RATE, () => {}, lang); return }
+    void speakOne({ text, lang }, { rate: KID_RATE })
+  }, [])
   const [editGate, setEditGate] = useState(false)
   const pendingEdit = useRef<(() => void) | null>(null)
   useEffect(() => {
@@ -148,6 +160,7 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
   }
 
   return (
+   <>
     <div className="wordloop" data-phase={phase}>
       <TopBarTools>
         {backTo && <Link to={backTo} className="wordloop-back" aria-label="Back">←</Link>}
@@ -233,16 +246,19 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
             onComplete={loop.letterTraced} />
         </InkRegion>
       </div>
-      <CelebrationOverlay keys={wordAnimationKeys(word)} word={word} trigger={cheerCount} />
-      <div className="word-controls-below-trace" data-testid="below-trace-controls">
-        <CardPictureControls card={wordPictureCard(word)} showAnimation={false} />
-        <WordAnimationControls word={word} />
-        <DefinitionEditor text={word} />
-      </div>
+    </div>
       {gateOpen && canContribute && <GrownUpGate onCancel={() => setGateOpen(false)} onPass={() => { setGateOpen(false); setClipOpen(true) }} />}
       {clipOpen && (canEditClips || canContribute) && (
         <SignClipDialog word={word} signLanguage={'signLanguage' in view ? view.signLanguage : signLanguageOf(isLangCode(state.lang) ? state.lang : active)} onClose={() => setClipOpen(false)} />
       )}
-    </div>
+      <CelebrationOverlay keys={wordAnimationKeys(word)} word={word} trigger={cheerCount} speak={speakWord} />
+      {grownUpAccount && (
+        <div className="word-controls-below-trace" data-testid="below-trace-controls">
+          <CardPictureControls card={wordPictureCard(word)} showAnimation={false} />
+          <WordAnimationControls word={word} />
+          <DefinitionEditor text={word} />
+        </div>
+      )}
+   </>
   )
 }
