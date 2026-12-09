@@ -13,6 +13,8 @@ import { ConfusionDetector, logConfusion } from '../lib/confusion/confusion'
 import { planOutput } from '../lib/board/plan'
 import { useSession } from '../lib/auth/Session'
 import { GrownUpGate } from '../components/GrownUpGate'
+import { CelebrationOverlay } from '../components/CelebrationOverlay'
+import { wordAnimationKeys } from '../components/CelebrationAnimation'
 import { canManageBoard, isGrownUpMode, requestEdit, setGateRequester, setGrownUpMode, useGrownUpMode, useViewerSex } from '../lib/board/boardAccess'
 import { useLanguages } from '../lib/i18n/langPrefs'
 import { translate } from '../lib/i18n/translations'
@@ -54,6 +56,7 @@ export function Board() {
   const [phrases, setPhrases] = useState<SavedPhrase[]>([])
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null)
   const [undo, setUndo] = useState<string | null>(null)
+  const [cheer, setCheer] = useState<{ word: string; n: number }>({ word: '', n: 0 })
 
   const refresh = useCallback(async () => setPhrases(rankPhrases(await listPhrases())), [])
   useEffect(() => { refresh(); return onPhrasesChange(() => { refresh() }) }, [refresh])
@@ -75,6 +78,8 @@ export function Board() {
 
   const play = async (p: SavedPhrase) => {
     window.dispatchEvent(new Event(SAVED_CARD_PLAYED))
+    // Cards with a saved celebration animation show it in a pop-up (kid mode and locked cards too). Speech is unchanged.
+    setCheer((c) => ({ word: p.text, n: c.n + 1 }))
     const plan = planOutput(p.text, sex)
     detector.current!.onPhrase(p.text, Date.now(), plan.picture.kind === 'choices' || plan.answerCards)
     setCurrent({ phrase: p.text, nonce: Date.now() })
@@ -114,6 +119,7 @@ export function Board() {
           )}
         </div>
       )}
+      {cheer.n > 0 && <CelebrationOverlay keys={wordAnimationKeys(cheer.word)} word={cheer.word} trigger={cheer.n} />}
       {current && <TripleOutput phrase={current.phrase} nonce={current.nonce} onChildResponse={() => detector.current!.onResponse()} />}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 className="sr-only">Saved phrases, most used first</h2>

@@ -39,3 +39,13 @@ export async function saveCardAnimation(key: string, file: Blob) {
   bump()
 }
 export async function removeCardAnimation(key: string) { await getStore().del(ANIM + key); bump() }
+
+/** Optional custom text for the neon letter-by-letter flash (creator-editable). Empty = use the card's word. */
+const NEON = 'cardneon:'
+export const getNeonText = (key: string) => getStore().get<string>(NEON + key)
+export async function setNeonText(key: string, text: string) {
+  const clean = text.trim()
+  if (clean) await getStore().set(NEON + key, clean)
+  else await getStore().del(NEON + key)
+  bump()
+}

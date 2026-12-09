@@ -3,8 +3,9 @@ import { useSession } from '../lib/auth/Session'
 import { canManageBoard, isGrownUpMode, requestEdit, useGrownUpMode } from '../lib/board/boardAccess'
 import { compressImage } from '../lib/board/compressImage'
 import { getPhoto, removePhoto, savePhoto } from '../lib/board/photos'
-import { getCardAnimation, isCardLocked, mediaVersion, onCardMediaChange, removeCardAnimation, saveCardAnimation, setCardLocked } from '../lib/board/cardMedia'
+import { getCardAnimation, getNeonText, setNeonText, isCardLocked, mediaVersion, onCardMediaChange, removeCardAnimation, saveCardAnimation, setCardLocked } from '../lib/board/cardMedia'
 import type { PictureCard } from '../lib/board/plan'
+import { isCreator } from '../lib/board/creator'
 
 const useMediaVersion = () => useSyncExternalStore(onCardMediaChange, mediaVersion, mediaVersion)
 
@@ -22,6 +23,8 @@ export function useGrownUpAccount(): boolean {
 export function CardPictureControls({ card, showAnimation = true }: { card: PictureCard; showAnimation?: boolean }) {
   const grownUp = useGrownUpAccount()
   const editOn = useGrownUpMode()
+  const creator = isCreator(useSession().parent)
+  const [neon, setNeon] = useState('')
   const v = useMediaVersion()
   const [hasPhoto, setHasPhoto] = useState(false)
   const [locked, setLocked] = useState(false)
@@ -34,9 +37,9 @@ export function CardPictureControls({ card, showAnimation = true }: { card: Pict
 
   useEffect(() => {
     let alive = true
-    Promise.all([getPhoto(key), isCardLocked(key), getCardAnimation(key)]).then(([p, l, a]) => {
+    Promise.all([getPhoto(key), isCardLocked(key), getCardAnimation(key), getNeonText(key)]).then(([p, l, a, n]) => {
       if (!alive) return
-      setHasPhoto(!!p); setLocked(l); setHasAnim(!!a)
+      setHasPhoto(!!p); setLocked(l); setHasAnim(!!a); setNeon(n ?? '')
     })
     return () => { alive = false }
   }, [key, v])
@@ -51,9 +54,11 @@ export function CardPictureControls({ card, showAnimation = true }: { card: Pict
       {locked ? (
         <div className="row" style={{ justifyContent: 'center' }}>
           <span className="badge" data-testid="picture-locked">🔒 Picture locked</span>
-          <button type="button" className="btn small secondary" onClick={guard(() => { void setCardLocked(key, false) })}>
-            Unlock picture<span className="sr-only"> for {card.label}</span>
-          </button>
+          {creator && (
+            <button type="button" className="btn small secondary" data-testid="creator-unlock" onClick={guard(() => { void setCardLocked(key, false) })}>
+              Unlock picture<span className="sr-only"> for {card.label}</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="row" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
@@ -73,6 +78,13 @@ export function CardPictureControls({ card, showAnimation = true }: { card: Pict
             <button type="button" className="btn small secondary" onClick={guard(() => { void removeCardAnimation(key) })}>Remove animation<span className="sr-only"> for {card.label}</span></button>
           )}
           <button type="button" className="btn small secondary" onClick={guard(() => { void setCardLocked(key, true) })}>🔒 Lock picture<span className="sr-only"> for {card.label}</span></button>
+          {creator && showAnimation && (
+            <label className="row" style={{ gap: '.3rem', alignItems: 'center' }}>
+              <span className="small-print">Neon word</span>
+              <input value={neon} maxLength={30} placeholder={card.label} aria-label={`Neon word for ${card.label}`} data-testid="neon-word-input"
+                onChange={(e) => setNeon(e.target.value)} onBlur={() => { if (isGrownUpMode()) void setNeonText(key, neon) }} size={10} />
+            </label>
+          )}
           <input ref={camera} type="file" accept="image/*" capture="environment" hidden aria-label={`Camera for ${card.label}`} onChange={async (e) => {
             const f = e.target.files?.[0]; e.target.value = ''
             if (!f || !isGrownUpMode()) return

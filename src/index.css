@@ -718,3 +718,17 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
 .phrase-box { position: relative; }
 .phrase-pencil { position: absolute; top: .35rem; right: .35rem; z-index: 2; width: 40px; height: 40px; min-height: 40px; border-radius: 50%; border: 2px solid var(--forest); background: var(--white); font-size: 1.15rem; line-height: 1; display: grid; place-items: center; padding: 0; cursor: pointer; }
 .phrase-edit { border: 3px dashed var(--forest); border-radius: 16px; padding: .5rem; }
+
+/* Card celebration pop-up: full clip + neon letter-by-letter word. Tap anywhere to close. */
+.celebration-overlay { position: fixed; inset: 0; z-index: 80; background: rgba(10, 14, 30, .82); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.celebration-stage { display: flex; flex-direction: column; align-items: center; gap: .6rem; max-width: min(92vw, 720px); max-height: 92vh; }
+.celebration-media { max-width: 100%; max-height: 70vh; border-radius: 20px; object-fit: contain; }
+.neon-word { margin: 0; font-size: clamp(2.4rem, 9vw, 5rem); font-weight: 900; letter-spacing: .08em; display: flex; }
+.neon-letter { display: inline-block; opacity: 0; animation: neon-flash .9s ease-out forwards; }
+.neon-word.is-static .neon-letter { opacity: 1; animation: none; }
+.neon-0 { color: #ff4fd8; text-shadow: 0 0 6px #fff, 0 0 14px #ff4fd8, 0 0 28px #ff4fd8; }
+.neon-1 { color: #4ff3ff; text-shadow: 0 0 6px #fff, 0 0 14px #4ff3ff, 0 0 28px #4ff3ff; }
+.neon-2 { color: #b6ff4f; text-shadow: 0 0 6px #fff, 0 0 14px #b6ff4f, 0 0 28px #b6ff4f; }
+.neon-3 { color: #ffe14f; text-shadow: 0 0 6px #fff, 0 0 14px #ffe14f, 0 0 28px #ffe14f; }
+@keyframes neon-flash { 0% { opacity: 0; transform: scale(.6); } 40% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .neon-letter { opacity: 1; animation: none; } }

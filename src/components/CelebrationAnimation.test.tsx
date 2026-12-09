@@ -37,23 +37,22 @@ async function mount(session: Partial<SessionValue> = {}) {
 }
 
 describe('celebration animation after tracing', () => {
-  it('shows the still by default, plays the attached animation when a letter is traced, then goes back to the still', async () => {
+  it('shows the still by default; tracing a single letter does not pop up the celebration (tracing stays clear)', async () => {
     await saveCardAnimation(wordAnimationKeys('APPLE')[0], gif())
     await mount()
-    expect(screen.queryByTestId('card-celebration')).toBeNull()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'trace A' })); await vi.advanceTimersByTimeAsync(0) })
     await tick(0)
-    expect(screen.getByTestId('card-celebration')).toBeInTheDocument()
-    expect(screen.getByTestId('word-card-art')).toContainElement(screen.getByTestId('card-celebration'))
-    await tick(1700)
-    expect(screen.queryByTestId('card-celebration')).toBeNull()
+    expect(screen.queryByTestId('celebration-overlay')).toBeNull()
   })
-  it('plays when the whole word has been traced', async () => {
+  it('when the whole word has been traced, the celebration pops up with the animation and the neon word below it', async () => {
     await saveCardAnimation(wordAnimationKeys('APPLE')[0], gif())
     await mount()
     for (const l of 'APPLE') await act(async () => { fireEvent.click(screen.getByRole('button', { name: `trace ${l}` })); await vi.advanceTimersByTimeAsync(0) })
-    await tick(0)
-    expect(screen.getByTestId('card-celebration')).toBeInTheDocument()
+    for (let i = 0; i < 150 && !screen.queryByTestId('celebration-overlay'); i++) await tick(100)
+    const overlay = screen.getByTestId('celebration-overlay')
+    expect(overlay.querySelector('.celebration-media')).not.toBeNull()
+    const neon = screen.getByTestId('neon-word')
+    expect(overlay.querySelector('.celebration-media')!.compareDocumentPosition(neon) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
   it('cards without an animation just show the still', async () => {
     await mount()

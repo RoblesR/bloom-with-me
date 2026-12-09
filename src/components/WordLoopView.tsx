@@ -4,7 +4,8 @@ import { TopBarTools } from './TopBar'
 import { InkRegion } from './InkRegion'
 import { WordTraceLine } from './WordTraceLine'
 import { WordPicture } from './WordPicture'
-import { CelebrationAnimation, wordAnimationKeys } from './CelebrationAnimation'
+import { wordAnimationKeys } from './CelebrationAnimation'
+import { CelebrationOverlay } from './CelebrationOverlay'
 import { WordAnimationControls } from './WordAnimationControls'
 import { useWordLoop, type PanelView, type UseWordLoopOptions } from '../lib/wordloop/useWordLoop'
 import type { LoopState } from '../lib/wordloop/wordLoop'
@@ -101,11 +102,11 @@ export interface WordLoopViewProps extends UseWordLoopOptions {
 const wordPictureCard = (word: string) => ({ label: word.toLowerCase(), pictogram: pictogramFor(word), photoKey: phrasePhotoKey(word), legacyPhotoKey: `word-${photoKey(word)}` })
 
 export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLabel, ...opts }: WordLoopViewProps) {
-  const loop = useWordLoop(word, { ...opts, onLetterTraced: (l, i) => { opts.onLetterTraced?.(l, i); cheer() } })
+  const loop = useWordLoop(word, { ...opts, onLetterTraced: (l, i) => { opts.onLetterTraced?.(l, i); if (i >= word.replace(/[^A-Za-z]/g, '').length - 1 && loadSettings().celebrateAnimations !== false) setCheerCount((n) => n + 1) } })
   const { state, view } = loop
   const { langs, active } = useLanguages()
   const [celebrating, setCelebrating] = useState(false)
-  const [letterCheer, setLetterCheer] = useState(0)
+  const [cheerCount, setCheerCount] = useState(0)
   const grownUpAccount = useGrownUpAccount()
   const [editGate, setEditGate] = useState(false)
   const pendingEdit = useRef<(() => void) | null>(null)
@@ -114,11 +115,6 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
     setGateRequester((then) => { pendingEdit.current = then; setEditGate(true) })
     return () => setGateRequester(null)
   }, [grownUpAccount])
-  const cheer = () => {
-    if (loadSettings().celebrateAnimations === false) return
-    setLetterCheer((n) => n + 1)
-    window.setTimeout(() => setLetterCheer((n) => Math.max(0, n - 1)), 1600)
-  }
   // Signers and admins (never kids, parents or signed-out visitors) can add or replace this word's clips.
   const { parent, isAdmin, isSigner } = useSession()
   const canEditClips = !!parent && (isAdmin || !!isSigner)
@@ -172,9 +168,9 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
           <span className={`word-card-art${celebrating ? ' is-celebrating' : ''}`} data-testid="word-card-art">
             <span className="celebrate-petals" aria-hidden="true" />
             <WordPicture word={word} size={160} />
-            <CelebrationAnimation keys={wordAnimationKeys(word)} play={celebrating || letterCheer > 0} />
           </span>
           <CardPictureControls card={wordPictureCard(word)} showAnimation={false} />
+          <CelebrationOverlay keys={wordAnimationKeys(word)} word={word} trigger={cheerCount} />
           <WordAnimationControls word={word} />
           {editGate && grownUpAccount && (
             <GrownUpGate reason="To change this card" onCancel={() => { setEditGate(false); pendingEdit.current = null }} onPass={() => {
