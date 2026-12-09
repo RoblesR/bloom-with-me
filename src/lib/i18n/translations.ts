@@ -74,6 +74,10 @@ export const PHRASES: Record<string, Tr> = {
   'are you thirsty': { es: '¿Tienes sed?', zh: '你渴了吗？' },
   'do you need to go to the restroom': { es: '¿Necesitas ir al baño?', zh: '你需要去洗手间吗？' },
   "do you want to go to mcdonald's or burger king": { es: "¿Quieres ir a McDonald's o a Burger King?", zh: '你想去麦当劳还是汉堡王？' },
+  "do you want to go to mcdonald's": { es: "¿Quieres ir a McDonald's?", zh: '你想去麦当劳吗？' },
+  'do you want water': { es: '¿Quieres agua?', zh: '你想喝水吗？' },
+  'do you want some water': { es: '¿Quieres un poco de agua?', zh: '你想喝点水吗？' },
+  'i need to go to the restroom': { es: 'Necesito ir al baño.', zh: '我需要去洗手间。' },
   'are you tired': { es: '¿Estás cansado?', zh: '你累了吗？' },
   'do you want to play': { es: '¿Quieres jugar?', zh: '你想玩吗？' },
   'do you want to go outside': { es: '¿Quieres salir?', zh: '你想出去吗？' },
@@ -109,7 +113,7 @@ export const PHRASES: Record<string, Tr> = {
   'all done': { es: 'Ya terminé.', zh: '做完了。' },
 }
 
-export const keyOf = (english: string) => english.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?¡¿]+$/g, '').trim()
+export const keyOf = (english: string) => english.replace(/[\u2018\u2019]/g, "'").trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?¡¿]+$/g, '').trim()
 
 /** The text in `lang`, or null when there is no translation (English always returns the input). */
 export function translate(english: string, lang: LangCode): string | null {

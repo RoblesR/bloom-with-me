@@ -704,3 +704,6 @@ main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-ri
 .ui-lang-btn { white-space: nowrap; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
 html[dir="rtl"] .lang-more-panel { text-align: right; }
 .asl-notice { margin: 0; }
+
+.phrase-label { display: flex; flex-direction: column; gap: .15rem; }
+.phrase-sub { font-size: .85em; font-weight: 600; opacity: .85; }

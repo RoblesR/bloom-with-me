@@ -10,6 +10,8 @@ import { planOutput } from '../lib/board/plan'
 import { useSession } from '../lib/auth/Session'
 import { GrownUpGate } from '../components/GrownUpGate'
 import { canManageBoard, setGrownUpMode, useViewerSex } from '../lib/board/boardAccess'
+import { useLanguages } from '../lib/i18n/langPrefs'
+import { translate } from '../lib/i18n/translations'
 import { greeting } from '../lib/profile/children'
 import { deletePhrase, isSeedPhrase, listPhrases, onPhrasesChange, rankPhrases, recordUse, resetSeedPhrases, undoDeletePhrase, updatePhrase, type SavedPhrase } from '../lib/phrases/phrases'
 
@@ -23,6 +25,9 @@ export function Board() {
   /** Grown-up mode (edit, remove, add photos): only for an allowed account that passed the grown-up gate. */
   const parentMode = unlocked && allowed
   const sex = useViewerSex()
+  const { langs } = useLanguages()
+  /** Second-language lines under the English: they follow the second-language setting (top bar), and only show when a translation exists. */
+  const subs = (text: string) => langs.filter((l) => l !== 'en').flatMap((l) => { const t = translate(text, l); return t ? [{ lang: l, text: t }] : [] })
   useEffect(() => { setGrownUpMode(parentMode); return () => setGrownUpMode(false) }, [parentMode])
   // Kid mode again: picking another child, or losing the grown-up session, locks editing.
   useEffect(() => { setUnlocked(false); setGateOpen(false) }, [child?.id, parent?.id])
@@ -112,7 +117,10 @@ export function Board() {
               <>
                 <button type="button" className="phrase-btn" onClick={() => play(p)} style={{ width: '100%' }}>
                   <Pictogram id={pictureId(p.text)} size={56} label="" />
-                  <span>{p.text}</span>
+                  <span className="phrase-label">
+                    <span>{p.text}</span>
+                    {subs(p.text).map((s) => <span key={s.lang} className="phrase-sub" lang={s.lang}>{s.text}</span>)}
+                  </span>
                 </button>
                 <div className="row" style={{ gap: '.3rem' }}>
                   {parentMode && <button type="button" className="btn small secondary" aria-label={`Edit ${p.text}`} onClick={() => { if (parentMode) setEditing({ id: p.id, text: p.text }) }}>✎</button>}

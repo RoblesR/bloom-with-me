@@ -38,7 +38,7 @@ async function unlock() {
   await waitFor(() => expect(toggle()).toBeChecked())
 }
 
-beforeEach(() => { localStorage.clear(); setStore(new MemoryStore()) })
+beforeEach(async () => { localStorage.clear(); (await import('../lib/i18n/langPrefs')).resetLanguageStore(); setStore(new MemoryStore()) })
 afterEach(() => { cleanup(); document.body.innerHTML = '' })
 
 describe('canManageBoard', () => {
@@ -164,5 +164,33 @@ describe('restroom sign depends on who is viewing', () => {
     expect(PICTOGRAM_LABELS['restroom-boy']).toBe('Boys restroom')
     expect(PICTOGRAM_LABELS['restroom-girl']).toBe('Girls restroom')
     expect(PICTOGRAM_LABELS['restroom-any']).toBe('Restroom (boys and girls)')
+  })
+})
+
+describe('bilingual phrase labels follow the second-language setting', () => {
+  it('English only: no Spanish line. With Español on: Spanish smaller under the English, for every starter phrase', async () => {
+    const { SEED_PHRASES } = await import('../lib/phrases/phrases')
+    const { translate } = await import('../lib/i18n/translations')
+    const { setLanguages, resetLanguageStore } = await import('../lib/i18n/langPrefs')
+    for (const p of SEED_PHRASES) expect(translate(p, 'es'), p).toBeTruthy()
+    mount({})
+    await screen.findAllByRole('listitem')
+    expect(document.querySelectorAll('.phrase-sub')).toHaveLength(0)
+    cleanup()
+    setLanguages(['en', 'es'])
+    mount({})
+    await screen.findAllByRole('listitem')
+    const subs = [...document.querySelectorAll('.phrase-sub')]
+    expect(subs.length).toBe(SEED_PHRASES.length)
+    expect(subs.every((s) => s.getAttribute('lang') === 'es')).toBe(true)
+    const rs = screen.getAllByRole('button', { name: /restroom/i }).find((b) => b.classList.contains('phrase-btn'))!
+    expect(rs.querySelector('.phrase-sub')).toHaveTextContent('¿Necesitas ir al baño?')
+    resetLanguageStore()
+  })
+  it('keeps the place name and apostrophe, including a curly apostrophe', async () => {
+    const { translate } = await import('../lib/i18n/translations')
+    expect(translate("Do you want to go to McDonald's?", 'es')).toBe("¿Quieres ir a McDonald's?")
+    expect(translate('Do you want to go to McDonald\u2019s?', 'es')).toBe("¿Quieres ir a McDonald's?")
+    for (const [en, es] of [['Are you hungry?', '¿Tienes hambre?'], ['Do you want water?', '¿Quieres agua?'], ['Time for school?', 'Es hora de ir a la escuela.'], ['Do you need help?', '¿Necesitas ayuda?'], ['I need to go to the restroom.', 'Necesito ir al baño.']]) expect(translate(en, 'es')).toBe(es)
   })
 })
