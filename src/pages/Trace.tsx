@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { TopBarTools } from '../components/TopBar'
 import { WordLoopView } from '../components/WordLoopView'
@@ -6,12 +6,25 @@ import { loadSettings } from '../lib/settings'
 import { useSession } from '../lib/auth/Session'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { recordTracing } from '../lib/progress/tracing'
+import { getDaySet } from '../lib/lessons/daily'
 
 export const TRACE_WORDS = ['APPLE', 'WATER', 'MOM', 'DAD', 'DOG', 'CAT', 'HELP', 'YES', 'NO', 'PLAY']
 
 /**
+ * The word that follows `word` on the Trace screen: the next one in today's set when the word is part of it
+ * (e.g. banana in today's fruits), otherwise the next one in the picker list. A custom word, or the last word of
+ * the list, has no next word (the finished screen stays).
+ */
+export function nextTraceWord(word: string, daySet: readonly string[] = []): string | null {
+  const seq = [daySet, TRACE_WORDS].find((s) => s.includes(word))
+  if (!seq) return null
+  return seq[seq.indexOf(word) + 1] ?? null
+}
+
+/**
  * Trace & sign. Every word runs the shared WordLoop: trace each letter -> fingerspell the
- * whole word -> "You just spelled apple, great job!" -> the word's sign -> the word spoken.
+ * whole word -> "You just spelled apple, great job!" -> the word's sign -> the word spoken ->
+ * on to the next word by itself (no tap; a Skip button is always there).
  */
 export function Trace() {
   const { parent } = useSession()
@@ -20,6 +33,9 @@ export function Trace() {
   const [params] = useSearchParams()
   const [word, setWord] = useState(() => { const w = (params.get('word') ?? '').trim().toUpperCase(); return /^[A-Z]{1,24}$/.test(w) ? w : 'APPLE' })
   const [custom, setCustom] = useState('')
+  const [daySet, setDaySet] = useState<string[]>([])
+  useEffect(() => { let alive = true; getDaySet(child?.id).then((d) => { if (alive) setDaySet(d.words) }).catch(() => {}); return () => { alive = false } }, [child?.id])
+  const next = nextTraceWord(word, daySet)
   const shownWord = (w: string) => (settings.traceCase === 'lower' ? w.toLowerCase() : w)
 
   return (
@@ -39,7 +55,8 @@ export function Trace() {
         {parent && <Link className="btn small secondary" to="/settings">Tracing settings</Link>}
       </TopBarTools>
       <h1 className="sr-only">Trace and sign</h1>
-      <WordLoopView key={word} word={word} backTo="/"
+      <WordLoopView key={word} word={word} backTo="/" autoNext praiseFirst={false}
+        onNext={next ? () => setWord(next) : undefined} nextLabel="Next word"
         onLetterTraced={(l) => recordTracing(child?.id, 'letter', l)}
         onComplete={(w, run) => { if (run === 1) recordTracing(child?.id, 'word', w) }} />
     </div>

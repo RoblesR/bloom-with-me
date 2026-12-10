@@ -211,6 +211,7 @@ export function Homework() {
           <button type="button" className="btn small secondary" onClick={() => setMode('lesson')}>Back to {subject.title}</button>
         </TopBarTools>
         <WordLoopView key={`${card.id}-${card.word}`} word={card.word} lessonTitle={lessonTitleOf(plan.week, subject)}
+          autoNext praiseFirst={false}
           onLetterTraced={(l) => recordTracing(child?.id, 'letter', l)}
           onComplete={async (w, run) => {
             if (run === 1) recordTracing(child?.id, 'word', w)
