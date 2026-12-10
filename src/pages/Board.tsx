@@ -8,6 +8,7 @@ import { usePhraseHandlerRegistry } from '../components/TopBar'
 import { SAVED_CARD_PLAYED } from '../components/Layout'
 import { pictogramFor } from '../lib/board/concepts'
 import { mainSubject } from '../lib/board/subject'
+import { useAppMode } from '../lib/mode/appMode'
 import { FOOD_GROUPS, foodGroupOf, foodItemsFor, type FoodGroupId } from '../lib/board/foodGroups'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { ConfusionDetector, logConfusion } from '../lib/confusion/confusion'
@@ -60,6 +61,7 @@ export function Board() {
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null)
   const [undo, setUndo] = useState<string | null>(null)
   const [newWord, setNewWord] = useState(false)
+  const schoolMode = useAppMode() === 'school'
   const [foodTab, setFoodTab] = useState<'all' | FoodGroupId>('all')
   const [cheer, setCheer] = useState<{ word: string; n: number }>({ word: '', n: 0 })
 
@@ -177,7 +179,7 @@ export function Board() {
       {current && <TripleOutput phrase={current.phrase} nonce={current.nonce} onChildResponse={() => detector.current!.onResponse()} />}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 className="sr-only">Saved phrases, most used first</h2>
-        {allowed && <button type="button" className="btn small secondary" onClick={() => setNewWord(true)}>＋ New word to practice</button>}
+        {allowed && schoolMode && <button type="button" className="btn small secondary" onClick={() => setNewWord(true)}>＋ New word to practice</button>}
         {allowed && <button type="button" className="btn small secondary" onClick={() => edit(async () => { await resetSeedPhrases(); refresh() })}>Reset starter phrases</button>}
       </div>
       {newWord && allowed && <CustomWordDialog onClose={() => { setNewWord(false); refresh() }} />}

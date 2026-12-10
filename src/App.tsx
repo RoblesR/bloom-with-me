@@ -4,6 +4,8 @@ import { ResetPassword } from './pages/ResetPassword'
 import { useT } from './lib/i18n/ui'
 import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Layout, type NavItem } from './components/Layout'
+import { ModeToggle } from './components/ModeToggle'
+import { navForMode, useAppMode } from './lib/mode/appMode'
 import { Home } from './pages/Home'
 import { Board } from './pages/Board'
 import { Trace } from './pages/Trace'
@@ -58,6 +60,19 @@ const adminNav: NavItem[] = [
   { to: '/signs', label: 'Sign library' },
   { to: '/admin/signers', label: 'Signers admin' },
 ]
+
+/** Home mode has no tracing, homework or classroom pages; this stands in for them (a grown-up can switch to School mode in the header). */
+function SchoolOnly({ children }: { children: React.ReactNode }) {
+  const mode = useAppMode()
+  if (mode === 'school') return <>{children}</>
+  return (
+    <div className="card stack" role="status" data-testid="school-only">
+      <h1>This is for School mode</h1>
+      <p>Tracing, homework and classroom tools are in School mode. A grown-up can switch with the Home | School switch at the top.</p>
+      <Link className="btn" to="/board">Open the talk board</Link>
+    </div>
+  )
+}
 
 const SYNC_LABEL: Record<SyncStatus, string> = {
   'local-only': 'Demo mode · this device only', idle: 'Cloud ready', syncing: 'Syncing…', synced: 'Synced', offline: 'Offline · will sync later', error: 'Sync problem · will retry',
@@ -208,6 +223,7 @@ export default function App() {
       <span className="badge" role="status" aria-live="polite" title={cloudConfigured ? 'Cloud sync status' : 'Supabase not configured'}>{SYNC_LABEL[sync]}</span>
       {parent ? (
         <>
+          <ModeToggle />
           {child
             ? <Link to="/profiles" className="greeting" aria-label={`${greeting(child.name)}. Switch child`}>{greeting(child.name)}</Link>
             : <Link to="/profiles" className="btn small secondary">{t("Who's here?")}</Link>}
@@ -223,7 +239,8 @@ export default function App() {
   )
 
   const isStaff = canOpenStaff(roles)
-  const items = [...nav, ...(parent ? parentNav : []), ...(isTeacher === true ? [{ to: '/classroom', label: 'Classroom' }] : []), ...(isStaff ? [{ to: '/staff', label: 'Staff dashboard' }] : []), ...(isAdmin ? adminNav : [])]
+  const mode = useAppMode()
+  const items = navForMode([...nav, ...(parent ? parentNav : []), ...(isTeacher === true ? [{ to: '/classroom', label: 'Classroom' }] : []), ...(isStaff ? [{ to: '/staff', label: 'Staff dashboard' }] : []), ...(isAdmin ? adminNav : [])], mode)
 
   return (
     <SessionContext.Provider value={{ parent, setParent, isAdmin, isSigner, isStaff, isTeacher: isTeacher === true, signOut }}>
@@ -234,8 +251,8 @@ export default function App() {
             : <Routes key={dataVersion}>
             <Route path="/" element={<Home />} />
             <Route path="/board" element={<Board />} />
-            <Route path="/trace" element={<Trace />} />
-            <Route path="/homework" element={<Homework />} />
+            <Route path="/trace" element={<SchoolOnly><Trace /></SchoolOnly>} />
+            <Route path="/homework" element={<SchoolOnly><Homework /></SchoolOnly>} />
             <Route path="/login" element={<Login />} />
             <Route path="/signer/login" element={<SignerLogin />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -246,9 +263,9 @@ export default function App() {
             <Route path="/signers/:signerId/sessions/:sessionId" element={<Flashcards />} />
             <Route path="/review" element={parent ? <Review /> : <Login />} />
             <Route path="/settings" element={parent ? <Settings /> : <Login />} />
-            <Route path="/classroom" element={<TeacherOnly isTeacher={isTeacher} parent={parent}><ClassroomDashboard /></TeacherOnly>} />
+            <Route path="/classroom" element={<SchoolOnly><TeacherOnly isTeacher={isTeacher} parent={parent}><ClassroomDashboard /></TeacherOnly></SchoolOnly>} />
             <Route path="/classroom/:classroomId/screen" element={<TeacherOnly isTeacher={isTeacher} parent={parent}><BigScreen /></TeacherOnly>} />
-            <Route path="/staff" element={parent ? <StaffDashboard /> : <Login />} />
+            <Route path="/staff" element={<SchoolOnly>{parent ? <StaffDashboard /> : <Login />}</SchoolOnly>} />
             <Route path="/family" element={parent ? <ParentProgress /> : <Login />} />
             <Route path="/signs" element={<AdminOnly isAdmin={isAdmin} ready={rolesReady} parent={parent}><SignLibrary /></AdminOnly>} />
             <Route path="/admin/signers" element={<AdminOnly isAdmin={isAdmin} ready={rolesReady} parent={parent}><SignersAdmin /></AdminOnly>} />

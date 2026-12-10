@@ -6,6 +6,7 @@ import { useT } from '../lib/i18n/ui'
 import { listPhrases, rankPhrases, type SavedPhrase } from '../lib/phrases/phrases'
 import { canManageBoard } from '../lib/board/boardAccess'
 import { TextToAssignment } from './TextToAssignment'
+import { useAppMode } from '../lib/mode/appMode'
 
 const ROWS = [
   ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
@@ -20,7 +21,8 @@ const ROWS = [
  */
 export function Sideboard({ onSubmit, onTyping }: { onSubmit: (text: string) => void; onTyping?: () => void }) {
   const { parent, isAdmin, isStaff, isTeacher, isSigner } = useSession()
-  const teacherTools = canManageBoard({ signedIn: !!parent, isAdmin, isStaff, isTeacher, isSigner })
+  const school = useAppMode() === 'school'
+  const teacherTools = school && canManageBoard({ signedIn: !!parent, isAdmin, isStaff, isTeacher, isSigner })
   const t = useT()
   const label = t(talkLabel({ signedIn: !!parent, isAdmin, isStaff, isTeacher }))
   const [open, setOpen] = useState(false)
@@ -69,7 +71,9 @@ export function Sideboard({ onSubmit, onTyping }: { onSubmit: (text: string) => 
       </button>
       <aside ref={panel} id="sideboard" className={`sideboard ${open ? 'open' : ''}`} aria-label={label} aria-hidden={!open} inert={!open}>
         <h2>{label}</h2>
-        <p className="muted">Type what you want to say. Speak will say it, sign it, and show a picture. It is not saved unless you choose Yes afterward.</p>
+        <section className="stack" aria-label="Text to talk" data-testid="text-to-talk" style={{ gap: '.4rem' }}>
+        <h3 style={{ margin: 0 }}>Text to talk</h3>
+        <p className="muted">Type what you want to say. Speak will say it, show it in English and Spanish, sign it with our real signer clips where we have them, and show a picture. It never makes a tracing card or lesson, and it is not saved unless you choose Yes afterward.</p>
         <label>
           <span className="sr-only">Phrase</span>
           <textarea ref={field} rows={2} value={text} onChange={(e) => change(e.target.value)}
@@ -105,6 +109,7 @@ export function Sideboard({ onSubmit, onTyping }: { onSubmit: (text: string) => 
           <button type="button" className="btn" onClick={speak} disabled={!text.trim()}>Speak</button>
           <button type="button" className="btn secondary" onClick={() => setOpen(false)}>Close</button>
         </div>
+        </section>
         {teacherTools && <TextToAssignment />}
       </aside>
     </>
