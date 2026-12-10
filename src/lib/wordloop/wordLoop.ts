@@ -81,6 +81,8 @@ export interface WordLoopOptions {
   speed?: number
   /** Timeout fallback per step at normal speed, if a clip/speech never reports it ended. */
   letterTimeoutMs?: number
+  /** Daily-set flow: the celebration (praise, L1 then L2) comes first, then the signer fingerspells and signs the word. */
+  praiseFirst?: boolean
   signTimeoutMs?: number
   speechTimeoutMs?: (text: string) => number
   /** Spoken languages that are on, primary first (read at the start of each run). Default ['en']. */
@@ -141,6 +143,7 @@ export class WordLoop {
       pauseMs: opts.pauseMs ?? DEFAULT_PAUSE_MS,
       speed: opts.speed ?? 1,
       letterTimeoutMs: opts.letterTimeoutMs ?? 6000,
+      praiseFirst: opts.praiseFirst ?? false,
       signTimeoutMs: opts.signTimeoutMs ?? 10000,
       speechTimeoutMs: opts.speechTimeoutMs ?? ((t) => 2500 + t.length * (cjk(t) ? 320 : 110)),
       languages,
@@ -245,20 +248,24 @@ export class WordLoop {
     const t = this.o.texts
     try {
       const { letters, word } = this.s
-      // 2. fingerspell: ASL once (flag off), or each spoken language's sign language (flag on)
       const signLangs = spokenLangsForSignSteps(langs, this.o.signLanguageFollowsSpoken)
-      for (let k = 0; k < signLangs.length; k++) {
-        if (k > 0) await r.beat(pauseMs)
-        for (let i = 0; i < letters.length; i++) {
-          this.set({ phase: 'fingerspell', index: i, lang: signLangs[k], langs, announcing: false })
-          await r.step(this.o.letterTimeoutMs, (ctx) => this.deps.fingerspellLetter(letters[i], i, ctx, signLangs[k]))
-          if (i < letters.length - 1) await r.beat(short) // short beat between letters
-        }
+      const praiseStep = async () => {
+        await this.speakEach(r, 'praise', langs, (lang) => t.praise(word, lang), short, letters.length)
+        await r.beat(pauseMs)
       }
-      await r.beat(pauseMs)
-      // 3. praise, L1 then L2, before any word sign
-      await this.speakEach(r, 'praise', langs, (lang) => t.praise(word, lang), short, letters.length)
-      await r.beat(pauseMs)
+      const fingerStep = async () => {
+        for (let k = 0; k < signLangs.length; k++) {
+          if (k > 0) await r.beat(pauseMs)
+          for (let i = 0; i < letters.length; i++) {
+            this.set({ phase: 'fingerspell', index: i, lang: signLangs[k], langs, announcing: false })
+            await r.step(this.o.letterTimeoutMs, (ctx) => this.deps.fingerspellLetter(letters[i], i, ctx, signLangs[k]))
+            if (i < letters.length - 1) await r.beat(short) // short beat between letters
+          }
+        }
+        await r.beat(pauseMs)
+      }
+      // 2-3. normally fingerspell then praise; in the daily-set flow the celebration (praise) comes first, then the signer
+      if (this.o.praiseFirst) { await praiseStep(); await fingerStep() } else { await fingerStep(); await praiseStep() }
       // 4. the word sign: ASL once (flag off), or each spoken language's sign language (flag on)
       for (let k = 0; k < signLangs.length; k++) {
         if (k > 0) await r.beat(short)

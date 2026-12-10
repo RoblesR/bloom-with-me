@@ -14,6 +14,7 @@ import { planOutput } from '../lib/board/plan'
 import { useSession } from '../lib/auth/Session'
 import { GrownUpGate } from '../components/GrownUpGate'
 import { CelebrationOverlay } from '../components/CelebrationOverlay'
+import { CustomWordDialog } from '../components/CustomWordDialog'
 import { wordAnimationKeys } from '../components/CelebrationAnimation'
 import { DefinitionEditor, FlipCard } from '../components/FlipCard'
 import { canManageBoard, isGrownUpMode, requestEdit, setGateRequester, setGrownUpMode, useGrownUpMode, useViewerSex } from '../lib/board/boardAccess'
@@ -57,6 +58,7 @@ export function Board() {
   const [phrases, setPhrases] = useState<SavedPhrase[]>([])
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null)
   const [undo, setUndo] = useState<string | null>(null)
+  const [newWord, setNewWord] = useState(false)
   const [cheer, setCheer] = useState<{ word: string; n: number }>({ word: '', n: 0 })
 
   const refresh = useCallback(async () => setPhrases(rankPhrases(await listPhrases())), [])
@@ -124,8 +126,10 @@ export function Board() {
       {current && <TripleOutput phrase={current.phrase} nonce={current.nonce} onChildResponse={() => detector.current!.onResponse()} />}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 className="sr-only">Saved phrases, most used first</h2>
+        {allowed && <button type="button" className="btn small secondary" onClick={() => setNewWord(true)}>＋ New word to practice</button>}
         {allowed && <button type="button" className="btn small secondary" onClick={() => edit(async () => { await resetSeedPhrases(); refresh() })}>Reset starter phrases</button>}
       </div>
+      {newWord && allowed && <CustomWordDialog onClose={() => { setNewWord(false); refresh() }} />}
       {gateOpen && allowed && <GrownUpGate reason="To edit cards, pictures and signs" onCancel={() => { setGateOpen(false); pending.current = null }} onPass={() => {
         setGateOpen(false); setGrownUpMode(true)
         const fn = pending.current; pending.current = null

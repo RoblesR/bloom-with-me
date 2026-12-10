@@ -53,6 +53,24 @@ export const WORDS: Record<string, Tr> = {
   banana: { es: 'plátano', zh: '香蕉' },
   orange: { es: 'naranja', zh: '橙子' },
   grapes: { es: 'uvas', zh: '葡萄' },
+  apricot: { es: 'albaricoque', zh: '杏' },
+  blueberry: { es: 'arándano', zh: '蓝莓' },
+  cherry: { es: 'cereza', zh: '樱桃' },
+  coconut: { es: 'coco', zh: '椰子' },
+  kiwi: { es: 'kiwi', zh: '猕猴桃' },
+  lemon: { es: 'limón', zh: '柠檬' },
+  lime: { es: 'lima', zh: '青柠' },
+  mango: { es: 'mango', zh: '芒果' },
+  melon: { es: 'melón', zh: '甜瓜' },
+  papaya: { es: 'papaya', zh: '木瓜' },
+  peach: { es: 'durazno', zh: '桃子' },
+  pear: { es: 'pera', zh: '梨' },
+  pineapple: { es: 'piña', zh: '菠萝' },
+  plum: { es: 'ciruela', zh: '李子' },
+  raspberry: { es: 'frambuesa', zh: '覆盆子' },
+  strawberry: { es: 'fresa', zh: '草莓' },
+  tangerine: { es: 'mandarina', zh: '橘子' },
+  watermelon: { es: 'sandía', zh: '西瓜' },
   carrot: { es: 'zanahoria', zh: '胡萝卜' },
   broccoli: { es: 'brócoli', zh: '西兰花' },
   restaurant: { es: 'restaurante', zh: '餐厅' },
@@ -113,11 +131,21 @@ export const PHRASES: Record<string, Tr> = {
   'all done': { es: 'Ya terminé.', zh: '做完了。' },
 }
 
+/** Words a teacher/parent added (with an optional Spanish name). Filled from the family's saved custom words. */
+const CUSTOM_WORDS: Record<string, Tr> = {}
+export function registerCustomTranslation(english: string, lang: Exclude<LangCode, 'en'>, text: string | undefined) {
+  const k = keyOf(english)
+  if (!k) return
+  const t = text?.trim()
+  if (t) CUSTOM_WORDS[k] = { ...CUSTOM_WORDS[k], [lang]: t }
+  else if (CUSTOM_WORDS[k]) delete CUSTOM_WORDS[k][lang]
+}
+
 export const keyOf = (english: string) => english.replace(/[\u2018\u2019]/g, "'").trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?¡¿]+$/g, '').trim()
 
 /** The text in `lang`, or null when there is no translation (English always returns the input). */
 export function translate(english: string, lang: LangCode): string | null {
   if (lang === 'en') return english
   const k = keyOf(english)
-  return PHRASES[k]?.[lang] ?? WORDS[k]?.[lang] ?? null
+  return CUSTOM_WORDS[k]?.[lang] ?? PHRASES[k]?.[lang] ?? WORDS[k]?.[lang] ?? null
 }

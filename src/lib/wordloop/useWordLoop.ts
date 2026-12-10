@@ -8,7 +8,7 @@ import { recordClipUse } from '../signers/store'
 import { getActiveLanguage, getLanguages, setActiveLanguage } from '../i18n/langPrefs'
 import { DEFAULT_SIGN_LANGUAGE, isLangCode, signLanguageOf, type LangCode, type SignLanguageCode } from '../i18n/languages'
 import { stringsFor } from '../i18n/strings'
-import { loadPraiseLines } from '../i18n/praiseLines'
+import { GENERIC_PRAISE, loadPraiseLines } from '../i18n/praiseLines'
 import { translate } from '../i18n/translations'
 import { KID_RATE, speakOne } from '../i18n/voice'
 
@@ -27,7 +27,13 @@ export const SIGN_HOLD_MS = 2000
 /** Spoken text for every language (strings.ts + translations.ts). */
 export const I18N_TEXTS: LoopTexts = {
   letter: (l, lang) => (isLangCode(lang) ? stringsFor(lang).letter(l) : l),
-  praise: (w, lang) => (isLangCode(lang) ? stringsFor(lang).praise(w) : null),
+  // The praise names the word in that language ("manzana", not "apple"). No translation: a generic line without the English word.
+  praise: (w, lang) => {
+    if (!isLangCode(lang)) return null
+    if (lang === 'en') return stringsFor('en').praise(w)
+    const t = translate(w.toLowerCase(), lang)
+    return t ? stringsFor(lang).praise(sayable(t)) : GENERIC_PRAISE[lang]
+  },
   // The final word uses the translation; a word with no translation is skipped in that language.
   say: (w, lang) => { if (!isLangCode(lang)) return null; const t = translate(w.toLowerCase(), lang); return t ? sayable(t) : null },
 }
@@ -37,6 +43,8 @@ export interface UseWordLoopOptions {
   wordClip?: SignClip | null
   source?: SignSource
   onComplete?: (word: string, run: number) => void
+  /** Daily-set flow: celebration (praise) first, then the signer fingerspells and signs the word. */
+  praiseFirst?: boolean
   /** Each letter as the child finishes tracing it. */
   onLetterTraced?: (letter: string, index: number) => void
   /** Override settings (tests). */
@@ -152,6 +160,7 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
         activeLanguage: () => (optsRef.current.activeLanguage ?? getActiveLanguage)(),
         texts: I18N_TEXTS,
         signTimeoutMs: 120000, // only a safety net: never cut a signer clip off mid-sign
+        praiseFirst: optsRef.current.praiseFirst,
         announceLetters: optsRef.current.announceLetters ?? settings.announceLetters,
         onChange: (s) => { if (alive) setState(s) },
         onComplete: (w, run) => optsRef.current.onComplete?.(w, run),

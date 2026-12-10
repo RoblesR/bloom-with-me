@@ -74,9 +74,12 @@ export const neonLetters = (text: string) => Array.from(text.replace(/[^\p{L}\p{
  * Works in kid mode and on locked cards (locking only blocks changes). Reduced motion: the saved video still shows (Play button if autoplay is refused), static word.
  * Rendered in a portal on document.body so no transformed/perspective ancestor (the flip card) can trap or clip it.
  */
-export function CelebrationOverlay({ keys, word, trigger, onClose, speak }: { keys: string[]; word: string; trigger: number; onClose?: () => void; speak?: (word: string) => void }) {
+export function CelebrationOverlay({ keys, word, trigger, onClose, speak, onOpenChange }: { keys: string[]; word: string; trigger: number; onClose?: () => void; speak?: (word: string) => void; onOpenChange?: (open: boolean) => void }) {
   const { anim, neonText } = useCardAnimation(keys)
   const [open, setOpen] = useState(false)
+  const openChange = useRef(onOpenChange)
+  openChange.current = onOpenChange
+  useEffect(() => { openChange.current?.(open) }, [open])
   const reduced = prefersReducedMotion()
   useEffect(() => { if (trigger > 0 && anim) setOpen(true) }, [trigger, anim])
   const isVideo = !!anim?.type.startsWith('video/')

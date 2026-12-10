@@ -72,7 +72,7 @@ describe('WordLoopView, English + Spanish', () => {
     // 3. praise in both languages, BEFORE any word sign
     expect(screen.queryByTestId('word-clip')).toBeNull()
     await finishSpeech()
-    expect(spoken).toEqual(['en:You just spelled cat, great job!', 'es:¡Acabas de deletrear cat, buen trabajo!'])
+    expect(spoken).toEqual(['en:You just spelled cat, great job!', 'es:¡Acabas de deletrear gato, buen trabajo!'])
     expect(screen.queryByTestId('word-clip')).toBeNull()
     await finishSpeech()
 
@@ -99,7 +99,7 @@ describe('WordLoopView, English + Spanish', () => {
     expect(screen.queryByTestId('word-missing')).toBeNull()
     await act(async () => { fireEvent.ended(screen.getByTestId('word-clip')); await vi.advanceTimersByTimeAsync(2200) })
     await finishSpeech()
-    expect(spoken).toEqual(['es:¡Acabas de deletrear cat, buen trabajo!', 'es:Gato'])
+    expect(spoken).toEqual(['es:¡Acabas de deletrear gato, buen trabajo!', 'es:Gato'])
     expect(screen.queryByText(/LSM/)).toBeNull()
     // the top-bar Replay now follows the active language
     expect(screen.getByRole('button', { name: 'Replay in Spanish' })).toBeInTheDocument()
@@ -120,7 +120,7 @@ describe('WordLoopView, English + Spanish', () => {
     expect(screen.queryByText(/LSM clip not yet recorded/)).toBeNull()
     await tick(WORD_MISSING_HOLD_MS)
     await finishSpeech()
-    expect(spoken).toEqual(['es:a', 'es:te', 'es:¡Acabas de deletrear at, buen trabajo!'])
+    expect(spoken).toEqual(['es:a', 'es:te', 'es:¡Muy bien, lo deletreaste, buen trabajo!'])
     expect(screen.queryByRole('group', { name: 'Again in one language' })).toBeNull()
   })
 })

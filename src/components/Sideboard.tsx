@@ -4,6 +4,8 @@ import { useSession } from '../lib/auth/Session'
 import { talkLabel } from '../lib/roles/talkLabel'
 import { useT } from '../lib/i18n/ui'
 import { listPhrases, rankPhrases, type SavedPhrase } from '../lib/phrases/phrases'
+import { canManageBoard } from '../lib/board/boardAccess'
+import { TextToAssignment } from './TextToAssignment'
 
 const ROWS = [
   ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
@@ -17,7 +19,8 @@ const ROWS = [
  * Suggestions come from usage ranking and only fill the field.
  */
 export function Sideboard({ onSubmit, onTyping }: { onSubmit: (text: string) => void; onTyping?: () => void }) {
-  const { parent, isAdmin, isStaff, isTeacher } = useSession()
+  const { parent, isAdmin, isStaff, isTeacher, isSigner } = useSession()
+  const teacherTools = canManageBoard({ signedIn: !!parent, isAdmin, isStaff, isTeacher, isSigner })
   const t = useT()
   const label = t(talkLabel({ signedIn: !!parent, isAdmin, isStaff, isTeacher }))
   const [open, setOpen] = useState(false)
@@ -102,6 +105,7 @@ export function Sideboard({ onSubmit, onTyping }: { onSubmit: (text: string) => 
           <button type="button" className="btn" onClick={speak} disabled={!text.trim()}>Speak</button>
           <button type="button" className="btn secondary" onClick={() => setOpen(false)}>Close</button>
         </div>
+        {teacherTools && <TextToAssignment />}
       </aside>
     </>
   )

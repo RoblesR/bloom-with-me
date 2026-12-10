@@ -47,9 +47,25 @@ function Media(props: { view: PanelView & { canAdd?: boolean }; speed: number; o
   return <MediaInner {...props} />
 }
 
+/** A signer clip with no progress for this long is treated as ended, so a stalled video can never trap the lesson. */
+export const STALL_MS = 8000
+
 function MediaInner({ view, speed, onEnded }: { view: PanelView & { canAdd?: boolean }; speed: number; onEnded: () => void }) {
   const ref = useRef<HTMLVideoElement>(null)
   useEffect(() => { if (ref.current) ref.current.playbackRate = speed }, [view, speed])
+  // A clip that never loads, never starts (autoplay refused) or freezes must not hold the lesson: no progress for STALL_MS = it has "ended".
+  const clipUrl = view.kind === 'word' ? view.clip.videoUrl : view.kind === 'letter' && view.clip && view.clip.kind !== 'diagram' ? view.clip.videoUrl : ''
+  useEffect(() => {
+    const v = ref.current
+    if (!clipUrl || !v) return
+    let t = window.setTimeout(onEnded, STALL_MS)
+    const bump = () => { window.clearTimeout(t); t = window.setTimeout(onEnded, STALL_MS) }
+    const stop = () => window.clearTimeout(t)
+    v.addEventListener('timeupdate', bump); v.addEventListener('playing', bump); v.addEventListener('loadedmetadata', bump)
+    v.addEventListener('ended', stop)
+    return () => { window.clearTimeout(t); v.removeEventListener('timeupdate', bump); v.removeEventListener('playing', bump); v.removeEventListener('loadedmetadata', bump); v.removeEventListener('ended', stop) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clipUrl, view])
   if (view.kind === 'letter') {
     const { clip, letter } = view
     if (clip && clip.kind !== 'diagram') return (
@@ -97,19 +113,26 @@ export interface WordLoopViewProps extends UseWordLoopOptions {
   /** Lesson flow: shows a big "Next word" button on the completion screen. */
   onNext?: () => void
   nextLabel?: string
+  /** Daily-set flow: move on by itself once the word is done (celebration, then the signer), with no tap. A Skip/Next button is always there too. */
+  autoNext?: boolean
 }
 
 /** The shared word experience: trace each letter, then fingerspell, praise, sign, say. */
 /** The homework word's picture card: same photo key as its Talk board card, so a picture changed here shows there too. */
 const wordPictureCard = (word: string) => ({ label: word.toLowerCase(), pictogram: pictogramFor(word), photoKey: phrasePhotoKey(word), legacyPhotoKey: `word-${photoKey(word)}` })
 
-export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLabel, ...opts }: WordLoopViewProps) {
-  const loop = useWordLoop(word, { ...opts, onLetterTraced: (l, i) => { opts.onLetterTraced?.(l, i); if (i >= word.replace(/[^A-Za-z]/g, '').length - 1 && loadSettings().celebrateAnimations !== false) setCheerCount((n) => n + 1) } })
+export const AUTO_NEXT_MS = 1800
+
+export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLabel, autoNext, ...opts }: WordLoopViewProps) {
+  const loop = useWordLoop(word, { ...opts, praiseFirst: opts.praiseFirst ?? autoNext, onLetterTraced: (l, i) => { opts.onLetterTraced?.(l, i); if (i >= word.replace(/[^A-Za-z]/g, '').length - 1 && loadSettings().celebrateAnimations !== false) setCheerCount((n) => n + 1) } })
   const { state, view } = loop
   const { langs, active } = useLanguages()
   const [celebrating, setCelebrating] = useState(false)
   const [cheerCount, setCheerCount] = useState(0)
   const grownUpAccount = useGrownUpAccount()
+  const [overlayOpen, setOverlayOpen] = useState(false)
+  const onNextRef = useRef(onNext)
+  onNextRef.current = onNext
   // Say the word once when the celebration pop-up opens after the whole word is traced (uses the test speak hook if given).
   const speakRef = useRef(opts.speak)
   speakRef.current = opts.speak
@@ -145,6 +168,12 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
     const t = window.setTimeout(() => setCelebrating(false), 1600)
     return () => { window.clearTimeout(t) }
   }, [state?.phase, state?.runs])
+  // Daily-set flow: after the celebration and the signer have finished (phase 'done', first run), move on without a tap.
+  useEffect(() => {
+    if (!autoNext || state?.phase !== 'done' || state.runs !== 1 || overlayOpen) return
+    const t = window.setTimeout(() => onNextRef.current?.(), AUTO_NEXT_MS)
+    return () => window.clearTimeout(t)
+  }, [autoNext, state?.phase, state?.runs, overlayOpen])
   const bilingual = langs.length > 1
   const lower = loadSettings().traceCase === 'lower'
   if (!state) return <p className="muted">Getting the word ready…</p>
@@ -213,6 +242,9 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
               </button>
             )}
           </div>
+          {onNext && phase !== 'done' && (
+            <button type="button" className="btn small skip-next" data-testid="skip-next" onClick={onNext}>Skip →</button>
+          )}
           {phase === 'done' && <p className="phrase-text">{word.charAt(0) + word.slice(1).toLowerCase()} ✓</p>}
           {phase === 'done' && (
             <div className="word-complete stack" data-testid="word-complete">
@@ -251,7 +283,7 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
       {clipOpen && (canEditClips || canContribute) && (
         <SignClipDialog word={word} signLanguage={'signLanguage' in view ? view.signLanguage : signLanguageOf(isLangCode(state.lang) ? state.lang : active)} onClose={() => setClipOpen(false)} />
       )}
-      <CelebrationOverlay keys={wordAnimationKeys(word)} word={word} trigger={cheerCount} speak={speakWord} />
+      <CelebrationOverlay keys={wordAnimationKeys(word)} word={word} trigger={cheerCount} speak={speakWord} onOpenChange={setOverlayOpen} />
       {grownUpAccount && (
         <div className="word-controls-below-trace" data-testid="below-trace-controls">
           <CardPictureControls card={wordPictureCard(word)} showAnimation={false} />

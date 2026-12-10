@@ -13,6 +13,13 @@ export const DEFAULT_PRAISE = {
   zh: '你刚刚拼出了 {word}，真棒！',
 } as const satisfies Record<LangCode, string>
 
+/** Used when a word has no translation in that language, so an English word is never dropped into a Spanish/Chinese sentence. */
+export const GENERIC_PRAISE: Record<LangCode, string> = {
+  en: 'Great job, you spelled it!',
+  es: '¡Muy bien, lo deletreaste, buen trabajo!',
+  zh: '你拼出来了，真棒！',
+}
+
 export type OrgSettings = { praise?: Partial<Record<LangCode, string>> }
 
 let cache: Record<LangCode, string> | null = null

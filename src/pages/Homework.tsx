@@ -21,6 +21,8 @@ import {
   type LessonCard, type LessonSubject, type SubjectKind, type WeekPlan,
 } from '../lib/lessons/lessons'
 import { GrownUpGate } from '../components/GrownUpGate'
+import { DailyLesson, DailySetPanel } from '../components/DailyLesson'
+import { CustomWordDialog } from '../components/CustomWordDialog'
 import { canManageBoard } from '../lib/board/boardAccess'
 
 const CRAYONS = [
@@ -38,7 +40,7 @@ const CRAYONS = [
   { name: 'Black', value: '#222222' },
 ] as const
 
-type Mode = 'plan' | 'edit' | 'lesson' | 'word' | 'sentence' | 'draw'
+type Mode = 'plan' | 'edit' | 'lesson' | 'word' | 'sentence' | 'draw' | 'daily'
 type InkPt = { x: number; y: number }
 type InkStroke = { color: string; size: number; pts: InkPt[] }
 
@@ -185,6 +187,7 @@ export function Homework() {
   const [subjectId, setSubjectId] = useState<string | null>(null)
   const [card, setCard] = useState<LessonCard | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [newWord, setNewWord] = useState(false)
 
   const load = async (w = week) => {
     const p = await getWeekPlan(w)
@@ -257,6 +260,10 @@ export function Homework() {
     return <FreeDrawing onBack={() => setMode('plan')} />
   }
 
+  if (mode === 'daily') {
+    return <DailyLesson onBack={() => setMode('plan')} />
+  }
+
   return (
     <div className="stack">
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
@@ -292,6 +299,11 @@ export function Homework() {
             setCurrent(n); setWeek(n); setNotice(`${child.name} is now on set ${n}.`)
           }} />
       )}
+      <DailySetPanel canAdjust={canUnlock} onStart={() => setMode('daily')} />
+      {canUnlock && (
+        <div className="row"><button type="button" className="btn small secondary" onClick={() => setNewWord(true)}>＋ New word for students</button></div>
+      )}
+      {newWord && <CustomWordDialog onClose={() => setNewWord(false)} />}
       <p className="muted">Each week has three subjects. Open one to hear and see its sentence, then trace each word and use it in the sentence.</p>
       {notice && <p className="notice" role="status">{notice}</p>}
       {!plan ? <p className="muted">Loading this week’s plan…</p> : (

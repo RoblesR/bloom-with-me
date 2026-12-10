@@ -777,3 +777,5 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
   flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center;
 }
 .word-controls-below-trace:empty { display: none; }
+/* Always-visible way forward on the tracing screen; lives in the signer panel so the word card and tracing line keep their size. */
+.sign-panel .skip-next { align-self: flex-end; flex: 0 0 auto; min-height: 36px; padding: .2rem .8rem; }
