@@ -8,6 +8,7 @@ import { usePhraseHandlerRegistry } from '../components/TopBar'
 import { SAVED_CARD_PLAYED } from '../components/Layout'
 import { pictogramFor } from '../lib/board/concepts'
 import { mainSubject } from '../lib/board/subject'
+import { FOOD_GROUPS, foodGroupOf, foodItemsFor, type FoodGroupId } from '../lib/board/foodGroups'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { ConfusionDetector, logConfusion } from '../lib/confusion/confusion'
 import { planOutput } from '../lib/board/plan'
@@ -59,9 +60,11 @@ export function Board() {
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null)
   const [undo, setUndo] = useState<string | null>(null)
   const [newWord, setNewWord] = useState(false)
+  const [foodTab, setFoodTab] = useState<'all' | FoodGroupId>('all')
   const [cheer, setCheer] = useState<{ word: string; n: number }>({ word: '', n: 0 })
 
-  const refresh = useCallback(async () => setPhrases(rankPhrases(await listPhrases())), [])
+  const [loaded, setLoaded] = useState(false)
+  const refresh = useCallback(async () => { setPhrases(rankPhrases(await listPhrases())); setLoaded(true) }, [])
   useEffect(() => { refresh(); return onPhrasesChange(() => { refresh() }) }, [refresh])
 
   const childRef = useRef(child)
@@ -104,6 +107,54 @@ export function Board() {
 
   const pictureId = (text: string) => mainSubject(text, sex)?.pictogram ?? pictogramFor(text, sex)
 
+  const card = (p: SavedPhrase, virtual?: { pictogram: PictogramId }) => (
+          <div role="listitem" key={p.id} className="stack" style={{ gap: '.3rem' }} data-starter-food={virtual ? 'true' : undefined}>
+            {allowed && !virtual && editing?.id === p.id ? (
+              <div className="stack phrase-edit" data-testid="card-edit-controls" style={{ gap: '.3rem' }}>
+                <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (!allowed || !isGrownUpMode()) return; await updatePhrase(p.id, editing.text); setEditing(null); refresh() }}>
+                  <label>
+                    <span className="sr-only">Edit phrase</span>
+                    <input value={editing.text} onChange={(e) => setEditing({ id: p.id, text: e.target.value })} aria-label="Edited phrase" />
+                  </label>
+                  <div className="row">
+                    <button type="submit" className="btn small">Save</button>
+                    <button type="button" className="btn small secondary" onClick={() => setEditing(null)}>Cancel</button>
+                  </div>
+                </form>
+                <DefinitionEditor text={p.text} />
+                <div className="row" style={{ gap: '.3rem' }}>
+                  <button type="button" className="btn small secondary" onClick={async () => { if (!allowed || !isGrownUpMode()) return; const gone = await deletePhrase(p.id); setEditing(null); setUndo(gone?.text ?? p.text); refresh() }}>
+                    Remove<span className="sr-only"> {p.text}</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="phrase-box">
+                  <FlipCard text={p.text} className="flip-phrase">
+                  <button type="button" className="phrase-btn" onClick={() => (parentMode ? openEdit(p) : play(p))} style={{ width: '100%' }}>
+                    <PhrasePicture text={p.text} sex={sex} fallback={virtual ? virtual.pictogram : pictureId(p.text)} />
+                    <span className="phrase-label">
+                      <span>{p.text}</span>
+                      {subs(p.text).map((s) => <span key={s.lang} className="phrase-sub" lang={s.lang}>{s.text}</span>)}
+                    </span>
+                  </button>
+                  </FlipCard>
+                  {allowed && !virtual && (
+                    <button type="button" className="phrase-pencil" aria-label={`Edit ${p.text}`} title="Edit this card" onClick={() => edit(() => openEdit(p))}>
+                      <span aria-hidden="true">✏️</span>
+                    </button>
+                  )}
+                </div>
+                {allowed && !virtual && isSeedPhrase(p) && p.seedOf && p.text !== p.seedOf && (
+                  <span className="muted small-print">Starter phrase</span>
+                )}
+              </>
+            )}
+          </div>
+  )
+
+
   return (
     <div className="stack">
       <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -142,53 +193,30 @@ export function Board() {
         </p>
       )}
       <div className="phrase-grid" role="list" aria-label="Saved phrases, most used first">
-        {phrases.map((p) => (
-          <div role="listitem" key={p.id} className="stack" style={{ gap: '.3rem' }}>
-            {allowed && editing?.id === p.id ? (
-              <div className="stack phrase-edit" data-testid="card-edit-controls" style={{ gap: '.3rem' }}>
-                <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (!allowed || !isGrownUpMode()) return; await updatePhrase(p.id, editing.text); setEditing(null); refresh() }}>
-                  <label>
-                    <span className="sr-only">Edit phrase</span>
-                    <input value={editing.text} onChange={(e) => setEditing({ id: p.id, text: e.target.value })} aria-label="Edited phrase" />
-                  </label>
-                  <div className="row">
-                    <button type="submit" className="btn small">Save</button>
-                    <button type="button" className="btn small secondary" onClick={() => setEditing(null)}>Cancel</button>
-                  </div>
-                </form>
-                <DefinitionEditor text={p.text} />
-                <div className="row" style={{ gap: '.3rem' }}>
-                  <button type="button" className="btn small secondary" onClick={async () => { if (!allowed || !isGrownUpMode()) return; const gone = await deletePhrase(p.id); setEditing(null); setUndo(gone?.text ?? p.text); refresh() }}>
-                    Remove<span className="sr-only"> {p.text}</span>
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <div className="phrase-box">
-                  <FlipCard text={p.text} className="flip-phrase">
-                  <button type="button" className="phrase-btn" onClick={() => (parentMode ? openEdit(p) : play(p))} style={{ width: '100%' }}>
-                    <PhrasePicture text={p.text} sex={sex} fallback={pictureId(p.text)} />
-                    <span className="phrase-label">
-                      <span>{p.text}</span>
-                      {subs(p.text).map((s) => <span key={s.lang} className="phrase-sub" lang={s.lang}>{s.text}</span>)}
-                    </span>
-                  </button>
-                  </FlipCard>
-                  {allowed && (
-                    <button type="button" className="phrase-pencil" aria-label={`Edit ${p.text}`} title="Edit this card" onClick={() => edit(() => openEdit(p))}>
-                      <span aria-hidden="true">✏️</span>
-                    </button>
-                  )}
-                </div>
-                {allowed && isSeedPhrase(p) && p.seedOf && p.text !== p.seedOf && (
-                  <span className="muted small-print">Starter phrase</span>
-                )}
-              </>
-            )}
-          </div>
-        ))}
+        {phrases.filter((p) => !foodGroupOf(p.text)).map((p) => card(p))}
       </div>
+      <section className="food-section stack" aria-label="Food" data-testid="food-section">
+        <h2 style={{ margin: 0 }}>Food</h2>
+        <div className="row" role="tablist" aria-label="Food groups" style={{ flexWrap: 'wrap' }}>
+          <button type="button" role="tab" aria-selected={foodTab === 'all'} className={`btn small ${foodTab === 'all' ? '' : 'secondary'}`} onClick={() => setFoodTab('all')}>All food</button>
+          {FOOD_GROUPS.map((g) => (
+            <button key={g.id} type="button" role="tab" aria-selected={foodTab === g.id} className={`btn small ${foodTab === g.id ? '' : 'secondary'}`} data-testid={`food-tab-${g.id}`} onClick={() => setFoodTab(g.id)}>{g.label}</button>
+          ))}
+        </div>
+        {FOOD_GROUPS.filter((g) => foodTab === 'all' || foodTab === g.id).map((g) => {
+          const mine = phrases.filter((p) => foodGroupOf(p.text) === g.id)
+          const starters = loaded ? foodItemsFor(g.id, phrases.map((p) => p.text)) : []
+          return (
+            <div key={g.id} className="stack" role="group" aria-label={g.label} data-testid={`food-group-${g.id}`} style={{ gap: '.4rem' }}>
+              <h3 style={{ margin: 0 }}>{g.label}</h3>
+              <div className="phrase-grid" role="list" aria-label={`${g.label} cards`}>
+                {mine.map((p) => card(p))}
+                {starters.map((f) => card({ id: f.id, text: f.text, uses: 0, lastUsed: null, createdAt: 0 }, { pictogram: f.pictogram }))}
+              </div>
+            </div>
+          )
+        })}
+      </section>
       
     </div>
   )

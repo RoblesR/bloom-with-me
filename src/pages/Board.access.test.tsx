@@ -197,7 +197,7 @@ describe('bilingual phrase labels follow the second-language setting', () => {
     setLanguages(['en', 'es'])
     mount({})
     await screen.findAllByRole('listitem')
-    const subs = [...document.querySelectorAll('.phrase-sub')]
+    const subs = [...document.querySelectorAll('.phrase-sub')].filter((s) => !s.closest('[data-starter-food]')) // the built-in Food starter cards are extra
     expect(subs.length).toBe(SEED_PHRASES.length)
     expect(subs.every((s) => s.getAttribute('lang') === 'es')).toBe(true)
     const rs = screen.getAllByRole('button', { name: /restroom/i }).find((b) => b.classList.contains('phrase-btn'))!
