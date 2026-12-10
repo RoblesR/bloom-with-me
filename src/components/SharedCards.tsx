@@ -49,7 +49,7 @@ export function PublishToSharedButton({ word }: { word: string }) {
   )
 }
 
-/** Creator form: word, Spanish, definition (required to publish), category, photo, animation, optional REAL sign clip. */
+/** Creator form, shown as a fixed scrollable overlay (.clip-dialog-backdrop). It used to use .modal-backdrop/.modal, which have no CSS, so it rendered inline at the very bottom of the page, below the whole card list. Fields: word, Spanish, definition (required to publish), category, photo, animation, optional REAL sign clip. */
 export function SharedCardDialog({ draft, onClose }: { draft: Draft; onClose: () => void }) {
   const [input, setInput] = useState<SharedCardInput>(draft.input)
   const [files, setFiles] = useState<SharedCardFiles>(draft.files)
@@ -65,8 +65,8 @@ export function SharedCardDialog({ draft, onClose }: { draft: Draft; onClose: ()
     try { await getSharedCardsBackend()!.save(next, files); await refreshSharedCards(); onClose() } catch (e) { setError(e instanceof Error ? e.message : 'That did not work.') } finally { setBusy(false) }
   }
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sc-h" data-testid="shared-card-dialog">
-      <div className="card stack modal" style={{ maxWidth: 520 }}>
+    <div className="clip-dialog-backdrop">
+      <div className="clip-dialog card stack" role="dialog" aria-modal="true" aria-labelledby="sc-h" data-testid="shared-card-dialog" style={{ maxWidth: 520 }}>
         <h2 id="sc-h" style={{ margin: 0 }}>Shared library card</h2>
         <p className="muted small-print" style={{ margin: 0 }}>Published cards show for every family: flashcards, the Talk board (Food group) and the daily words.</p>
         <label>Word (English)<input value={input.word} onChange={(e) => set({ word: e.target.value })} aria-label="Shared word" /></label>

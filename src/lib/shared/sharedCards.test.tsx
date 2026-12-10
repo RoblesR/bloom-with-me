@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { LocalSharedCards, refreshSharedCards, setSharedCardsBackend, clearSharedCards, sharedSignSource, sharedCardFor } from './sharedCards'
 import { SupabaseSharedCards, SHARED_BUCKET, type SharedClient } from './supabaseSharedCards'
@@ -11,6 +11,7 @@ import { FlipCard } from '../../components/FlipCard'
 import { PublishToSharedButton, SharedLibraryPage } from '../../components/SharedCards'
 import { SessionContext, type SessionValue } from '../auth/Session'
 import { Board } from '../../pages/Board'
+import { readFileSync } from 'node:fs'
 
 vi.mock('../i18n/say', () => ({ sayPhrase: vi.fn(), sayLine: () => {} }))
 vi.mock('../../components/SignPanel', () => ({ SignPanel: ({ text }: { text: string }) => <div data-testid="sign-slot">{text}</div> }))
@@ -115,6 +116,30 @@ describe('creator-only UI', () => {
     render(<MemoryRouter><SessionContext.Provider value={session(otherParent)}><SharedLibraryPage /></SessionContext.Provider></MemoryRouter>)
     expect(screen.getByText(/Only the Bloom creator/)).toBeInTheDocument()
     expect(screen.queryByTestId('shared-row')).toBeNull()
+  })
+})
+
+describe('Edit dialog on the library page', () => {
+  it('opens as a fixed overlay (classes the stylesheet defines) and lets the creator attach a clip to any card', async () => {
+    for (const w of ['apple', 'banana', 'kale']) await lib.save({ word: w, definition: w + ' is food.', category: 'fruits', published: true })
+    render(<MemoryRouter><SessionContext.Provider value={session(ricardo)}><SharedLibraryPage /></SessionContext.Provider></MemoryRouter>)
+    const rows = await screen.findAllByTestId('shared-row')
+    expect(rows).toHaveLength(3)
+    fireEvent.click(within(rows[2]).getByRole('button', { name: /^Edit/ }))
+    const dlg = await screen.findByTestId('shared-card-dialog')
+    // The dialog must sit in a styled fixed overlay; unstyled classes put it below the list, out of sight (the live bug).
+    const css = readFileSync('src/index.css', 'utf8')
+    const classes = [...dlg.parentElement!.classList, ...dlg.classList].filter((c) => /backdrop|dialog|modal/.test(c))
+    expect(classes.length).toBeGreaterThan(0)
+    for (const cls of classes) expect(css, 'class .' + cls + ' needs CSS').toMatch(new RegExp('\\.' + cls + '\\s*\\{'))
+    expect(css).toMatch(/\.clip-dialog-backdrop\s*\{[^}]*position:\s*fixed/)
+    expect(css).toMatch(/\.clip-dialog\s*\{[^}]*overflow-y:\s*auto/)
+    const clip = new File(['x'], 'kale-stage-word.mp4', { type: 'video/mp4' })
+    fireEvent.change(within(dlg).getByLabelText('Shared animation'), { target: { files: [clip] } })
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Publish' }))
+    await waitFor(() => expect(screen.queryByTestId('shared-card-dialog')).toBeNull())
+    expect(lib.rows.find((r) => r.word === 'KALE')!.animationPath).toBeTruthy()
+    expect(lib.rows.find((r) => r.word === 'APPLE')!.animationPath).toBeUndefined()
   })
 })
 
