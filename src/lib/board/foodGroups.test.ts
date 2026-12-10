@@ -5,8 +5,8 @@ import { SEED_PHRASES } from '../phrases/phrases'
 import { FRUIT_WORDS } from '../lessons/daily'
 
 describe('Food section: four subgroups', () => {
-  it('has exactly Fast food, Home food, Fruits and Candy', () => {
-    expect(FOOD_GROUPS.map((g) => g.label)).toEqual(['Fast food', 'Home food', 'Fruits', 'Candy'])
+  it('has exactly Fast food, Home food, Fruits, Vegetables and Candy', () => {
+    expect(FOOD_GROUPS.map((g) => g.label)).toEqual(['Fast food', 'Home food', 'Fruits', 'Vegetables', 'Candy'])
   })
   it('every starter food card is in exactly one subgroup, and every subgroup has cards', () => {
     for (const f of FOOD_ITEMS) expect(foodGroupOf(f.text), f.text).toBe(f.group)
@@ -22,7 +22,9 @@ describe('Food section: four subgroups', () => {
     expect(foodGroupOf('Gummy bears')).toBe('candy')
     expect(foodGroupOf('Are you hungry?')).toBe('home')
     expect(foodGroupOf('Do you want some water?')).toBe('home')
-    expect(foodGroupOf('Carrot')).toBe('home')
+    expect(foodGroupOf('Carrot')).toBe('vegetables')
+    expect(foodGroupOf('Green bell pepper')).toBe('vegetables')
+    expect(foodGroupOf('Do you want some broccoli?')).toBe('vegetables')
     expect(foodGroupOf('Do you want an apple?')).toBe('fruits')
     for (const w of FRUIT_WORDS) expect(foodGroupOf(w), w).toBe('fruits')
   })

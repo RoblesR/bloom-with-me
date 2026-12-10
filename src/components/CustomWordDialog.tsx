@@ -6,6 +6,9 @@ import { includeInDaySet } from '../lib/lessons/daily'
 import { translate } from '../lib/i18n/translations'
 import { compressImage } from '../lib/board/compressImage'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
+import { builtInDefinition } from '../lib/cards/definitions'
+import { sharedDefinition } from '../lib/shared/sharedCards'
+import { PublishToSharedButton } from './SharedCards'
 
 /**
  * Teacher/grown-up form: a new word the student can trace and practice. English word, optional Spanish name,
@@ -27,10 +30,13 @@ export function CustomWordDialog({ initialWord = '', onClose }: { initialWord?: 
   const picker = useRef<HTMLInputElement>(null)
   const clean = cleanWord(word)
   const known = clean ? translate(clean.toLowerCase(), 'es') : null
+  const knownDef = clean ? (sharedDefinition(clean) ?? builtInDefinition(clean)) : undefined
+  const needsDef = !def.trim() && !knownDef
   useEffect(() => { setEs((cur) => (cur ? cur : known ?? '')) }, [known])
 
   const save = async () => {
     if (!clean) { setError('Type the word first.'); return }
+    if (needsDef) { setError('Add a short definition so the back of the card can explain the word.'); return }
     try {
       const made = await addCustomWord({ word: clean, es: es.trim() && es.trim().toLowerCase() !== (known ?? '').toLowerCase() ? es : undefined, definition: def, picture })
       setAdded(made?.word ?? clean); setError('')
@@ -49,6 +55,7 @@ export function CustomWordDialog({ initialWord = '', onClose }: { initialWord?: 
             <p role="status" style={{ margin: 0 }}>“{added.toLowerCase()}” is ready. {child ? `${child.name} can trace it now.` : 'Students can trace it now.'} It has no sign video yet, so that step will say “sign video coming soon”.</p>
             <div className="row" style={{ flexWrap: 'wrap' }}>
               <button type="button" className="btn" disabled={inSet} onClick={async () => { await includeInDaySet(child?.id, added); setInSet(true) }}>{inSet ? 'In today’s words ✓' : 'Add to today’s words'}</button>
+              <PublishToSharedButton word={added} />
               <button type="button" className="btn secondary" onClick={onClose}>Done</button>
             </div>
           </div>
@@ -60,8 +67,8 @@ export function CustomWordDialog({ initialWord = '', onClose }: { initialWord?: 
             <label>Spanish name (optional){known ? ' · we already know this one' : ''}
               <input value={es} onChange={(e) => setEs(e.target.value)} maxLength={40} data-testid="cw-es" />
             </label>
-            <label>Short definition (optional)
-              <input value={def} onChange={(e) => setDef(e.target.value)} maxLength={160} placeholder="A short, kid-friendly sentence" data-testid="cw-def" />
+            <label>Short definition{knownDef ? ' (optional · we already have one)' : ' (required)'}
+              <input value={def} onChange={(e) => setDef(e.target.value)} maxLength={160} placeholder="A short, kid-friendly sentence" data-testid="cw-def" required={!knownDef} />
             </label>
             <div className="row" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
               <button type="button" className="btn small secondary" onClick={() => camera.current?.click()}>Take a photo</button>
@@ -72,7 +79,7 @@ export function CustomWordDialog({ initialWord = '', onClose }: { initialWord?: 
             </div>
             {error && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 700, margin: 0 }}>{error}</p>}
             <div className="row">
-              <button className="btn" type="submit" disabled={!clean}>Create word</button>
+              <button className="btn" type="submit" disabled={!clean || needsDef}>Create word</button>
               <button className="btn secondary" type="button" onClick={onClose}>Cancel</button>
             </div>
           </>

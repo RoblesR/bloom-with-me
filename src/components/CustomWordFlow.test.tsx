@@ -71,9 +71,12 @@ describe('custom word form', () => {
     wrap(<CustomWordDialog onClose={() => {}} />)
     fireEvent.change(screen.getByTestId('cw-word'), { target: { value: 'zebra' } })
     fireEvent.change(screen.getByTestId('cw-es'), { target: { value: 'cebra' } })
+    // A definition is required for a word we have none for (the back of the card must never be blank).
+    expect(screen.getByRole('button', { name: 'Create word' })).toBeDisabled()
+    fireEvent.change(screen.getByTestId('cw-def'), { target: { value: 'A zebra is a horse-like animal with black and white stripes.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create word' }))
     await screen.findByTestId('custom-word-added')
-    expect((await listCustomWords())[0]).toMatchObject({ word: 'ZEBRA', es: 'cebra' })
+    expect((await listCustomWords())[0]).toMatchObject({ word: 'ZEBRA', es: 'cebra', definition: 'A zebra is a horse-like animal with black and white stripes.' })
     expect(translate('zebra', 'es')).toBe('cebra')
   })
   it('the camera button comes before the library button', () => {

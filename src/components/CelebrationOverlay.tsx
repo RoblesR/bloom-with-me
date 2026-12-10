@@ -1,3 +1,4 @@
+import { onSharedChange, sharedCardFor, sharedMedia, sharedVersion } from '../lib/shared/sharedCards'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { getCardAnimation, getNeonText, mediaVersion, onCardMediaChange } from '../lib/board/cardMedia'
@@ -11,8 +12,9 @@ export const IMAGE_MS = 4000
 const NEON_TOTAL_MS = 1800
 
 /** Loads a card's saved celebration animation (first key that has one) as an object URL. */
-export function useCardAnimation(keys: string[]) {
+export function useCardAnimation(keys: string[], sharedText?: string) {
   const v = useSyncExternalStore(onCardMediaChange, mediaVersion, mediaVersion)
+  const sv = useSyncExternalStore(onSharedChange, sharedVersion, sharedVersion)
   const [anim, setAnim] = useState<{ url: string; type: string } | null>(null)
   const [neonText, setNeon] = useState<string | undefined>(undefined)
   const joined = keys.join('|')
@@ -32,10 +34,19 @@ export function useCardAnimation(keys: string[]) {
           return
         }
       }
+      // No family animation: the shared library's celebration clip for this word, if published.
+      const shared = sharedText ? sharedCardFor(sharedText) : undefined
+      const sb = shared ? await sharedMedia(shared, 'animation') : null
+      if (sb) {
+        const type = shared!.animationType || sb.type
+        made = URL.createObjectURL(sb.type ? sb : sb.slice(0, sb.size, type))
+        if (alive) setAnim({ url: made, type })
+        return
+      }
       if (alive) setAnim(null)
     })()
     return () => { alive = false; if (made) URL.revokeObjectURL(made) }
-  }, [joined, v])
+  }, [joined, v, sv, sharedText])
   return { anim, neonText }
 }
 
@@ -75,7 +86,7 @@ export const neonLetters = (text: string) => Array.from(text.replace(/[^\p{L}\p{
  * Rendered in a portal on document.body so no transformed/perspective ancestor (the flip card) can trap or clip it.
  */
 export function CelebrationOverlay({ keys, word, trigger, onClose, speak, onOpenChange }: { keys: string[]; word: string; trigger: number; onClose?: () => void; speak?: (word: string) => void; onOpenChange?: (open: boolean) => void }) {
-  const { anim, neonText } = useCardAnimation(keys)
+  const { anim, neonText } = useCardAnimation(keys, word)
   const [open, setOpen] = useState(false)
   const openChange = useRef(onOpenChange)
   openChange.current = onOpenChange

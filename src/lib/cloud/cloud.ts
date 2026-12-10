@@ -1,4 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
+import { SupabaseSharedCards, type SharedClient } from '../shared/supabaseSharedCards'
+import { clearSharedCards, refreshSharedCards, setSharedCardsBackend, sharedSignSource } from '../shared/sharedCards'
+import { registerSignSource } from '../sign/signSource'
+registerSignSource(sharedSignSource)
 import { IndexedDBStore, MemoryStore, setStore } from '../storage/store'
 import { LocalMagicLinkAuth, cleanDisplayName, type AuthBackend, type ParentAccount } from '../auth/auth'
 import { readConfig } from './config'
@@ -105,6 +109,9 @@ export async function startFamilySync(parent: ParentAccount, isAdmin: boolean, i
     displayName ? { id: parent.id, email: parent.email, display_name: displayName } : { id: parent.id, email: parent.email },
     { onConflict: 'id' },
   )
+  // Shared cards library (published by the Bloom creator): readable by every signed-in family.
+  setSharedCardsBackend(new SupabaseSharedCards(client as unknown as SharedClient))
+  void refreshSharedCards()
   await pullAndNotify()
 }
 
@@ -114,6 +121,8 @@ export async function stopFamilySync() {
   await synced.push().catch(() => {})
   synced.setRemote('family', null)
   synced.setAdmin(false)
+  clearSharedCards()
+  setSharedCardsBackend(null)
   await synced.clearFamily()
 }
 

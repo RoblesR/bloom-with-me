@@ -28,11 +28,11 @@ describe('Talk board: one Food section with four subgroups', () => {
     mount()
     const food = await screen.findByTestId('food-section')
     for (const id of ['fast', 'home', 'fruits', 'candy']) expect(within(food).getByTestId(`food-group-${id}`)).toBeInTheDocument()
-    expect(within(screen.getByTestId('food-group-home')).getByRole('button', { name: /are you hungry/i })).toBeInTheDocument()
+    expect(within(screen.getByTestId('food-group-home')).getByRole('button', { name: /^are you hungry/i })).toBeInTheDocument()
     expect(within(screen.getByTestId('food-group-fast')).getByRole('button', { name: /^pizza$/i })).toBeInTheDocument()
     const main = screen.getByRole('list', { name: 'Saved phrases, most used first' })
-    expect(within(main).getByRole('button', { name: /play/i })).toBeInTheDocument()
-    expect(within(main).queryByRole('button', { name: /hungry|pizza/i })).toBeNull() // nothing food is scattered outside Food
+    expect(within(main).getByRole('button', { name: /^do you want to play/i })).toBeInTheDocument()
+    expect(within(main).queryByRole('button', { name: /^(are you hungry|pizza)/i })).toBeNull() // nothing food is scattered outside Food
   })
   it('each subgroup can be browsed on its own', async () => {
     mount()

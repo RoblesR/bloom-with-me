@@ -4,21 +4,23 @@ import { Pictogram } from './Pictogram'
 import { getPhoto } from '../lib/board/photos'
 import type { PictureCard } from '../lib/board/plan'
 import { PlaceBadge } from './PlaceBadge'
+import { onSharedChange, sharedMediaFor, sharedVersion } from '../lib/shared/sharedCards'
 
 /** Shows the parent's own photo for a card when one exists, otherwise the original pictogram. */
 export function PhotoOrPictogram({ card, size = 180, decorative = false }: { card: PictureCard; size?: number; decorative?: boolean }) {
   const [url, setUrl] = useState<string | null>(null)
   const version = useSyncExternalStore(onCardMediaChange, mediaVersion, mediaVersion)
+  const sv = useSyncExternalStore(onSharedChange, sharedVersion, sharedVersion)
   useEffect(() => {
     let alive = true
     let made: string | null = null
-    getPhoto(card.photoKey).then(async (b) => (b ?? (card.legacyPhotoKey ? await getPhoto(card.legacyPhotoKey) : undefined))).then((b) => {
+    getPhoto(card.photoKey).then(async (b) => (b ?? (card.legacyPhotoKey ? await getPhoto(card.legacyPhotoKey) : undefined))).then(async (b) => b ?? (await sharedMediaFor(card.label, 'photo')) ?? undefined).then((b) => {
       if (!alive) return
       made = b ? URL.createObjectURL(b) : null
       setUrl(made)
     })
     return () => { alive = false; if (made) URL.revokeObjectURL(made) }
-  }, [card.photoKey, card.legacyPhotoKey, version])
+  }, [card.photoKey, card.legacyPhotoKey, card.label, version, sv])
 
   return (
     <div className="stack" style={{ alignItems: 'center', gap: '.5rem' }}>

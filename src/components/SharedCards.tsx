@@ -1,0 +1,146 @@
+import { useEffect, useRef, useState } from 'react'
+import { useSession } from '../lib/auth/Session'
+import { isCreator } from '../lib/board/creator'
+import { compressImage } from '../lib/board/compressImage'
+import { getPhoto } from '../lib/board/photos'
+import { getCardAnimation } from '../lib/board/cardMedia'
+import { phrasePhotoKey } from '../lib/board/plan'
+import { builtInDefinition, getCustomDefinition } from '../lib/cards/definitions'
+import { translate } from '../lib/i18n/translations'
+import { wordPictureKeys } from './WordPicture'
+import { wordAnimationKeys } from './CelebrationAnimation'
+import {
+  SHARED_CATEGORIES, cleanSharedWord, getSharedCardsBackend, refreshSharedCards, sharedCardProblem, useSharedCards,
+  type SharedCard, type SharedCardFiles, type SharedCardInput, type SharedCategory,
+} from '../lib/shared/sharedCards'
+import { foodGroupOf } from '../lib/board/foodGroups'
+
+/** Only the Bloom creator account sees shared-library controls (the database refuses everyone else anyway). */
+export function useIsCreator() { return isCreator(useSession().parent) }
+
+interface Draft { input: SharedCardInput; files: SharedCardFiles; existing?: SharedCard }
+
+/** Collect a finished card's parts from this family's data: definition, Spanish name, photo, celebration animation. */
+export async function draftFromCard(word: string): Promise<Draft> {
+  const w = cleanSharedWord(word)
+  let photo: Blob | null = null
+  for (const k of [phrasePhotoKey(w), ...wordPictureKeys(w)]) { photo = photo ?? ((await getPhoto(k)) ?? null) }
+  let animation: Blob | null = null
+  for (const k of wordAnimationKeys(w)) { const a = await getCardAnimation(k); if (a && !animation) animation = a.blob.type ? a.blob : a.blob.slice(0, a.blob.size, a.type) }
+  const definition = (await getCustomDefinition(w))?.trim() || builtInDefinition(w) || ''
+  const g = foodGroupOf(w)
+  return { input: { word: w, es: translate(w.toLowerCase(), 'es') ?? undefined, definition, category: (g ?? 'other') as SharedCategory, published: true }, files: { photo, animation } }
+}
+
+/** "Publish to shared library" on a finished card. Creator only. */
+export function PublishToSharedButton({ word }: { word: string }) {
+  const creator = useIsCreator()
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const cards = useSharedCards()
+  if (!creator || !getSharedCardsBackend()) return null
+  const existing = cards.find((c) => c.word === cleanSharedWord(word))
+  return (
+    <>
+      <button type="button" className="btn small" data-testid="publish-shared" onClick={async () => { const d = await draftFromCard(word); setDraft(existing ? { ...d, existing, input: { ...d.input, es: existing.es ?? d.input.es, definition: existing.definition || d.input.definition, category: existing.category } } : d) }}>
+        {existing ? (existing.published ? '📚 Update in shared library' : '📚 Publish to shared library (draft saved)') : '📚 Publish to shared library'}
+      </button>
+      {draft && <SharedCardDialog draft={draft} onClose={() => setDraft(null)} />}
+    </>
+  )
+}
+
+/** Creator form: word, Spanish, definition (required to publish), category, photo, animation, optional REAL sign clip. */
+export function SharedCardDialog({ draft, onClose }: { draft: Draft; onClose: () => void }) {
+  const [input, setInput] = useState<SharedCardInput>(draft.input)
+  const [files, setFiles] = useState<SharedCardFiles>(draft.files)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const photo = useRef<HTMLInputElement>(null)
+  const set = (p: Partial<SharedCardInput>) => setInput((i) => ({ ...i, ...p }))
+  const save = async (published: boolean) => {
+    const next = { ...input, published, id: draft.existing?.id }
+    const problem = sharedCardProblem(next, files, draft.existing)
+    if (problem) { setError(problem); return }
+    setBusy(true)
+    try { await getSharedCardsBackend()!.save(next, files); await refreshSharedCards(); onClose() } catch (e) { setError(e instanceof Error ? e.message : 'That did not work.') } finally { setBusy(false) }
+  }
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sc-h" data-testid="shared-card-dialog">
+      <div className="card stack modal" style={{ maxWidth: 520 }}>
+        <h2 id="sc-h" style={{ margin: 0 }}>Shared library card</h2>
+        <p className="muted small-print" style={{ margin: 0 }}>Published cards show for every family: flashcards, the Talk board (Food group) and the daily words.</p>
+        <label>Word (English)<input value={input.word} onChange={(e) => set({ word: e.target.value })} aria-label="Shared word" /></label>
+        <label>Spanish name<input value={input.es ?? ''} onChange={(e) => set({ es: e.target.value })} aria-label="Spanish name" /></label>
+        <label>Definition (required to publish)<textarea value={input.definition} maxLength={400} onChange={(e) => set({ definition: e.target.value })} aria-label="Definition" /></label>
+        <label>Group
+          <select value={input.category} onChange={(e) => set({ category: e.target.value as SharedCategory })} aria-label="Group">
+            {SHARED_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+        </label>
+        <div className="row" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+          <button type="button" className="btn small secondary" onClick={() => photo.current?.click()}>{files.photo || draft.existing?.photoPath ? 'Change photo' : 'Add photo'}</button>
+          {(files.photo || draft.existing?.photoPath) && <span className="badge">Photo ✓</span>}
+          {(files.animation || draft.existing?.animationPath) && <span className="badge">Animation ✓</span>}
+          <input ref={photo} type="file" accept="image/*" hidden aria-label="Shared photo" onChange={async (e) => {
+            const f = e.target.files?.[0]; e.target.value = ''
+            if (!f) return
+            try { const b = f.type === 'image/gif' ? f : await compressImage(f); setFiles((x) => ({ ...x, photo: b })) } catch { setError('That picture could not be used.') }
+          }} />
+        </div>
+        <label>Celebration animation (mp4, webm or gif)
+          <input type="file" accept="video/mp4,video/webm,image/gif" aria-label="Shared animation" onChange={(e) => { const f = e.target.files?.[0]; if (f) setFiles((x) => ({ ...x, animation: f })) }} />
+        </label>
+        <details>
+          <summary>Sign clip (optional, real signer recordings only)</summary>
+          <div className="stack">
+            <label>Clip<input type="file" accept="video/mp4,video/webm" aria-label="Shared sign clip" onChange={(e) => { const f = e.target.files?.[0]; if (f) setFiles((x) => ({ ...x, signClip: f })) }} /></label>
+            <label>Signer’s name<input value={input.signSigner ?? ''} onChange={(e) => set({ signSigner: e.target.value })} aria-label="Signer name" /></label>
+            <label>Release / license<input value={input.signLicense ?? ''} onChange={(e) => set({ signLicense: e.target.value })} aria-label="Release or license" placeholder="Bloom talent release v1" /></label>
+            <label className="row"><input type="checkbox" checked={!!input.signVerified} onChange={(e) => set({ signVerified: e.target.checked })} /> A Deaf reviewer checked this clip</label>
+          </div>
+        </details>
+        {error && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 700, margin: 0 }}>{error}</p>}
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          <button type="button" className="btn" disabled={busy} onClick={() => save(true)}>Publish</button>
+          <button type="button" className="btn secondary" disabled={busy} onClick={() => save(false)}>Save as draft</button>
+          <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Creator page: every shared card with edit, publish/unpublish and delete. */
+export function SharedLibraryPage() {
+  const creator = useIsCreator()
+  const cards = useSharedCards()
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => { void refreshSharedCards() }, [])
+  if (!creator) return <div className="card"><h1>Shared cards</h1><p>Only the Bloom creator can manage the shared library.</p></div>
+  const be = getSharedCardsBackend()
+  const act = async (fn: () => Promise<void>) => { try { await fn(); await refreshSharedCards(); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'That did not work.') } }
+  return (
+    <div className="stack" data-testid="shared-library">
+      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <h1 style={{ margin: 0 }}>Shared cards library</h1>
+        <button type="button" className="btn" disabled={!be} onClick={() => setDraft({ input: { word: '', definition: '', category: 'fruits', published: true }, files: {} })}>＋ New shared card</button>
+      </div>
+      {!be && <p className="notice">Sign in to the cloud to manage shared cards.</p>}
+      {error && <p role="alert">{error}</p>}
+      <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>
+        {[...cards].sort((a, b) => a.word.localeCompare(b.word)).map((c) => (
+          <li key={c.id} className="card row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }} data-testid="shared-row">
+            <span><strong>{c.word.toLowerCase()}</strong>{c.es ? ` · ${c.es}` : ''} · {SHARED_CATEGORIES.find((x) => x.id === c.category)?.label} · <span className="badge">{c.published ? 'Published' : 'Draft'}</span></span>
+            <span className="row" style={{ gap: '.3rem' }}>
+              <button type="button" className="btn small secondary" onClick={() => setDraft({ existing: c, input: { id: c.id, word: c.word, es: c.es, definition: c.definition, category: c.category, published: c.published, signSigner: c.signSigner, signLicense: c.signLicense, signVerified: c.signVerified }, files: {} })}>Edit<span className="sr-only"> {c.word}</span></button>
+              <button type="button" className="btn small secondary" onClick={() => act(() => be!.setPublished(c.id, !c.published))}>{c.published ? 'Unpublish' : 'Publish'}<span className="sr-only"> {c.word}</span></button>
+              <button type="button" className="btn small secondary" onClick={() => { if (window.confirm(`Delete the shared card “${c.word.toLowerCase()}” for every family?`)) void act(() => be!.remove(c.id)) }}>Delete<span className="sr-only"> {c.word}</span></button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {draft && <SharedCardDialog draft={draft} onClose={() => setDraft(null)} />}
+    </div>
+  )
+}

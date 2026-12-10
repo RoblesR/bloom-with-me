@@ -34,9 +34,14 @@ describe('flip flashcard', () => {
     fireEvent.click(screen.getByText('front'))
     expect(card).toHaveAttribute('data-flipped', 'false')
   })
-  it('unknown words have no flip unless a grown-up saved a definition', async () => {
+  it('every card flips: an unknown word shows its name and a gentle line, never a blank back; a saved definition replaces it', async () => {
     render(<FlipCard text="Xylophone"><p>front</p></FlipCard>)
-    expect(screen.queryByTestId('flip-card')).toBeNull()
+    expect(screen.getByTestId('flip-card')).toBeInTheDocument()
+    expect(screen.getByTestId('flip-back-word')).toHaveAttribute('aria-label', 'Xylophone')
+    expect(screen.getByTestId('flip-back')).toHaveTextContent('“xylophone” is a new word. Let’s learn it together!')
+    cleanup()
+    render(<FlipCard text="Do you like music?"><p>front</p></FlipCard>)
+    expect(screen.getByTestId('flip-back')).toHaveTextContent('Let’s say it together: “Do you like music.”')
     cleanup()
     await setCustomDefinition('Xylophone', 'A musical instrument with wooden bars you hit with mallets.')
     render(<FlipCard text="Xylophone"><p>front</p></FlipCard>)

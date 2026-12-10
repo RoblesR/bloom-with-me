@@ -5,6 +5,8 @@ import { useT } from './lib/i18n/ui'
 import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Layout, type NavItem } from './components/Layout'
 import { ModeToggle } from './components/ModeToggle'
+import { SharedLibraryPage } from './components/SharedCards'
+import { isCreator } from './lib/board/creator'
 import { navForMode, useAppMode } from './lib/mode/appMode'
 import { Home } from './pages/Home'
 import { Board } from './pages/Board'
@@ -240,7 +242,7 @@ export default function App() {
 
   const isStaff = canOpenStaff(roles)
   const mode = useAppMode()
-  const items = navForMode([...nav, ...(parent ? parentNav : []), ...(isTeacher === true ? [{ to: '/classroom', label: 'Classroom' }] : []), ...(isStaff ? [{ to: '/staff', label: 'Staff dashboard' }] : []), ...(isAdmin ? adminNav : [])], mode)
+  const items = navForMode([...nav, ...(parent ? parentNav : []), ...(isTeacher === true ? [{ to: '/classroom', label: 'Classroom' }] : []), ...(isStaff ? [{ to: '/staff', label: 'Staff dashboard' }] : []), ...(isAdmin ? adminNav : []), ...(isCreator(parent) ? [{ to: '/shared-cards', label: 'Shared cards' }] : [])], mode)
 
   return (
     <SessionContext.Provider value={{ parent, setParent, isAdmin, isSigner, isStaff, isTeacher: isTeacher === true, signOut }}>
@@ -263,6 +265,7 @@ export default function App() {
             <Route path="/signers/:signerId/sessions/:sessionId" element={<Flashcards />} />
             <Route path="/review" element={parent ? <Review /> : <Login />} />
             <Route path="/settings" element={parent ? <Settings /> : <Login />} />
+            <Route path="/shared-cards" element={parent ? <SharedLibraryPage /> : <Login />} />
             <Route path="/classroom" element={<SchoolOnly><TeacherOnly isTeacher={isTeacher} parent={parent}><ClassroomDashboard /></TeacherOnly></SchoolOnly>} />
             <Route path="/classroom/:classroomId/screen" element={<TeacherOnly isTeacher={isTeacher} parent={parent}><BigScreen /></TeacherOnly>} />
             <Route path="/staff" element={<SchoolOnly>{parent ? <StaffDashboard /> : <Login />}</SchoolOnly>} />

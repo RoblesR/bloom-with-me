@@ -9,7 +9,8 @@ import { SAVED_CARD_PLAYED } from '../components/Layout'
 import { pictogramFor } from '../lib/board/concepts'
 import { mainSubject } from '../lib/board/subject'
 import { useAppMode } from '../lib/mode/appMode'
-import { FOOD_GROUPS, foodGroupOf, foodItemsFor, type FoodGroupId } from '../lib/board/foodGroups'
+import { FOOD_GROUPS, foodGroupOf, foodItemsFor, isFoodGroup, type FoodGroupId } from '../lib/board/foodGroups'
+import { useSharedCards } from '../lib/shared/sharedCards'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { ConfusionDetector, logConfusion } from '../lib/confusion/confusion'
 import { planOutput } from '../lib/board/plan'
@@ -107,6 +108,11 @@ export function Board() {
     return () => window.clearTimeout(t)
   }, [undo])
 
+  const shared = useSharedCards().filter((c) => c.published)
+  const sharedFood = shared.filter((c) => isFoodGroup(c.category))
+  const sharedOther = shared.filter((c) => !isFoodGroup(c.category))
+  /** A saved card whose word is a shared Food card goes to that card's subgroup. */
+  const sharedFoodWord = (text: string) => { const c = sharedFood.find((x) => x.word === text.trim().toUpperCase()); return c ? c.category as FoodGroupId : undefined }
   const pictureId = (text: string) => mainSubject(text, sex)?.pictogram ?? pictogramFor(text, sex)
 
   const card = (p: SavedPhrase, virtual?: { pictogram: PictogramId }) => (
@@ -195,7 +201,8 @@ export function Board() {
         </p>
       )}
       <div className="phrase-grid" role="list" aria-label="Saved phrases, most used first">
-        {phrases.filter((p) => !foodGroupOf(p.text)).map((p) => card(p))}
+        {phrases.filter((p) => !foodGroupOf(p.text) && !sharedFoodWord(p.text)).map((p) => card(p))}
+        {loaded && sharedOther.filter((c) => !phrases.some((p) => p.text.trim().toUpperCase() === c.word)).map((c) => card({ id: `shared:${c.id}`, text: c.word.charAt(0) + c.word.slice(1).toLowerCase(), uses: 0, lastUsed: null, createdAt: 0 }, { pictogram: pictureId(c.word) }))}
       </div>
       <section className="food-section stack" aria-label="Food" data-testid="food-section">
         <h2 style={{ margin: 0 }}>Food</h2>
@@ -206,8 +213,8 @@ export function Board() {
           ))}
         </div>
         {FOOD_GROUPS.filter((g) => foodTab === 'all' || foodTab === g.id).map((g) => {
-          const mine = phrases.filter((p) => foodGroupOf(p.text) === g.id)
-          const starters = loaded ? foodItemsFor(g.id, phrases.map((p) => p.text)) : []
+          const mine = phrases.filter((p) => (sharedFoodWord(p.text) ?? foodGroupOf(p.text)) === g.id)
+          const starters = loaded ? foodItemsFor(g.id, phrases.map((p) => p.text), sharedFood) : []
           return (
             <div key={g.id} className="stack" role="group" aria-label={g.label} data-testid={`food-group-${g.id}`} style={{ gap: '.4rem' }}>
               <h3 style={{ margin: 0 }}>{g.label}</h3>

@@ -7,7 +7,7 @@ import { useSession } from '../lib/auth/Session'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { recordTracing } from '../lib/progress/tracing'
 
-const WORDS = ['APPLE', 'WATER', 'MOM', 'DAD', 'DOG', 'CAT', 'HELP', 'YES', 'NO', 'PLAY']
+export const TRACE_WORDS = ['APPLE', 'WATER', 'MOM', 'DAD', 'DOG', 'CAT', 'HELP', 'YES', 'NO', 'PLAY']
 
 /**
  * Trace & sign. Every word runs the shared WordLoop: trace each letter -> fingerspell the
@@ -27,9 +27,9 @@ export function Trace() {
       <TopBarTools>
         <label className="row" style={{ flexDirection: 'row' }}>
           <span>Word</span>
-          <select value={WORDS.includes(word) ? word : ''} onChange={(e) => e.target.value && setWord(e.target.value)} aria-label="Pick a word">
-            {!WORDS.includes(word) && <option value="">{shownWord(word)}</option>}
-            {WORDS.map((w) => <option key={w} value={w}>{shownWord(w)}</option>)}
+          <select value={TRACE_WORDS.includes(word) ? word : ''} onChange={(e) => e.target.value && setWord(e.target.value)} aria-label="Pick a word">
+            {!TRACE_WORDS.includes(word) && <option value="">{shownWord(word)}</option>}
+            {TRACE_WORDS.map((w) => <option key={w} value={w}>{shownWord(w)}</option>)}
           </select>
         </label>
         <form className="row" onSubmit={(e) => { e.preventDefault(); const w = custom.toUpperCase().replace(/[^A-Z]/g, ''); if (w) setWord(w) }}>

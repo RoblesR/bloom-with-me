@@ -1,3 +1,4 @@
+import { PublishToSharedButton } from './SharedCards'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { TopBarTools } from './TopBar'
@@ -289,6 +290,7 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
           <CardPictureControls card={wordPictureCard(word)} showAnimation={false} />
           <WordAnimationControls word={word} />
           <DefinitionEditor text={word} />
+          <PublishToSharedButton word={word} />
         </div>
       )}
    </>

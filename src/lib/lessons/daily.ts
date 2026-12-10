@@ -2,6 +2,7 @@ import { getStore } from '../storage/store'
 import { listTracing } from '../progress/tracing'
 import { listCustomWords, type CustomWord } from './customWords'
 import { getNumbersMax, numbersPool } from './numbers'
+import { sharedWords } from '../shared/sharedCards'
 
 /** The two subjects. Both use the same day-set / auto-advance / celebration / readiness flow. */
 export type Subject = 'words' | 'numbers'
@@ -37,14 +38,15 @@ export async function setDailyCount(n: number): Promise<number> {
   return v
 }
 
-/** The topic pool: the fruit list, then the family's own custom words. */
-export function poolWords(custom: CustomWord[] = []): string[] {
+/** The topic pool: the fruit list, then cards from the shared library, then the family's own custom words. */
+export function poolWords(custom: CustomWord[] = [], shared: string[] = []): string[] {
   const out: string[] = [...FRUIT_WORDS]
+  for (const w of shared) if (!out.includes(w)) out.push(w)
   for (const c of custom) if (!out.includes(c.word)) out.push(c.word)
   return out
 }
 export async function loadPool(subject: Subject = 'words'): Promise<string[]> {
-  return subject === 'numbers' ? numbersPool(await getNumbersMax()) : poolWords(await listCustomWords())
+  return subject === 'numbers' ? numbersPool(await getNumbersMax()) : poolWords(await listCustomWords(), sharedWords())
 }
 
 export function dayKey(d = new Date()): string {

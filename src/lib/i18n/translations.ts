@@ -161,11 +161,21 @@ export function registerCustomTranslation(english: string, lang: Exclude<LangCod
   else if (CUSTOM_WORDS[k]) delete CUSTOM_WORDS[k][lang]
 }
 
+/** Words from the shared cards library (published by the Bloom creator for every family). A family's own custom name wins. */
+const SHARED_WORDS: Record<string, Tr> = {}
+export function registerSharedTranslation(english: string, lang: Exclude<LangCode, 'en'>, text: string | undefined) {
+  const k = keyOf(english)
+  if (!k) return
+  const t = text?.trim()
+  if (t) SHARED_WORDS[k] = { ...SHARED_WORDS[k], [lang]: t }
+  else if (SHARED_WORDS[k]) delete SHARED_WORDS[k][lang]
+}
+
 export const keyOf = (english: string) => english.replace(/[\u2018\u2019]/g, "'").trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?¡¿]+$/g, '').trim()
 
 /** The text in `lang`, or null when there is no translation (English always returns the input). */
 export function translate(english: string, lang: LangCode): string | null {
   if (lang === 'en') return english
   const k = keyOf(english)
-  return CUSTOM_WORDS[k]?.[lang] ?? PHRASES[k]?.[lang] ?? WORDS[k]?.[lang] ?? null
+  return CUSTOM_WORDS[k]?.[lang] ?? SHARED_WORDS[k]?.[lang] ?? PHRASES[k]?.[lang] ?? WORDS[k]?.[lang] ?? null
 }

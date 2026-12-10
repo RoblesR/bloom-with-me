@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { builtInDefinition, getCustomDefinition, mediaVersion, onCardMediaChange, setCustomDefinition } from '../lib/cards/definitions'
+import { builtInDefinition, fallbackDefinition, getCustomDefinition, mediaVersion, onCardMediaChange, setCustomDefinition } from '../lib/cards/definitions'
 import { useGrownUpAccount } from './CardPictureControls'
 import { useCardAnimation, neonLetters, prefersReducedMotion } from './CelebrationOverlay'
 import { wordAnimationKeys } from './CelebrationAnimation'
 import { isGrownUpMode, requestEdit } from '../lib/board/boardAccess'
+import { onSharedChange, sharedDefinition, sharedVersion } from '../lib/shared/sharedCards'
 
 const SWIPE_PX = 40
 
@@ -16,22 +17,22 @@ export function useDefinition(text: string) {
     getCustomDefinition(text).then((d) => { if (alive) setCustom(d) })
     return () => { alive = false }
   }, [text, v])
-  return custom?.trim() || builtInDefinition(text)
+  useSyncExternalStore(onSharedChange, sharedVersion, sharedVersion)
+  return custom?.trim() || sharedDefinition(text) || builtInDefinition(text)
 }
 
 /**
  * Flips a flashcard to its back (a short definition). Flip by swiping left or right on the card, or with the
  * small ↻ Flip button. Tapping the card is left alone (it still speaks / plays the celebration).
- * 3D flip; reduced motion gets a crossfade (CSS). No definition: renders children unchanged, no flip.
+ * 3D flip; reduced motion gets a crossfade (CSS). Every card flips: the back always shows the name (neon) and a
+ * definition; a card with no definition anywhere gets a gentle fallback line, never a blank back.
  */
 export function FlipCard({ text, children, className = '' }: { text: string; children: ReactNode; className?: string }) {
-  const def = useDefinition(text)
+  const def = useDefinition(text) || fallbackDefinition(text)
   const [flipped, setFlipped] = useState(false)
   const start = useRef<{ x: number; y: number } | null>(null)
   const swiped = useRef(false)
   useEffect(() => { setFlipped(false) }, [text])
-  const anim = useCardAnimation(wordAnimationKeys(text)).anim
-  if (!def && !anim) return <>{children}</>
   const flip = () => setFlipped((f) => !f)
   return (
     <div className={`flip-card ${className}`} data-testid="flip-card" data-flipped={flipped}
@@ -60,7 +61,7 @@ export function FlipCard({ text, children, className = '' }: { text: string; chi
 
 /** Back of the card: the saved celebration video (small) with the word in neon at the top of it; without a video, the word in neon. */
 function FlipBackMedia({ text, active }: { text: string; active: boolean }) {
-  const { anim, neonText } = useCardAnimation(wordAnimationKeys(text))
+  const { anim, neonText } = useCardAnimation(wordAnimationKeys(text), text)
   const ref = useRef<HTMLVideoElement>(null)
   const reduced = prefersReducedMotion()
   const [needsPlay, setNeedsPlay] = useState(false)

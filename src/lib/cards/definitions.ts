@@ -43,9 +43,64 @@ export const DEFINITIONS: Record<string, string> = {
   PARK: 'A place outside with grass, trees and swings to play on.',
   STORE: 'A place where people buy food, clothes and toys.',
   RESTROOM: 'The room where you go to use the toilet and wash your hands.',
+  WATER: 'Water is the clear drink that keeps your body healthy when you are thirsty.',
+  MOM: 'Mom is your mother, a grown-up who loves you and takes care of you.',
+  DAD: 'Dad is your father, a grown-up who loves you and takes care of you.',
+  HELP: 'Help is what you ask for when something is hard and you need a hand.',
+  YES: 'Yes is the word you say when you agree or want something.',
+  NO: 'No is the word you say when you do not want something.',
+  PLAY: 'Play is having fun with toys, games or friends.',
+  PIZZA: 'Pizza is a round, flat bread with tomato sauce and melted cheese on top.',
+  FRENCHFRIES: 'French fries are thin sticks of potato cooked until crispy and golden.',
+  HAMBURGER: 'A hamburger is a meat patty inside a soft round bun.',
+  CHICKENNUGGETS: 'Chicken nuggets are small, crispy pieces of chicken you can dip in sauce.',
+  HOTDOG: 'A hot dog is a long sausage inside a soft bun.',
+  TACO: 'A taco is a folded tortilla filled with meat, cheese or beans.',
+  SANDWICH: 'A sandwich is food like cheese or turkey between two slices of bread.',
+  SOUP: 'Soup is a warm food we eat with a spoon from a bowl.',
+  RICE: 'Rice is made of tiny white or brown grains that get soft when cooked.',
+  EGGS: 'Eggs come from chickens, and we cook them scrambled, fried or boiled.',
+  JUICE: 'Juice is a sweet drink made by squeezing fruit.',
+  MILK: 'Milk is a white drink that helps build strong bones and teeth.',
+  CANDY: 'Candy is a sweet treat we eat only a little of, sometimes.',
+  CHOCOLATE: 'Chocolate is a sweet brown treat made from cocoa beans.',
+  COOKIE: 'A cookie is a small, sweet baked treat, sometimes with chocolate chips.',
+  ICECREAM: 'Ice cream is a cold, sweet, creamy treat we eat from a cone or a bowl.',
+  LOLLIPOP: 'A lollipop is a hard candy on a stick that you lick.',
+  GUMMYBEARS: 'Gummy bears are small, chewy candies shaped like little bears.',
+  CORN: 'Corn is a yellow vegetable with rows of sweet kernels on a cob.',
+  PEAS: 'Peas are tiny, round, green vegetables that grow in a pod.',
+  POTATO: 'A potato is a vegetable that grows underground, and we bake, mash or fry it.',
+  TOMATO: 'A tomato is a round, red, juicy food we put in salads and sauce.',
+  CUCUMBER: 'A cucumber is a long, green vegetable that is cool and crunchy.',
+  LETTUCE: 'Lettuce is a leafy green vegetable we use in salads and sandwiches.',
+  BELLPEPPER: 'A bell pepper is eaten raw or cooked, in red, yellow, or green. It makes food colorful and delicious.',
+  GREENBELLPEPPER: 'A bell pepper is eaten raw or cooked, in red, yellow, or green. It makes food colorful and delicious.',
+  PEPPER: 'A bell pepper is eaten raw or cooked, in red, yellow, or green. It makes food colorful and delicious.',
+  GREENBEANS: 'Green beans are long, thin, green vegetables that snap when you bend them.',
+  AREYOUHUNGRY: 'Hungry means your tummy is empty and wants food.',
+  AREYOUTHIRSTY: 'Thirsty means your mouth is dry and you want a drink.',
+  DOYOUWANTSOMEWATER: 'Water is the clear drink that helps when you are thirsty.',
+  DOYOUNEEDTOGOTOTHERESTROOM: 'The restroom is where you go to use the toilet and wash your hands.',
+  DOYOUWANTTOGOTOMCDONALDSORBURGERKING: "McDonald's and Burger King are restaurants where we can get burgers and fries.",
+  DOYOUWANTTOGOTOMCDONALDS: "McDonald's is a restaurant where we can get burgers and fries.",
+  AREYOUTIRED: 'Tired means your body feels sleepy and needs rest.',
+  DOYOUWANTTOPLAY: 'Play means having fun with toys, games or friends.',
+  DOYOUWANTTOGOOUTSIDE: 'Outside is out of the house, where there is sky, grass and fresh air.',
+  DOESSOMETHINGHURT: 'Hurt means a part of your body feels sore or has pain.',
+  DOYOUNEEDHELP: 'Help means a grown-up can make something hard easier for you.',
+  TIMETOGOHOME: 'Home is the place where you live with your family.',
+  TIMEFORSCHOOL: 'School is the place where kids go to learn and play with friends.',
+  WEAREGOINGINTHECAR: 'A car is how we ride from one place to another.',
 }
 
 const DEF = 'carddef:'
+/** Never a blank back: a card with no definition anywhere gets this gentle line (the name is shown in neon above it). */
+export function fallbackDefinition(text: string): string {
+  const t = text.trim().replace(/[.?!]+$/, '')
+  if (!t) return 'Let’s learn this card together!'
+  return /\s/.test(t) ? `Let’s say it together: “${t}.”` : `“${t.toLowerCase()}” is a new word. Let’s learn it together!`
+}
 export const definitionKey = (text: string) => DEF + photoKey(text)
 export const builtInDefinition = (text: string): string | undefined => DEFINITIONS[text.replace(/[^A-Za-z]/g, '').toUpperCase()] ?? numberDefinition(text)
 export const getCustomDefinition = (text: string) => getStore().get<string>(definitionKey(text))
