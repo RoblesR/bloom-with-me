@@ -1,3 +1,5 @@
+import { numberOfWord } from '../lib/lessons/numbers'
+import { NumberPicture } from './NumberPicture'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Pictogram, PICTOGRAM_LABELS } from './Pictogram'
 import { getPhoto } from '../lib/board/photos'
@@ -84,6 +86,8 @@ export function WordPicture({ word, size = 160 }: { word: string; size?: number 
     return () => { alive = false; if (made) URL.revokeObjectURL(made) }
   }, [word, version])
   if (photoUrl) return <img src={photoUrl} alt={label} width={size} height={size} style={{ objectFit: 'cover', borderRadius: 18 }} data-testid="word-photo" />
+  const num = numberOfWord(word)
+  if (num) return <NumberPicture n={num} size={size} label={label} />
   const key = word.toUpperCase().replace(/[^A-Z]/g, '')
   if (key === 'APPLE') return <Apple label={label} size={size} />
   if (key === 'DOG') return <Dog label={label} size={size} />

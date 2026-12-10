@@ -1,6 +1,7 @@
 import { getStore } from '../storage/store'
 import { bumpCardMedia, mediaVersion, onCardMediaChange } from '../board/cardMedia'
 import { photoKey } from '../board/plan'
+import { numberDefinition } from '../lessons/numbers'
 
 /**
  * Short, kid-friendly definitions for the vocabulary flashcards, written by hand (no generated text).
@@ -46,7 +47,7 @@ export const DEFINITIONS: Record<string, string> = {
 
 const DEF = 'carddef:'
 export const definitionKey = (text: string) => DEF + photoKey(text)
-export const builtInDefinition = (text: string): string | undefined => DEFINITIONS[text.replace(/[^A-Za-z]/g, '').toUpperCase()]
+export const builtInDefinition = (text: string): string | undefined => DEFINITIONS[text.replace(/[^A-Za-z]/g, '').toUpperCase()] ?? numberDefinition(text)
 export const getCustomDefinition = (text: string) => getStore().get<string>(definitionKey(text))
 export async function setCustomDefinition(text: string, def: string) {
   const clean = def.trim()

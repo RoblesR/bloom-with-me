@@ -22,6 +22,7 @@ import {
 } from '../lib/lessons/lessons'
 import { GrownUpGate } from '../components/GrownUpGate'
 import { DailyLesson, DailySetPanel } from '../components/DailyLesson'
+import type { Subject } from '../lib/lessons/daily'
 import { CustomWordDialog } from '../components/CustomWordDialog'
 import { canManageBoard } from '../lib/board/boardAccess'
 
@@ -184,6 +185,7 @@ export function Homework() {
   const [plan, setPlan] = useState<WeekPlan | null>(null)
   const [done, setDone] = useState<string[]>([])
   const [mode, setMode] = useState<Mode>('plan')
+  const [dailySubject, setDailySubject] = useState<Subject>('words')
   const [subjectId, setSubjectId] = useState<string | null>(null)
   const [card, setCard] = useState<LessonCard | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -261,7 +263,7 @@ export function Homework() {
   }
 
   if (mode === 'daily') {
-    return <DailyLesson onBack={() => setMode('plan')} />
+    return <DailyLesson subject={dailySubject} onBack={() => setMode('plan')} />
   }
 
   return (
@@ -299,7 +301,8 @@ export function Homework() {
             setCurrent(n); setWeek(n); setNotice(`${child.name} is now on set ${n}.`)
           }} />
       )}
-      <DailySetPanel canAdjust={canUnlock} onStart={() => setMode('daily')} />
+      <DailySetPanel canAdjust={canUnlock} onStart={() => { setDailySubject('words'); setMode('daily') }} />
+      <DailySetPanel subject="numbers" canAdjust={canUnlock} onStart={() => { setDailySubject('numbers'); setMode('daily') }} />
       {canUnlock && (
         <div className="row"><button type="button" className="btn small secondary" onClick={() => setNewWord(true)}>＋ New word for students</button></div>
       )}

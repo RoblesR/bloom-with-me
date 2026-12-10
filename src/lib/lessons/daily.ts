@@ -1,6 +1,11 @@
 import { getStore } from '../storage/store'
 import { listTracing } from '../progress/tracing'
 import { listCustomWords, type CustomWord } from './customWords'
+import { getNumbersMax, numbersPool } from './numbers'
+
+/** The two subjects. Both use the same day-set / auto-advance / celebration / readiness flow. */
+export type Subject = 'words' | 'numbers'
+export const SUBJECTS: { id: Subject; label: string }[] = [{ id: 'words', label: 'Words' }, { id: 'numbers', label: 'Numbers & Counting' }]
 
 /**
  * The day's word set. Every child works through a set of DAILY_DEFAULT words (a teacher/grown-up can raise it).
@@ -38,7 +43,9 @@ export function poolWords(custom: CustomWord[] = []): string[] {
   for (const c of custom) if (!out.includes(c.word)) out.push(c.word)
   return out
 }
-export async function loadPool(): Promise<string[]> { return poolWords(await listCustomWords()) }
+export async function loadPool(subject: Subject = 'words'): Promise<string[]> {
+  return subject === 'numbers' ? numbersPool(await getNumbersMax()) : poolWords(await listCustomWords())
+}
 
 export function dayKey(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -53,32 +60,35 @@ export function seededShuffle<T>(items: readonly T[], seed: string): T[] {
 }
 
 /** Pick `count` words from the pool for a day. Same pool + day + child + count = same words. Words in `avoid` come last. */
-export function pickDailySet(pool: readonly string[], count: number, day: string, childKey = 'none', avoid: readonly string[] = []): string[] {
+export function pickDailySet(pool: readonly string[], count: number, day: string, childKey = 'none', avoid: readonly string[] = [], ordered = false): string[] {
   const n = Math.min(clampCount(count), pool.length)
-  const fresh = seededShuffle(pool.filter((w) => !avoid.includes(w)), `${day}|${childKey}`)
-  const used = seededShuffle(pool.filter((w) => avoid.includes(w)), `${day}|${childKey}|again`)
+  const order = <T,>(a: T[], seed: string) => (ordered ? a : seededShuffle(a, seed))
+  const fresh = order(pool.filter((w) => !avoid.includes(w)), `${day}|${childKey}`)
+  const used = order(pool.filter((w) => avoid.includes(w)), `${day}|${childKey}|again`)
   return [...fresh, ...used].slice(0, n)
 }
 
 export interface DaySet { words: string[]; /** How many words the set was sized for; a higher daily count later adds words. */ count?: number; /** When this set was given to the child (ms). Practice counts from here. */ since: number; day: string }
-export const daySetKey = (childId: string | null | undefined) => `lessons:dayset:${childId ?? 'none'}`
-export const learnedKey = (childId: string | null | undefined) => `lessons:learned:${childId ?? 'none'}`
+export const daySetKey = (childId: string | null | undefined, subject: Subject = 'words') => `lessons:dayset:${subject === 'numbers' ? 'numbers:' : ''}${childId ?? 'none'}`
+export const learnedKey = (childId: string | null | undefined, subject: Subject = 'words') => `lessons:learned:${subject === 'numbers' ? 'numbers:' : ''}${childId ?? 'none'}`
+/** Numbers are given in counting order (1, 2, 3 ...); words are shuffled by the day. */
+const pick = (subject: Subject, pool: readonly string[], count: number, day: string, child: string, avoid: readonly string[]) => pickDailySet(pool, count, day, child, avoid, subject === 'numbers')
 
 /** The child's current set. Created from the day's pick the first time; kept (not changed by the date) until approved. A higher count adds words, a lower one just shows fewer. */
-export async function getDaySet(childId: string | null | undefined, now = new Date()): Promise<DaySet> {
+export async function getDaySet(childId: string | null | undefined, now = new Date(), subject: Subject = 'words'): Promise<DaySet> {
   const store = getStore()
-  const [count, pool] = [await getDailyCount(), await loadPool()]
-  let set = await store.get<DaySet>(daySetKey(childId))
+  const [count, pool] = [await getDailyCount(), await loadPool(subject)]
+  let set = await store.get<DaySet>(daySetKey(childId, subject))
   if (!set || !Array.isArray(set.words) || !set.words.length) {
-    const learned = (await store.get<string[]>(learnedKey(childId))) ?? []
-    set = { words: pickDailySet(pool, count, dayKey(now), childId ?? 'none', learned), count, since: now.getTime(), day: dayKey(now) }
-    await store.set(daySetKey(childId), set)
+    const learned = (await store.get<string[]>(learnedKey(childId, subject))) ?? []
+    set = { words: pick(subject, pool, count, dayKey(now), childId ?? 'none', learned), count, since: now.getTime(), day: dayKey(now) }
+    await store.set(daySetKey(childId, subject), set)
   }
   const sized = set.count ?? set.words.length
   if (count > sized) {
-    const extra = pickDailySet(pool, pool.length, set.day, childId ?? 'none').filter((w) => !set!.words.includes(w)).slice(0, count - set.words.length)
+    const extra = pick(subject, pool, pool.length, set.day, childId ?? 'none', []).filter((w) => !set!.words.includes(w)).slice(0, count - set.words.length)
     set = { ...set, words: [...set.words, ...extra], count }
-    await store.set(daySetKey(childId), set)
+    await store.set(daySetKey(childId, subject), set)
   }
   return { ...set, words: set.words.slice(0, count) }
 }
@@ -96,43 +106,43 @@ export function countCompletions(events: { kind: string; value: string; timestam
 export const isMastered = (counts: Record<string, number>, words: readonly string[], target = MASTERY_TARGET) => words.length > 0 && words.every((w) => (counts[w] ?? 0) >= target)
 
 export interface Readiness { childId: string; set: DaySet; counts: Record<string, number>; ready: boolean }
-export async function getReadiness(childId: string | null | undefined): Promise<Readiness> {
-  const set = await getDaySet(childId)
+export async function getReadiness(childId: string | null | undefined, subject: Subject = 'words'): Promise<Readiness> {
+  const set = await getDaySet(childId, new Date(), subject)
   const events = await listTracing(childId ?? 'none')
   const counts = countCompletions(events, set.words, set.since)
   return { childId: childId ?? 'none', set, counts, ready: isMastered(counts, set.words) }
 }
 
 /** Teacher approves: the mastered words go to the learned list and the next words are picked from the pool (unlearned first). */
-export async function approveNextSet(childId: string | null | undefined, now = new Date()): Promise<DaySet> {
+export async function approveNextSet(childId: string | null | undefined, now = new Date(), subject: Subject = 'words'): Promise<DaySet> {
   const store = getStore()
-  const cur = await getDaySet(childId, now)
-  const learned = [...new Set([...((await store.get<string[]>(learnedKey(childId))) ?? []), ...cur.words])]
-  await store.set(learnedKey(childId), learned)
-  const next: DaySet = { words: pickDailySet(await loadPool(), await getDailyCount(), dayKey(now), childId ?? 'none', learned), since: now.getTime(), day: dayKey(now) }
+  const cur = await getDaySet(childId, now, subject)
+  const learned = [...new Set([...((await store.get<string[]>(learnedKey(childId, subject))) ?? []), ...cur.words])]
+  await store.set(learnedKey(childId, subject), learned)
+  const next: DaySet = { words: pick(subject, await loadPool(subject), await getDailyCount(), dayKey(now), childId ?? 'none', learned), since: now.getTime(), day: dayKey(now) }
   next.count = await getDailyCount()
-  await store.set(daySetKey(childId), next)
+  await store.set(daySetKey(childId, subject), next)
   return next
 }
 /** Teacher chooses the next words by hand (up to the daily count, at least one). */
-export async function chooseNextSet(childId: string | null | undefined, words: string[], now = new Date()): Promise<DaySet | null> {
+export async function chooseNextSet(childId: string | null | undefined, words: string[], now = new Date(), subject: Subject = 'words'): Promise<DaySet | null> {
   const store = getStore()
   const count = await getDailyCount()
-  const pool = await loadPool()
+  const pool = await loadPool(subject)
   const picked = [...new Set(words)].filter((w) => pool.includes(w)).slice(0, count)
   if (!picked.length) return null
-  const cur = await getDaySet(childId, now)
-  await store.set(learnedKey(childId), [...new Set([...((await store.get<string[]>(learnedKey(childId))) ?? []), ...cur.words])])
+  const cur = await getDaySet(childId, now, subject)
+  await store.set(learnedKey(childId, subject), [...new Set([...((await store.get<string[]>(learnedKey(childId, subject))) ?? []), ...cur.words])])
   const next: DaySet = { words: picked, count, since: now.getTime(), day: dayKey(now) }
-  await store.set(daySetKey(childId), next)
+  await store.set(daySetKey(childId, subject), next)
   return next
 }
 
 /** Put a word into the child's current set (first in line). The set shown is still the first `count` words. */
-export async function includeInDaySet(childId: string | null | undefined, word: string, now = new Date()): Promise<DaySet> {
-  const cur = await getDaySet(childId, now)
-  const stored = (await getStore().get<DaySet>(daySetKey(childId))) ?? cur
+export async function includeInDaySet(childId: string | null | undefined, word: string, now = new Date(), subject: Subject = 'words'): Promise<DaySet> {
+  const cur = await getDaySet(childId, now, subject)
+  const stored = (await getStore().get<DaySet>(daySetKey(childId, subject))) ?? cur
   const next: DaySet = { ...stored, words: [word, ...stored.words.filter((w) => w !== word)] }
-  await getStore().set(daySetKey(childId), next)
-  return getDaySet(childId, now)
+  await getStore().set(daySetKey(childId, subject), next)
+  return getDaySet(childId, now, subject)
 }
