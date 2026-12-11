@@ -49,6 +49,13 @@ export function PublishToSharedButton({ word }: { word: string }) {
   )
 }
 
+/** Clear app-drawn line under a file picker: the picked file's name, or that the card already has this saved. */
+function FilePickStatus({ kind, picked, name, saved, full }: { kind: 'photo' | 'clip'; picked: boolean; name?: string; saved: boolean; full?: boolean }) {
+  const text = picked ? (name ? '✓ Selected: ' + name : '✓ ' + (kind === 'photo' ? 'Photo' : 'Clip') + ' selected') : saved ? '✓ ' + (kind === 'photo' ? 'Photo' : 'Clip') + ' saved' : ''
+  if (!text) return null
+  return <span className={full ? 'file-pick-status full' : 'file-pick-status'} role="status" data-testid={'file-status-' + kind}>{text}</span>
+}
+
 /** Creator form, shown as a fixed scrollable overlay (.clip-dialog-backdrop). It used to use .modal-backdrop/.modal, which have no CSS, so it rendered inline at the very bottom of the page, below the whole card list. Fields: word, Spanish, definition (required to publish), category, photo, animation, optional REAL sign clip. */
 export function SharedCardDialog({ draft, onClose }: { draft: Draft; onClose: () => void }) {
   const [input, setInput] = useState<SharedCardInput>(draft.input)
@@ -56,6 +63,9 @@ export function SharedCardDialog({ draft, onClose }: { draft: Draft; onClose: ()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const photo = useRef<HTMLInputElement>(null)
+  // Names of files picked in this dialog, shown under each picker so the choice is visible (the native Android file input often hides it).
+  const nameOf = (b?: Blob | null) => (b && 'name' in b && typeof (b as File).name === 'string' ? (b as File).name : '')
+  const [picked, setPicked] = useState<{ photo?: string; animation?: string; signClip?: string }>(() => ({ photo: nameOf(draft.files.photo), animation: nameOf(draft.files.animation), signClip: nameOf(draft.files.signClip) }))
   const set = (p: Partial<SharedCardInput>) => setInput((i) => ({ ...i, ...p }))
   const save = async (published: boolean) => {
     const next = { ...input, published, id: draft.existing?.id }
@@ -81,19 +91,23 @@ export function SharedCardDialog({ draft, onClose }: { draft: Draft; onClose: ()
           <button type="button" className="btn small secondary" onClick={() => photo.current?.click()}>{files.photo || draft.existing?.photoPath ? 'Change photo' : 'Add photo'}</button>
           {(files.photo || draft.existing?.photoPath) && <span className="badge">Photo ✓</span>}
           {(files.animation || draft.existing?.animationPath) && <span className="badge">Animation ✓</span>}
+          <FilePickStatus kind="photo" full picked={!!files.photo} name={picked.photo} saved={!!draft.existing?.photoPath} />
           <input ref={photo} type="file" accept="image/*" hidden aria-label="Shared photo" onChange={async (e) => {
             const f = e.target.files?.[0]; e.target.value = ''
             if (!f) return
-            try { const b = f.type === 'image/gif' ? f : await compressImage(f); setFiles((x) => ({ ...x, photo: b })) } catch { setError('That picture could not be used.') }
+            try { const b = f.type === 'image/gif' ? f : await compressImage(f); setFiles((x) => ({ ...x, photo: b })); setPicked((p) => ({ ...p, photo: f.name })) } catch { setError('That picture could not be used.') }
           }} />
         </div>
         <label>Celebration animation (mp4, webm or gif)
-          <input type="file" accept="video/mp4,video/webm,image/gif" aria-label="Shared animation" onChange={(e) => { const f = e.target.files?.[0]; if (f) setFiles((x) => ({ ...x, animation: f })) }} />
+          <input type="file" accept="video/mp4,video/webm,image/gif" aria-label="Shared animation" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFiles((x) => ({ ...x, animation: f })); setPicked((p) => ({ ...p, animation: f.name })) } }} />
+          <FilePickStatus kind="clip" picked={!!files.animation} name={picked.animation} saved={!!draft.existing?.animationPath} />
         </label>
         <details>
           <summary>Sign clip (optional, real signer recordings only)</summary>
           <div className="stack">
-            <label>Clip<input type="file" accept="video/mp4,video/webm" aria-label="Shared sign clip" onChange={(e) => { const f = e.target.files?.[0]; if (f) setFiles((x) => ({ ...x, signClip: f })) }} /></label>
+            <label>Clip<input type="file" accept="video/mp4,video/webm" aria-label="Shared sign clip" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFiles((x) => ({ ...x, signClip: f })); setPicked((p) => ({ ...p, signClip: f.name })) } }} />
+              <FilePickStatus kind="clip" picked={!!files.signClip} name={picked.signClip} saved={!!draft.existing?.signClipPath} />
+            </label>
             <label>Signer’s name<input value={input.signSigner ?? ''} onChange={(e) => set({ signSigner: e.target.value })} aria-label="Signer name" /></label>
             <label>Release / license<input value={input.signLicense ?? ''} onChange={(e) => set({ signLicense: e.target.value })} aria-label="Release or license" placeholder="Bloom talent release v1" /></label>
             <label className="row"><input type="checkbox" checked={!!input.signVerified} onChange={(e) => set({ signVerified: e.target.checked })} /> A Deaf reviewer checked this clip</label>

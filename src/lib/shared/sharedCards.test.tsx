@@ -165,3 +165,24 @@ describe('Supabase backend', () => {
     expect(sharedCardFor('kale')).toBeUndefined() // registry only fills on refresh
   })
 })
+
+describe('Edit dialog shows which file is picked or saved', () => {
+  it('shows the selected filename after choosing a clip, and "Clip saved" for a card that already has an animation', async () => {
+    await lib.save({ word: 'tomatillo', definition: 'A small green fruit in a husk.', category: 'vegetables', published: true }, { animation: new Blob(['a'], { type: 'video/mp4' }) })
+    await lib.save({ word: 'turnipgreens', definition: 'Leafy greens.', category: 'vegetables', published: true })
+    render(<MemoryRouter><SessionContext.Provider value={session(ricardo)}><SharedLibraryPage /></SessionContext.Provider></MemoryRouter>)
+    const rowFor = async (w: string) => (await screen.findAllByTestId('shared-row')).find((r) => r.textContent!.includes(w))!
+    fireEvent.click(within(await rowFor('tomatillo')).getByRole('button', { name: /^Edit/ }))
+    let dlg = await screen.findByTestId('shared-card-dialog')
+    expect(within(dlg).getByTestId('file-status-clip').textContent).toBe('✓ Clip saved')
+    expect(within(dlg).queryByTestId('file-status-photo')).toBeNull()
+    fireEvent.change(within(dlg).getByLabelText('Shared animation'), { target: { files: [new File(['x'], 'tomatillo-stage-word.mp4', { type: 'video/mp4' })] } })
+    expect(within(dlg).getByTestId('file-status-clip').textContent).toBe('✓ Selected: tomatillo-stage-word.mp4')
+    fireEvent.click(within(dlg).getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(within(await rowFor('turnipgreens')).getByRole('button', { name: /^Edit/ }))
+    dlg = await screen.findByTestId('shared-card-dialog')
+    expect(within(dlg).queryByTestId('file-status-clip')).toBeNull()
+    fireEvent.change(within(dlg).getByLabelText('Shared animation'), { target: { files: [new File(['x'], 'turnipgreens-stage-word.mp4', { type: 'video/mp4' })] } })
+    expect(within(dlg).getByTestId('file-status-clip').textContent).toBe('✓ Selected: turnipgreens-stage-word.mp4')
+  })
+})
