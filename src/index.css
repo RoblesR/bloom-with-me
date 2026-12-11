@@ -755,20 +755,42 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
 .celebration-video-wrap { position: relative; display: flex; justify-content: center; }
 .celebration-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 1.3rem; }
 .word-controls-below-trace, .card-controls-below { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
-.flip-back { flex-direction: column; gap: .4rem; }
-.flip-back-media { position: relative; display: flex; justify-content: center; max-width: 100%; max-height: 60%; }
+/* Back layout: stacked rows in normal flow, top to bottom: neon name, clip (if any), definition.
+   The neon name used to be position:absolute at the top of the back, so on short backs (Talk board cards,
+   phone landscape) it was laid over the centred definition. Now it takes its own row and the definition
+   gets the rest of the space (and scrolls inside its row if it still doesn't fit). */
+.flip-back {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .3rem;
+}
+.flip-back-media { position: relative; display: flex; justify-content: center; align-items: center; max-width: 100%; min-height: 0; flex: 0 1 auto; max-height: 38%; overflow: hidden; }
 .flip-back-video { max-width: 100%; max-height: 100%; border-radius: 14px; object-fit: contain; }
-.flip-back-word { position: absolute; top: .25rem; left: 50%; transform: translateX(-50%); font-size: clamp(1.2rem, 4.5vw, 2.2rem); z-index: 2; }
-.flip-back > .neon-word:not(.flip-back-word) { position: static; font-size: clamp(1.4rem, 5vw, 2.4rem); }
-/* Keep the ↻ Flip button (bottom-left) from covering the back's definition. */
+.flip-back .flip-back-word {
+  position: static; transform: none; flex: 0 0 auto;
+  font-size: clamp(1rem, 4.5vw, 2rem); line-height: 1.15;
+  max-width: 100%; flex-wrap: wrap; justify-content: center; text-align: center;
+}
+.neon-chunk { display: inline-flex; white-space: nowrap; }
+.flip-back .flip-definition { flex: 1 1 auto; align-self: stretch; min-height: 0; max-width: 100%; overflow: auto; display: flex; flex-direction: column; justify-content: safe center; }
+/* Keep the ↻ Flip button (bottom-left) from covering the back's definition (short cards use a left inset instead). */
 .flip-back { padding-bottom: 2.6rem; }
 .flip-btn { background: rgba(255, 255, 255, .92); }
 
-/* Narrow phones: stack the back's content above the ↻ Flip button. */
 @media (max-width: 520px) {
-  .flip-back { padding-bottom: 2.9rem; }
   .flip-back .flip-definition { font-size: .95rem; line-height: 1.25; }
-  .flip-back-media { max-height: 52%; }
+}
+/* Short cards (Talk board cards ~96px, phone-landscape word card ~70px): the ↻ Flip button (bottom-left, 36px)
+   leaves no room underneath, so the back's rows sit in the space to the RIGHT of the button instead, with
+   tighter spacing and smaller text. FlipCard adds .flip-short when the card is under 230px tall. */
+.flip-card.flip-short .flip-back { padding: .2rem .45rem .2rem 4.3rem; gap: .1rem; flex-direction: column; align-items: center; justify-content: flex-start; }
+.flip-card.flip-short .flip-back .flip-back-word { flex: 0 0 auto; max-width: 100%; }
+.flip-card.flip-short .flip-back .flip-definition { flex: 1 1 auto; align-self: stretch; }
+.flip-card.flip-short .flip-back:has(.flip-back-media) .flip-back-media { max-height: 40%; }
+.flip-card.flip-short .flip-back .flip-back-word { font-size: clamp(.75rem, 3.6vw, 1.15rem); line-height: 1.1; }
+.flip-card.flip-short .flip-back .flip-definition { font-size: clamp(.7rem, 3.2vw, .9rem); line-height: 1.15; }
+/* Very short cards (phone landscape word card, ~70px): smaller name so both rows fit. */
+@media (max-height: 430px) {
+  .flip-card.flip-short .flip-back .flip-back-word { font-size: .8rem; }
+  .flip-card.flip-short .flip-back .flip-definition { font-size: .72rem; }
 }
 /* Grown-up lock / picture / animation / definition controls: a tidy block AFTER the tracing screen.
    It is outside .wordloop, so the word card, signer and tracing line keep their original size and alignment. */
@@ -779,3 +801,10 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
 .word-controls-below-trace:empty { display: none; }
 /* Always-visible way forward on the tracing screen; lives in the signer panel so the word card and tracing line keep their size. */
 .sign-panel .skip-next { align-self: flex-end; flex: 0 0 auto; min-height: 36px; padding: .2rem .8rem; }
+
+/* Phone landscape (short screen): on the small word card there is no room for the clip between the neon name
+   and the definition on the back, so the back shows the name and the definition only (the clip still plays in
+   the celebration pop-up). */
+@media (orientation: landscape) and (max-height: 430px) {
+  .flip-word-card .flip-back-media { display: none; }
+}

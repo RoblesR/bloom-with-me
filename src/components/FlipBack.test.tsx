@@ -12,7 +12,7 @@ beforeEach(() => {
 afterEach(() => cleanup())
 
 describe('flip back: celebration video + neon word + definition', () => {
-  it('Apple with a saved clip: back shows the video (muted, inline, loop) with the neon word on top and the definition below', async () => {
+  it('Apple with a saved clip: back shows the video (muted, inline, loop) with the neon word in its own row above it and the definition below', async () => {
     await saveCardAnimation('word-apple', new Blob([new Uint8Array(10)], { type: 'video/mp4' }))
     render(<FlipCard text="APPLE"><p>front</p></FlipCard>)
     fireEvent.click(await screen.findByRole('button', { name: 'Flip the apple card' }))
@@ -23,7 +23,9 @@ describe('flip back: celebration video + neon word + definition', () => {
     expect(video).toHaveAttribute('loop')
     const word = screen.getByTestId('flip-back-word')
     expect(Array.from(word.querySelectorAll('.neon-letter')).map((e) => e.textContent).join('')).toBe('APPLE')
-    expect(video.compareDocumentPosition(word) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Top to bottom: neon name (its own row), clip, definition — the name is never laid over the clip or definition.
+    expect(word.compareDocumentPosition(video) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(back.firstElementChild).toBe(word)
     expect(word.compareDocumentPosition(back.querySelector('.flip-definition')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(back.querySelector('.flip-definition')).toHaveTextContent('A round fruit that is red or green')
   })
@@ -38,5 +40,15 @@ describe('flip back: celebration video + neon word + definition', () => {
     await saveCardAnimation('word-xylophone', new Blob([new Uint8Array(10)], { type: 'video/mp4' }))
     render(<FlipCard text="Xylophone"><p>front</p></FlipCard>)
     await waitFor(() => expect(screen.getByTestId('flip-card')).toBeInTheDocument())
+  })
+})
+
+describe('flip back layout CSS: neon name in its own row, definition readable', () => {
+  it('the back neon word is in normal flow (not absolutely positioned over the definition)', async () => {
+    const css = (await import('node:fs')).readFileSync('src/index.css', 'utf8')
+    const rules = [...css.matchAll(/([^{}]*\.flip-back-word[^{}]*)\{([^}]*)\}/g)]
+    expect(rules.length).toBeGreaterThan(0)
+    for (const [, , body] of rules) expect(body).not.toMatch(/position:\s*absolute/)
+    expect(rules.some(([, , body]) => /position:\s*static/.test(body))).toBe(true)
   })
 })
