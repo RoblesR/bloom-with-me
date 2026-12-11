@@ -58,7 +58,7 @@ Bilingual sequencing and translations: `docs/LANGUAGES.md`.
 
 | Option | What you get | License (from the source) | Can Bloom ship it? | Cost stated by source |
 |---|---|---|---|---|
-| **Record Deaf / native ASL signers yourself** (recommended) | Exactly the words and phrases you need, kid-paced, consistent look, signers you can credit and pay | You own it under your talent/video release | **Yes**, with a signed release | Your session fees (the featured-signer program budgets $125 to $150/hour, see `SIGNER_PROGRAM.md`) |
+| **Record Deaf / native ASL signers yourself** (recommended) | Exactly the words and phrases you need, kid-paced, consistent look, signers you can credit and thank | You own it under your talent/video release | **Yes**, with a signed release | Volunteer time. Donate your time and be part of the empowerment of innovation for kids with Down syndrome, autism, mute, and similar needs. (see `SIGNER_PROGRAM.md`) |
 | ASL Signbank (Haskins / UConn / Gallaudet) | About 3,700 ID-glossed signs on a teal background | Content is **CC BY-NC-SA 4.0**. Commercial reuse is only allowed for a small share of a published work, and draft (non-teal) videos must not be used | Only under non-commercial terms, so **ask permission** because Bloom has a paid tier. ShareAlike applies | Free (non-commercial) |
 | ASL-LEX 2.0 | Lexical data for about 2,700 signs (frequency, iconicity, phonology) | Database and visualization are **CC BY 4.0**, *excluding sign reference videos*, which are "© ASL-LEX.org" | **Data: yes**, with credit (good for picking first words). **Videos: no**, without permission | Free (data) |
 | Lifeprint / ASL University (Dr. Bill Vicars) | Large curriculum and video dictionary | Explicitly forbids use in any app, including free and grant-funded ones: "Do NOT use my materials to create an app -- even if it is a free app." It also asks people not to request permission for apps | **No** | Only cited deal: a walled paid online course licensed Levels 1 to 3 at **$9,995 per level** |
@@ -82,7 +82,7 @@ Bilingual sequencing and translations: `docs/LANGUAGES.md`.
 
 1. **Record your own library with Deaf / native ASL signers** under a written release, starting with the
    `wanted` list in `manifest.json` (about 35 core signs plus the 26 fingerspelling letters). That replaces the
-   quoted $10k rebuild with a few paid recording sessions, and the clips belong to Bloom.
+   quoted $10k rebuild with a few volunteer recording sessions, and the clips belong to Bloom.
 2. Use **ASL-LEX data (CC BY 4.0)** to choose high-frequency, early-acquired signs first. Credit it as asked.
 3. Email the ASL Signbank team about non-commercial or nonprofit use if you want reference clips before
    recording. Until they reply in writing, don't ship their videos.
@@ -90,7 +90,7 @@ Bilingual sequencing and translations: `docs/LANGUAGES.md`.
 
 ## Recording spec (one gloss per clip)
 
-* **Signer:** Deaf or native/fluent ASL signer, paid and credited. Have a second Deaf reviewer approve each
+* **Signer:** Deaf or native/fluent ASL signer, a volunteer, credited. Have a second Deaf reviewer approve each
   clip, then set `verified: true`.
 * **Framing:** landscape 16:9, or 4:3 if cropping later. Frame from the top of the head (with a hand's width
   above) to the waist, with elbows fully in frame in both directions. Camera at chest height, straight on.
@@ -119,7 +119,7 @@ Bilingual sequencing and translations: `docs/LANGUAGES.md`.
    grant reports. Term and territory. Whether use is exclusive.
 3. Commercial use: say clearly that the app has a paid tier and takes donations (the issue Lifeprint raises).
 4. Credit: how the signer is named, and their choice to be credited or not.
-5. Compensation: rate, and any bonus.
+5. Volunteering: the signer records as a volunteer, with no pay. "Donate your time and be part of the empowerment of innovation for kids with Down syndrome, autism, mute, and similar needs."
 6. Right to review clips and withdraw future use, plus what happens to clips already distributed.
 7. Optional, self-identified details (Deaf/HoH/CODA/hearing). Shared only if the signer chooses.
 8. Minors: no minors as signers without a parent or guardian signature.

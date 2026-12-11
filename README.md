@@ -128,19 +128,20 @@ parent's own data.
 * **Avatars** (JASigning/SiGML, Signapse, Sign-Speak): not used. Signapse's own FAQ says its output is
   AI-generated with no human QA.
 
-## Featured signers and pay
+## Featured signers are volunteers
 
 See `docs/SIGNER_PROGRAM.md`. Clips from a signer enter the sign library only once their release is marked
 **signed**, and play only once a Deaf reviewer marks them **verified**. The payouts page is a
 **record-keeping tool only**, with no payment integration.
 
-> **Handle contractor agreements, W-9s / 1099s, and the talent / video release with the board treasurer**
-> (and counsel as needed) before any paid session. The release outline in `SIGNER_PROGRAM.md` is a starting
-> point, not legal advice.
+Signers record as volunteers. Donate your time and be part of the empowerment of innovation for kids with Down syndrome, autism, mute, and similar needs.
+
+> **Handle the talent / video release with the board** (and counsel as needed) before any recording session.
+> The release outline in `SIGNER_PROGRAM.md` is a starting point, not legal advice.
 
 ## Roadmap
 
-1. **Record the starter sign library** with paid Deaf signers (first featured-signer sessions), then Deaf
+1. **Record the starter sign library** with volunteer Deaf signers (first featured-signer sessions), then Deaf
    review, then `verified: true`. Today no sign clips ship, so every sign shows "Sign clip needed" plus
    fingerspelling letter cards.
 2. ~~Real auth + backend~~ Done: Supabase Auth, sync, RLS and admin roles. Next: finer-grained phrase merge

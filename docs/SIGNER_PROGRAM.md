@@ -5,9 +5,10 @@ They record sessions such as an hour of basic words with flashcards, simple phra
 or pet names. Their tagged clips become sign library content, and they appear on the public **Meet our
 signers** page (`/signers`), which can be shared for TikTok and other marketing.
 
-> Not legal or tax advice. Contractor agreements, W-9s/1099-NEC filings, and the talent/video release below
-> should be reviewed and handled with the **board treasurer** (and counsel where needed) before the first
-> paid session.
+**Our signers are volunteers.** Donate your time and be part of the empowerment of innovation for kids with Down syndrome, autism, mute, and similar needs.
+
+> Not legal or tax advice. The talent/video release below should be reviewed with the **board** (and counsel
+> where needed) before the first volunteer recording session.
 
 ## Signers for every sign language
 
@@ -15,7 +16,7 @@ Bloom now plays signs in ASL, **LSM** (Mexican Sign Language) and **CSL** (Chine
 the family's spoken languages. Each needs its own featured signers and reviewers:
 
 - **Native LSM signers and Deaf LSM reviewers**, and **native CSL signers and Deaf CSL reviewers**, recruited
-  through Deaf community organizations for each language. Same pay terms, release and recording spec as ASL.
+  through Deaf community organizations for each language. Same volunteer terms, release and recording spec as ASL.
 - **Clip list per language:** the full alphabet (FS-A … FS-Z in that language's manual alphabet) plus all
   core signs in `sign-library/manifest.json → wanted`.
 - In the session editor, set **Sign language** on every tagged clip. Changing it resets "verified", because
@@ -42,15 +43,15 @@ a Deaf reviewer marked **verified** play on the talk board and in tracing (see `
 **Identity** (Deaf / hard of hearing / CODA / hearing) is optional, written in the signer's own words, and
 shown only if they tick "chose to share this publicly".
 
-## Pay (record keeping only)
+## Volunteers (no pay)
 
-* Default rate: **$125–$150/hour**. The default is $125, editable per signer, with a warning outside the range.
-* Cadence: **twice a month**, covering the 1st–15th and the 16th–end of month.
-* Optional performance bonus, chosen per signer:
-  * `$X per verified clip`: counts clips marked verified during the period.
-  * `$X per 100 clip plays`: counts plays of their clips in the app during the period.
-  * Plus an optional manual bonus on any logged entry.
-* There is no payment integration. Export the CSV for the treasurer.
+Signers give their time as volunteers. Donate your time and be part of the empowerment of innovation for kids with Down syndrome, autism, mute, and similar needs.
+
+Thank you to every signer who shares their language and their time with our kids. We credit each signer and
+celebrate them on the **Meet our signers** page.
+
+*The admin pages still have hourly rate, bonus and payout fields from the earlier paid plan. They are
+internal record keeping only and are not part of the volunteer program.*
 
 ## Session recording spec
 
@@ -66,7 +67,7 @@ Same technical spec as `SIGN_LIBRARY.md` → *Recording spec*, plus:
    PET CAN?* with raised eyebrows). Tag phrases as `PHRASE-…` glosses.
 5. **Fingerspelling:** one clip per letter (`FS-A` … `FS-Z`), palm facing camera, hand held steady about 1 s.
 6. **After:** upload the session video, tag each clip (gloss, English, start/end seconds), and have a Deaf
-   reviewer (not the same signer) mark clips verified. Log hours in the payouts tracker.
+   reviewer (not the same signer) mark clips verified. Thank the signer for volunteering.
 7. **Kids' pace:** natural speed is right. The app has 0.75x and 0.5x slow modes, so signers shouldn't
    exaggerate or slow down artificially.
 
@@ -84,8 +85,7 @@ Same technical spec as `SIGN_LIBRARY.md` → *Recording spec*, plus:
    the signer's recordings without separate written consent.
 6. **Credit:** how the signer is credited, and links to their channels.
 7. **Optional identity disclosure:** what the signer chooses to share, revocable at any time.
-8. **Compensation:** hourly rate, cadence (twice monthly), any bonus rule, and contractor status (not an
-   employee), with a reference to the separate contractor agreement.
+8. **Volunteering:** the signer records as a volunteer, with no pay. State it warmly: "Donate your time and be part of the empowerment of innovation for kids with Down syndrome, autism, mute, and similar needs."
 9. **Review and withdrawal:** the signer may review their clips. They may withdraw consent for future use
    with N days' notice, and the agreement says what happens to copies already distributed.
 10. **Minors:** no one under 18 records without a parent or guardian co-signature.
