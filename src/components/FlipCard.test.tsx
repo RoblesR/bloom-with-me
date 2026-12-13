@@ -62,10 +62,10 @@ describe('flip flashcard front: picture fills the whole card', () => {
     // The back face is not given the front's full-bleed class.
     expect(screen.getByTestId('flip-back')).not.toHaveClass('flip-front-bleed')
   })
-  it('CSS: the front picture covers the card edge to edge (absolute, inset 0, 100% x 100%, object-fit cover) and the back is untouched', async () => {
+  it('CSS: the front picture fills the card edge to edge (absolute, inset 0, 100% x 100%) and the back is untouched', async () => {
     const css = (await import('node:fs')).readFileSync('src/index.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, sel, body]) => [sel.trim(), body] as const)
-    const pic = rules.filter(([sel]) => /\.flip-front-bleed > \.phrase-btn > \.stack img/.test(sel) || /\.flip-front-bleed > \.word-card > \.word-card-art > img/.test(sel))
+    const pic = rules.filter(([sel]) => (/\.flip-front-bleed > \.phrase-btn > \.stack img/.test(sel) || /\.flip-front-bleed > \.word-card > \.word-card-art > img/.test(sel)) && !/card-photo-/.test(sel))
     expect(pic.some(([sel]) => /phrase-btn/.test(sel))).toBe(true)
     expect(pic.some(([sel]) => /word-card-art/.test(sel))).toBe(true)
     for (const [, body] of pic) {

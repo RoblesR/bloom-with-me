@@ -1,4 +1,5 @@
 import { onSharedChange, sharedMediaFor, sharedVersion } from '../lib/shared/sharedCards'
+import { frontPhoto } from '../lib/shared/cardPhoto'
 import { numberOfWord } from '../lib/lessons/numbers'
 import { NumberPicture } from './NumberPicture'
 import { useEffect, useState, useSyncExternalStore } from 'react'
@@ -83,12 +84,12 @@ export function WordPicture({ word, size = 160 }: { word: string; size?: number 
         const b = await getPhoto(k)
         if (b) { made = URL.createObjectURL(b); break }
       }
-      if (!made) { const sb = await sharedMediaFor(word, 'photo'); if (sb) made = URL.createObjectURL(sb) }
+      if (!made) { const sb = await sharedMediaFor(word, 'photo'); if (sb) made = URL.createObjectURL(await frontPhoto(sb)) }
       if (alive) setPhotoUrl(made)
     })()
     return () => { alive = false; if (made) URL.revokeObjectURL(made) }
   }, [word, version, sv])
-  if (photoUrl) return <img src={photoUrl} alt={label} width={size} height={size} style={{ objectFit: 'cover', borderRadius: 18 }} data-testid="word-photo" />
+  if (photoUrl) return <><img className="card-photo-bg" src={photoUrl} alt="" aria-hidden="true" /><img className="card-photo-fg" src={photoUrl} alt={label} width={size} height={size} style={{ objectFit: 'cover', borderRadius: 18 }} data-testid="word-photo" /></>
   const num = numberOfWord(word)
   if (num) return <NumberPicture n={num} size={size} label={label} />
   const key = word.toUpperCase().replace(/[^A-Z]/g, '')

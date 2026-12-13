@@ -856,3 +856,19 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
 @media (max-width: 700px) {
   .flip-front-bleed > .word-card > .word-progress { font-size: clamp(1.2rem, 5.6vw, 1.8rem); }
 }
+
+/* Card FRONT photos: show the WHOLE photo (object-fit: contain, nothing of the subject cut off) over a soft blurred copy of the
+   same photo that fills the card, so there are no empty gaps. The picture stays inside the card (the front clips to its rounded
+   corners). The word stays on its soft strip at the top and the Flip button stays bottom-left. Only the front: nothing here
+   selects .flip-back. Outside a flip-card front (e.g. the big picture view) photos look as before. */
+.card-photo-bg { display: none; }
+.flip-front-bleed > .phrase-btn > .stack > img.card-photo-bg,
+.flip-front-bleed > .word-card > .word-card-art > img.card-photo-bg {
+  display: block; position: absolute !important; inset: 0; z-index: 0;
+  object-fit: cover !important; filter: blur(16px) saturate(1.1) brightness(.96); transform: scale(1.15);
+}
+.flip-front-bleed > .phrase-btn > .stack > img.card-photo-fg,
+.flip-front-bleed > .word-card > .word-card-art > img.card-photo-fg {
+  position: relative; z-index: 1;
+  object-fit: contain !important;
+}
