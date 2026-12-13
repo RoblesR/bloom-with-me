@@ -266,7 +266,7 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
           <p className="trace-label">{tracing ? `Trace the word:` : PHASE_TEXT[phase]}</p>
           {tracing && <p className="muted small-print">Letter {show(letters[index])}, {index + 1} of {letters.length}. Start at the gold dot and follow the arrow.</p>}
           {tracing && (
-            <button type="button" className="btn retry-letter" onClick={() => setRetryLetter((n) => n + 1)}
+            <button type="button" className="btn retry-letter" disabled={state.announcing} onClick={() => setRetryLetter((n) => n + 1)}
               aria-label={`Try the letter ${show(letters[index])} again`}>↺ Try this letter again</button>
           )}
         </div>

@@ -92,6 +92,11 @@ export interface WordLoopOptions {
   texts?: LoopTexts
   /** Say each letter as the child finishes tracing it. */
   announceLetters?: boolean
+  /**
+   * After a letter (that is not the last) is finished it stays on screen, finished, for this long before the next letter comes up.
+   * The app uses LETTER_HOLD_MS (3 seconds); default here is 0 (no hold). The last letter goes straight on to the word flow.
+   */
+  letterHoldMs?: number
   /** Override SIGN_LANGUAGE_FOLLOWS_SPOKEN (tests, or a future settings toggle). */
   signLanguageFollowsSpoken?: boolean
   onChange?: (s: LoopState) => void
@@ -100,6 +105,10 @@ export interface WordLoopOptions {
 }
 
 export const DEFAULT_PAUSE_MS = 600
+/** How long a finished letter stays in view before the next letter is offered (Ricardo: 3 seconds). */
+export const LETTER_HOLD_MS = 3000
+/** The hold the app uses unless a caller passes its own. Only the test setup changes this (to 0, so older tests can trace letters back to back). */
+export const letterHold = { ms: LETTER_HOLD_MS }
 const defaultSleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve) => {
   if (signal.aborted || ms <= 0) return resolve()
   const t = setTimeout(resolve, ms)
@@ -150,6 +159,7 @@ export class WordLoop {
       activeLanguage: opts.activeLanguage ?? (() => languages()[0] ?? 'en'),
       texts: opts.texts ?? ENGLISH_TEXTS,
       announceLetters: opts.announceLetters ?? false,
+      letterHoldMs: opts.letterHoldMs ?? 0,
       signLanguageFollowsSpoken: opts.signLanguageFollowsSpoken ?? SIGN_LANGUAGE_FOLLOWS_SPOKEN,
       onChange: opts.onChange,
       onComplete: opts.onComplete,
@@ -172,8 +182,20 @@ export class WordLoop {
       this.set({ traced, index: traced, announcing: false })
       if (traced >= this.s.letters.length) return this.play(this.langsNow())
     }
-    if (!this.o.announceLetters) return advance()
-    return this.announce(letter).then((ok) => (ok ? advance() : undefined))
+    const last = this.s.traced + 1 >= this.s.letters.length
+    const hold = last ? 0 : this.o.letterHoldMs
+    if (!this.o.announceLetters && hold <= 0) return advance()
+    // Input waits (announcing) while the letter is said and while it stays on screen finished; Skip / Trace again cancel it.
+    return (async () => {
+      if (this.o.announceLetters) { if (!(await this.announce(letter))) return }
+      else this.set({ announcing: true })
+      if (hold > 0) {
+        const r = this.begin()
+        try { await r.beat(hold) } catch (e) { if (e instanceof Cancelled) return; throw e }
+        if (this.run === r.ctl) this.run = null
+      }
+      advance()
+    })()
   }
 
   /** Say a traced letter in each language that's on (L1 then L2). Resolves false if cancelled. */

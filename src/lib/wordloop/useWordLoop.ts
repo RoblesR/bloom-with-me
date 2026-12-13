@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { WordLoop, sayable, type LoopState, type LoopTexts, type WordLoopDeps } from './wordLoop'
+import { letterHold, WordLoop, sayable, type LoopState, type LoopTexts, type WordLoopDeps } from './wordLoop'
 import { defaultSignSource, isPlayable, planFingerspell, planSigns, type SignSource } from '../sign/signSource'
 import type { SignClip } from '../sign/types'
 import { LETTER_CARD_MS, loadSpeed } from '../sign/steps'
@@ -55,6 +55,8 @@ export interface UseWordLoopOptions {
   languages?: () => string[]
   activeLanguage?: () => string
   announceLetters?: boolean
+  /** Hold a finished letter on screen this long before the next letter (default 3000; tests pass 0). The last letter goes straight on. */
+  letterHoldMs?: number
   /** Hold after the word's sign clip ends (tests pass 0). Default 2000. */
   signHoldMs?: number
 }
@@ -162,6 +164,7 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
         signTimeoutMs: 120000, // only a safety net: never cut a signer clip off mid-sign
         praiseFirst: optsRef.current.praiseFirst,
         announceLetters: optsRef.current.announceLetters ?? settings.announceLetters,
+        letterHoldMs: optsRef.current.letterHoldMs ?? letterHold.ms,
         onChange: (s) => { if (alive) setState(s) },
         onComplete: (w, run) => optsRef.current.onComplete?.(w, run),
       })
