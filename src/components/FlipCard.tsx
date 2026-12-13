@@ -60,7 +60,7 @@ export function FlipCard({ text, children, className = '' }: { text: string; chi
       }}
       onClickCapture={(e) => { if (swiped.current) { swiped.current = false; e.preventDefault(); e.stopPropagation() } }}>
       <div className="flip-inner">
-        <div className="flip-face flip-front" aria-hidden={flipped}>{children}</div>
+        <div className="flip-face flip-front flip-front-bleed" aria-hidden={flipped}>{children}</div>
         <div className="flip-face flip-back" aria-hidden={!flipped} data-testid="flip-back">
           <FlipBackMedia text={text} active={flipped} />
           <p className="flip-definition">{def}</p>

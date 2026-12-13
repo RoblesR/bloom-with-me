@@ -14,7 +14,7 @@ const stroke = { stroke: F, strokeWidth: 5, strokeLinecap: 'round' as const, str
 /** Original smiling apple — Bloom palette, not clip art. */
 function Apple({ label, size }: { label: string; size: number }) {
   return (
-    <svg viewBox="0 0 120 120" width={size} height={size} role="img" aria-label={label} data-pictogram="apple">
+    <svg viewBox="0 0 120 120" width={size} height={size} preserveAspectRatio="xMidYMid slice" role="img" aria-label={label} data-pictogram="apple">
       <g {...stroke}>
         <path d="M60 28 c-22 2 -38 24 -38 48 c0 26 16 38 38 38 c22 0 38 -12 38 -38 c0 -24 -16 -46 -38 -48 z" fill={C} />
         <path d="M60 28 c-8 14 -4 24 0 28 c4 -4 8 -14 0 -28 z" fill="#8B2A22" stroke="none" />
@@ -32,7 +32,7 @@ function Apple({ label, size }: { label: string; size: number }) {
 
 function Dog({ label, size }: { label: string; size: number }) {
   return (
-    <svg viewBox="0 0 120 120" width={size} height={size} role="img" aria-label={label} data-pictogram="dog">
+    <svg viewBox="0 0 120 120" width={size} height={size} preserveAspectRatio="xMidYMid slice" role="img" aria-label={label} data-pictogram="dog">
       <g {...stroke}>
         <path d="M28 58 q8 -28 32 -28 q24 0 32 28 v28 q0 12 -16 12 h-32 q-16 0 -16 -12 z" fill={G} />
         <path d="M36 40 l-16 -18 q-2 20 10 28" fill={C} />
@@ -48,7 +48,7 @@ function Dog({ label, size }: { label: string; size: number }) {
 
 function Cat({ label, size }: { label: string; size: number }) {
   return (
-    <svg viewBox="0 0 120 120" width={size} height={size} role="img" aria-label={label} data-pictogram="cat">
+    <svg viewBox="0 0 120 120" width={size} height={size} preserveAspectRatio="xMidYMid slice" role="img" aria-label={label} data-pictogram="cat">
       <g {...stroke}>
         <circle cx="60" cy="66" r="32" fill={G} />
         <path d="M32 58 l8 -32 l22 20 z M88 58 l-8 -32 l-22 20 z" fill={C} />

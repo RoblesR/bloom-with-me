@@ -294,7 +294,7 @@ export const PICTOGRAM_LABELS: Record<PictogramId, string> = {
 
 export function Pictogram({ id, label, size = 160 }: { id: PictogramId; label?: string; size?: number }) {
   return (
-    <svg viewBox="0 0 120 120" width={size} height={size} role="img" aria-label={label ?? PICTOGRAM_LABELS[id]} data-pictogram={id}>
+    <svg viewBox="0 0 120 120" width={size} height={size} preserveAspectRatio="xMidYMid slice" role="img" aria-label={label ?? PICTOGRAM_LABELS[id]} data-pictogram={id}>
       {SHAPES[id]}
     </svg>
   )
