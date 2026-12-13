@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { initialState, letterProgress, makeLetter, step, strokeGuide, TOLERANCE, type Letter, type TraceState } from '../lib/trace/tracer'
+import { currentNumber, guide, initialState, letterProgress, makeLetter, numberCount, step, TOLERANCE, type Letter, type TraceState } from '../lib/trace/tracer'
+import { drawGuide } from '../lib/trace/guideDraw'
 import { LETTER_LINES } from '../lib/trace/letters'
 import { capSlackUnits, effectiveTolerance, letterLayout, letterSlot, pointerToLetter, FIT_FLOOR_PX } from '../lib/trace/wordLayout'
 import type { Pt } from '../lib/trace/geometry'
@@ -188,27 +189,7 @@ export function WordTraceLine({ word, letters, index, onComplete, resetSignal = 
       }
     })
     const dot = Math.max(10, Math.min(16, 8 + sc * 3.5))
-    letter.paths.map((p, pi) => [p, pi] as const).reverse().forEach(([p, pi]) => {
-      if (st.done || pi < st.stroke) return
-      const g = strokeGuide(p)
-      const x = g.start.x * sc, y = g.start.y * sc
-      const on = pi === st.stroke
-      ctx.fillStyle = on ? C.gold : C.white
-      ctx.strokeStyle = C.forest; ctx.lineWidth = 3
-      ctx.beginPath(); ctx.arc(x, y, on ? dot : dot * 0.75, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
-      ctx.fillStyle = C.forest; ctx.font = `800 ${on ? 14 : 11}px Nunito, system-ui, sans-serif`
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(pi + 1), x, y + 1)
-      if (on && st.progress === 0) {
-        const ax = x + g.dir.x * 28, ay = y + g.dir.y * 28
-        ctx.strokeStyle = C.forest; ctx.lineWidth = 4
-        ctx.beginPath(); ctx.moveTo(x + g.dir.x * 16, y + g.dir.y * 16); ctx.lineTo(ax, ay); ctx.stroke()
-        const nx = -g.dir.y, ny = g.dir.x
-        ctx.beginPath(); ctx.moveTo(ax, ay)
-        ctx.lineTo(ax - g.dir.x * 9 + nx * 6, ay - g.dir.y * 9 + ny * 6)
-        ctx.lineTo(ax - g.dir.x * 9 - nx * 6, ay - g.dir.y * 9 - ny * 6)
-        ctx.closePath(); ctx.fillStyle = C.forest; ctx.fill()
-      }
-    })
+    drawGuide(ctx, guide(letter, st), sc, { dot, small: dot * 0.75, font: 14, smallFont: 11 })
   }
 
   const toCurrent = (e: React.PointerEvent<HTMLCanvasElement>): Pt | null => {
@@ -235,7 +216,7 @@ export function WordTraceLine({ word, letters, index, onComplete, resetSignal = 
     } else {
       lastInk.current = null
     }
-    if (res.advanced) { setPct(Math.round(letterProgress(current, res.state) * 100)); setStrokeNo(res.state.stroke + 1) }
+    if (res.advanced) { setPct(Math.round(letterProgress(current, res.state) * 100)); setStrokeNo(currentNumber(current, res.state)) }
     render()
     if (res.state.done && !completed.current) { completed.current = true; onComplete() }
   }
@@ -258,7 +239,7 @@ export function WordTraceLine({ word, letters, index, onComplete, resetSignal = 
 
   if (!letters.length) return <p className="notice">No letters to trace.</p>
   const ch = letters[index]
-  const strokes = current?.paths.length ?? 0
+  const strokes = current ? numberCount(current) : 0
   return (
     <div className="word-trace" ref={wrap}>
       <div className={`word-trace-scroller${avail.fit ? ' is-fit' : ''}`} ref={scroller}>

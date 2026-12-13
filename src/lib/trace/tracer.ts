@@ -1,5 +1,5 @@
 import { pointAt, project, toPath, type Path, type Pt } from './geometry'
-import { letterStrokes } from './letters'
+import { POINT_LETTERS, letterStrokes } from './letters'
 
 /** Corridor half-widths in letter units (box is 100x100). Parents pick one in Settings. */
 export const TOLERANCE = { tight: 7, normal: 11, gentle: 16 } as const
@@ -20,11 +20,23 @@ export interface TraceState {
   done: boolean
 }
 
-export interface Letter { char: string; paths: Path[] }
+/** A corner of a point letter (W, M): where it is, how far along its stroke, and whether it carries a number. */
+export interface Corner { pt: Pt; s: number; numbered: boolean }
+export interface Letter { char: string; paths: Path[]; /** Corners of the single stroke of a point letter (W, M); empty for ordinary letters. */ corners: Corner[] }
 
 export function makeLetter(ch: string): Letter | null {
   const strokes = letterStrokes(ch)
-  return strokes ? { char: ch, paths: strokes.map((s) => toPath(s)) } : null
+  if (!strokes) return null
+  let corners: Corner[] = []
+  const pl = POINT_LETTERS[ch]
+  if (pl && strokes.length === 1) {
+    let s = 0
+    corners = strokes[0].map((pt, i) => {
+      if (i) s += Math.hypot(pt.x - strokes[0][i - 1].x, pt.y - strokes[0][i - 1].y)
+      return { pt, s, numbered: i < pl.numbered }
+    })
+  }
+  return { char: ch, paths: strokes.map((p) => toPath(p)), corners }
 }
 
 export const initialState = (): TraceState => ({ stroke: 0, progress: 0, done: false })
@@ -99,4 +111,59 @@ export function strokeGuide(path: Path): { start: Pt; dir: Pt } {
 function lerp(a: Pt, b: Pt, t: number): Pt {
   const k = Math.max(0, Math.min(1, t))
   return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }
+}
+
+/** A numbered start/turn point to draw. `current` = the yellow one. */
+export interface GuideDot { n: number; pt: Pt; current: boolean }
+/**
+ * A direction arrow. 'start' sits beside the current stroke's start dot (only before the stroke begins).
+ * 'segment' sits on the not-yet-traced part of the line between two numbered points of a point letter (W, M), centered at `at`.
+ */
+export interface GuideArrow { kind: 'start' | 'segment'; at: Pt; dir: Pt; /** segment arrows: length of the part they sit on, in letter units */ span: number }
+export interface Guide { dots: GuideDot[]; arrows: GuideArrow[] }
+
+/**
+ * What the numbered guide shows right now. Ordinary letters: one numbered dot per stroke still to do (current = yellow, others white),
+ * plus the start arrow on the current stroke. Point letters (W, M): a numbered dot at each corner still ahead, with an arrow between
+ * each pair of consecutive points. Nothing once the letter is done.
+ */
+export function guide(letter: Letter, state: TraceState): Guide {
+  if (state.done) return { dots: [], arrows: [] }
+  if (letter.corners.length) {
+    const cs = letter.corners
+    const path = letter.paths[0]
+    let passed = 0
+    cs.forEach((c, k) => { if (c.numbered && c.s <= state.progress + 0.5) passed = k })
+    const dots: GuideDot[] = []
+    const arrows: GuideArrow[] = []
+    cs.forEach((c, k) => {
+      if (!c.numbered || k < passed) return
+      dots.push({ n: k + 1, pt: c.pt, current: k === passed })
+      const next = cs[k + 1]
+      if (!next) return
+      const from = Math.max(c.s, state.progress)
+      const a = pointAt(path, from), b = next.pt
+      const d = Math.hypot(b.x - a.x, b.y - a.y) || 1
+      arrows.push({ kind: 'segment', at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, dir: { x: (b.x - a.x) / d, y: (b.y - a.y) / d }, span: d })
+    })
+    return { dots, arrows }
+  }
+  const dots: GuideDot[] = []
+  const arrows: GuideArrow[] = []
+  letter.paths.forEach((p, i) => {
+    if (i < state.stroke) return
+    const g = strokeGuide(p)
+    dots.push({ n: i + 1, pt: g.start, current: i === state.stroke })
+    if (i === state.stroke && state.progress === 0) arrows.push({ kind: 'start', at: g.start, dir: g.dir, span: p.length })
+  })
+  return { dots, arrows }
+}
+
+/** The number on the yellow dot now (for screen readers). */
+export function currentNumber(letter: Letter, state: TraceState): number {
+  return guide(letter, state).dots.find((d) => d.current)?.n ?? state.stroke + 1
+}
+/** How many numbers this letter shows in total. */
+export function numberCount(letter: Letter): number {
+  return letter.corners.length ? letter.corners.filter((c) => c.numbered).length : letter.paths.length
 }

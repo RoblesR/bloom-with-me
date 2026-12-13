@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { initialState, letterProgress, makeLetter, step, strokeGuide, TOLERANCE, type TraceState } from '../lib/trace/tracer'
+import { currentNumber, guide, initialState, letterProgress, makeLetter, numberCount, step, TOLERANCE, type TraceState } from '../lib/trace/tracer'
+import { drawGuide } from '../lib/trace/guideDraw'
 import { LETTER_LINES } from '../lib/trace/letters'
 import type { Pt } from '../lib/trace/geometry'
 import { loadSettings } from '../lib/settings'
@@ -97,28 +98,8 @@ export function LetterTracer({ char, onComplete }: { char: string; onComplete: (
         if (upto.length > 1) { strokePath(ctx, upto); ctx.stroke() }
       }
     })
-    // numbered start dots + arrow for the current stroke (drawn last-to-first so the current dot is on top)
-    letter.paths.map((p, i) => [p, i] as const).reverse().forEach(([p, i]) => {
-      if (st.done || i < st.stroke) return
-      const g = strokeGuide(p)
-      const x = g.start.x * SCALE, y = g.start.y * SCALE
-      const current = i === st.stroke
-      ctx.fillStyle = current ? C.gold : C.white
-      ctx.strokeStyle = C.forest; ctx.lineWidth = 3
-      ctx.beginPath(); ctx.arc(x, y, current ? 16 : 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
-      ctx.fillStyle = C.forest; ctx.font = `800 ${current ? 16 : 13}px Nunito, system-ui, sans-serif`
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), x, y + 1)
-      if (current && st.progress === 0) {
-        const ax = x + g.dir.x * 34, ay = y + g.dir.y * 34
-        ctx.strokeStyle = C.forest; ctx.lineWidth = 4
-        ctx.beginPath(); ctx.moveTo(x + g.dir.x * 20, y + g.dir.y * 20); ctx.lineTo(ax, ay); ctx.stroke()
-        const nx = -g.dir.y, ny = g.dir.x
-        ctx.beginPath(); ctx.moveTo(ax, ay)
-        ctx.lineTo(ax - g.dir.x * 10 + nx * 7, ay - g.dir.y * 10 + ny * 7)
-        ctx.lineTo(ax - g.dir.x * 10 - nx * 7, ay - g.dir.y * 10 - ny * 7)
-        ctx.closePath(); ctx.fillStyle = C.forest; ctx.fill()
-      }
-    })
+    // numbered start dots (current yellow, others white) + direction arrows; W and M number each corner
+    drawGuide(ctx, guide(letter, st), SCALE, { dot: 16, small: 12, font: 16, smallFont: 13 })
   }
 
   const toLetter = (e: React.PointerEvent<HTMLCanvasElement>): Pt => {
@@ -140,7 +121,7 @@ export function LetterTracer({ char, onComplete }: { char: string; onComplete: (
     } else {
       lastInk.current = null // off the letter: ignored, and the next ink starts fresh
     }
-    if (res.advanced) { setPct(Math.round(letterProgress(letter, res.state) * 100)); setStrokeNo(res.state.stroke + 1) }
+    if (res.advanced) { setPct(Math.round(letterProgress(letter, res.state) * 100)); setStrokeNo(currentNumber(letter, res.state)) }
     render()
     if (res.state.done && !completed.current) { completed.current = true; onComplete() }
   }
@@ -152,7 +133,7 @@ export function LetterTracer({ char, onComplete }: { char: string; onComplete: (
   })
 
   if (!letter) return <p className="notice">No tracing path for “{char}” yet.</p>
-  const strokes = letter.paths.length
+  const strokes = numberCount(letter)
   return (
     <div className="letter-tracer">
       <canvas

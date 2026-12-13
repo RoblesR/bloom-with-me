@@ -53,9 +53,10 @@ export const UPPER: Record<string, Pt[][]> = {
   I: [S(L(50, 15, 50, 85)), S(L(32, 15, 68, 15)), S(L(32, 85, 68, 85))],
   J: [S(L(65, 15, 65, 65), A(45, 65, 20, 20, 0, 180))],
   K: [S(L(28, 15, 28, 85)), S(L(72, 15, 28, 55)), S(L(42, 45, 74, 85))],
-  L: [S(L(30, 15, 30, 85), L(30, 85, 72, 85))],
-  M: [S(L(20, 15, 20, 85)), S(L(20, 15, 50, 60), L(50, 60, 80, 15), L(80, 15, 80, 85))],
-  N: [S(L(25, 15, 25, 85)), S(L(25, 15, 75, 85), L(75, 85, 75, 15))],
+  L: [S(L(30, 15, 30, 85)), S(L(30, 85, 72, 85))],
+  // M: ONE continuous stroke through five corners; the first four are numbered (see POINT_LETTERS), the arrow from 4 points down to the end.
+  M: [S(L(20, 85, 20, 15), L(20, 15, 50, 60), L(50, 60, 80, 15), L(80, 15, 80, 85))],
+  N: [S(L(25, 15, 25, 85)), S(L(25, 15, 75, 85)), S(L(75, 85, 75, 15))],
   O: [O_UP()],
   P: [S(L(28, 15, 28, 85)), P_BOWL()],
   Q: [O_UP(), S(L(58, 65, 80, 88))],
@@ -63,11 +64,12 @@ export const UPPER: Record<string, Pt[][]> = {
   S: [S(A(50, 32.5, 24, 17.5, -20, -270), A(50, 67.5, 24, 17.5, -90, 160))],
   T: [S(L(22, 15, 78, 15)), S(L(50, 15, 50, 85))],
   U: [S(L(25, 15, 25, 62), A(50, 62, 25, 23, 180, 0), L(75, 62, 75, 15))],
-  V: [S(L(22, 15, 50, 85), L(50, 85, 78, 15))],
+  V: [S(L(22, 15, 50, 85)), S(L(50, 85, 78, 15))],
+  // W: ONE continuous stroke; its five corners are numbered 1-5 in drawing order (see POINT_LETTERS).
   W: [S(L(15, 15, 32, 85), L(32, 85, 50, 35), L(50, 35, 68, 85), L(68, 85, 85, 15))],
   X: [S(L(25, 15, 75, 85)), S(L(75, 15, 25, 85))],
   Y: [S(L(25, 15, 50, 50)), S(L(75, 15, 50, 50)), S(L(50, 50, 50, 85))],
-  Z: [S(L(25, 15, 75, 15), L(75, 15, 25, 85), L(25, 85, 75, 85))],
+  Z: [S(L(25, 15, 75, 15)), S(L(75, 15, 25, 85)), S(L(25, 85, 75, 85))],
 }
 
 const o = () => S(A(50, 65, 20, 20, -90, -450))
@@ -97,13 +99,36 @@ export const LOWER: Record<string, Pt[][]> = {
   s: [S(A(50, 55, 15, 10, -20, -270), A(50, 75, 15, 10, -90, 160))],
   t: [S(L(48, 25, 48, 85)), S(L(34, 48, 64, 48))],
   u: [S(L(30, 45, 30, 68), A(50, 68, 20, 17, 180, 0)), S(L(70, 45, 70, 85))],
-  v: [S(L(30, 45, 50, 85), L(50, 85, 70, 45))],
+  v: [S(L(30, 45, 50, 85)), S(L(50, 85, 70, 45))],
   w: [S(L(20, 45, 35, 85), L(35, 85, 50, 55), L(50, 55, 65, 85), L(65, 85, 80, 45))],
   x: [S(L(30, 45, 70, 85)), S(L(70, 45, 30, 85))],
   y: [S(L(30, 45, 50, 75)), S(L(70, 45, 38, 98))],
-  z: [S(L(30, 45, 70, 45), L(70, 45, 30, 85), L(30, 85, 70, 85))],
+  z: [S(L(30, 45, 70, 45)), S(L(70, 45, 30, 85)), S(L(30, 85, 70, 85))],
 }
 
 export function letterStrokes(ch: string): Pt[][] | null {
   return UPPER[ch] ?? LOWER[ch] ?? null
+}
+
+/**
+ * Letters drawn as ONE continuous zig-zag stroke whose corners are numbered points joined by arrows.
+ * `numbered` = how many corners get a number (in drawing order). Any corner after the last numbered one is just the
+ * end of the line, reached by the arrow from the last number (M: 1 bottom-left, 2 top-left, 3 middle dip, 4 top-right,
+ * then the arrow from 4 points down to the unnumbered bottom-right end).
+ */
+export const POINT_LETTERS: Record<string, { numbered: number }> = {
+  W: { numbered: 5 },
+  w: { numbered: 5 },
+  M: { numbered: 4 },
+}
+
+/** The corners of a point letter, in drawing order (all of them, numbered or not), or null for ordinary letters. */
+export function letterCorners(ch: string): Pt[] | null {
+  if (!POINT_LETTERS[ch]) return null
+  return letterStrokes(ch)?.[0] ?? null
+}
+
+/** How many numbers a letter shows: one per stroke, or one per numbered corner for a point letter (W = 5, M = 4, L = 2). */
+export function guideNumberCount(ch: string): number {
+  return POINT_LETTERS[ch]?.numbered ?? letterStrokes(ch)?.length ?? 0
 }
