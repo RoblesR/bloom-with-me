@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { WordLoopView } from './WordLoopView'
+import { WordTraceLine } from './WordTraceLine'
+import { InkRegion } from './InkRegion'
+import { letterHold } from '../lib/wordloop/wordLoop'
 import { TopBarTools } from './TopBar'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { useSession } from '../lib/auth/Session'
@@ -7,13 +10,14 @@ import { listChildren } from '../lib/profile/children'
 import type { ChildProfile } from '../lib/profile/types'
 import { recordTracing } from '../lib/progress/tracing'
 import {
-  DAILY_MAX, DAILY_MIN, MASTERY_TARGET, type Subject, approveNextSet, chooseNextSet, getDailyCount, getDaySet, getReadiness, loadPool, setDailyCount,
+  DAILY_MAX, DAILY_MIN, MASTERY_TARGET, itemLabel, type Subject, approveNextSet, chooseNextSet, getDailyCount, getDaySet, getReadiness, loadPool, setDailyCount,
   type DaySet, type Readiness,
 } from '../lib/lessons/daily'
 import { NumberPicture } from './NumberPicture'
 import { NUMBERS_MAX, NUMBERS_START, getNumbersMax, numberOfWord, setNumbersMax } from '../lib/lessons/numbers'
 
-const nouns = (subject: Subject) => (subject === 'numbers' ? 'numbers' : 'words')
+const nouns = (subject: Subject) => (subject === 'numbers' ? 'numbers' : subject === 'abc' ? 'letter pairs' : 'words')
+const noun1 = (subject: Subject) => (subject === 'numbers' ? 'Number' : subject === 'abc' ? 'Pair' : 'Word')
 
 /** The day's words, one after another. Each word: trace -> celebration (English + Spanish) -> the signer -> on to the next word by itself. */
 export function DailyLesson({ onBack, subject = 'words' }: { onBack: () => void; subject?: Subject }) {
@@ -42,20 +46,78 @@ export function DailyLesson({ onBack, subject = 'words' }: { onBack: () => void;
     <div className="stack">
       <TopBarTools>
         <button type="button" className="btn small secondary" onClick={onBack}>Back</button>
-        <span className="badge" data-testid="daily-progress" aria-label={`${subject === 'numbers' ? 'Number' : 'Word'} ${i + 1} of ${words.length}`}>{i + 1} / {words.length}</span>
+        <span className="badge" data-testid="daily-progress" aria-label={`${noun1(subject)} ${i + 1} of ${words.length}`}>{i + 1} / {words.length}</span>
       </TopBarTools>
-      <WordLoopView key={`${round}-${i}-${word}`} word={word} autoNext lessonTitle={`Today’s ${nouns(subject)} · ${i + 1} of ${words.length}`}
-        onLetterTraced={(l) => recordTracing(child?.id, 'letter', l)}
-        onComplete={(w, run) => { if (run === 1) recordTracing(child?.id, 'word', w) }}
-        nextLabel={i + 1 < words.length ? (subject === 'numbers' ? 'Next number' : 'Next word') : 'Finish'}
-        onNext={() => setI((n) => n + 1)} />
+      {subject === 'abc' ? (
+        <AbcPair key={`${round}-${i}-${word}`} pair={word} title={`Today’s ${nouns(subject)} · ${i + 1} of ${words.length}`}
+          onLetter={(l) => recordTracing(child?.id, 'letter', l)}
+          onDone={() => recordTracing(child?.id, 'word', word)}
+          onNext={() => setI((n) => n + 1)} />
+      ) : (
+        <WordLoopView key={`${round}-${i}-${word}`} word={word} autoNext lessonTitle={`Today’s ${nouns(subject)} · ${i + 1} of ${words.length}`}
+          onLetterTraced={(l) => recordTracing(child?.id, 'letter', l)}
+          onComplete={(w, run) => { if (run === 1) recordTracing(child?.id, 'word', w) }}
+          nextLabel={i + 1 < words.length ? (subject === 'numbers' ? 'Next number' : 'Next word') : 'Finish'}
+          onNext={() => setI((n) => n + 1)} />
+      )}
+    </div>
+  )
+}
+
+/**
+ * One ABC pair: trace the capital, then the lowercase letter, on one handwriting line (numbered strokes, start arrows, "try again").
+ * Each finished letter stays on screen LETTER_HOLD_MS (3 seconds) before the next letter, and the finished pair stays 3 seconds before
+ * the next pair. Skip moves on at once.
+ */
+export function AbcPair({ pair, title, onLetter, onDone, onNext, holdMs = letterHold.ms }: {
+  pair: string; title: string; onLetter?: (letter: string) => void; onDone?: () => void; onNext: () => void; holdMs?: number
+}) {
+  const letters = useMemo(() => pair.split(''), [pair])
+  const [index, setIndex] = useState(0)
+  const [holding, setHolding] = useState(false)
+  const [retry, setRetry] = useState(0)
+  const timer = useRef<number | undefined>(undefined)
+  const nextRef = useRef(onNext)
+  nextRef.current = onNext
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const finished = () => {
+    if (holding) return
+    const at = index
+    onLetter?.(letters[at])
+    const last = at + 1 >= letters.length
+    setHolding(true)
+    if (last) { setIndex(letters.length); onDone?.() }
+    timer.current = window.setTimeout(() => {
+      setHolding(false)
+      if (last) nextRef.current()
+      else setIndex(at + 1)
+    }, holdMs)
+  }
+  const all = index >= letters.length
+  return (
+    <div className="wordloop" data-phase={all ? 'done' : 'trace'} data-testid="abc-pair">
+      <div className="trace-section">
+        <div className="trace-section-bar">
+          <p className="lesson-title">{title}</p>
+          <p className="trace-label" data-testid="abc-label">{all ? `Great job writing ${letters.join(' ')}!` : `Trace the letters: ${letters.join(' ')}`}</p>
+          {!all && <p className="muted small-print">Letter {letters[index]}, {index + 1} of {letters.length}. Start at the gold dot and follow the arrow.</p>}
+          {!all && (
+            <button type="button" className="btn retry-letter" disabled={holding} onClick={() => setRetry((n) => n + 1)}
+              aria-label={`Try the letter ${letters[index]} again`}>↺ Try this letter again</button>
+          )}
+          <button type="button" className="btn small skip-next" data-testid="skip-next" onClick={() => { window.clearTimeout(timer.current); onNext() }}>Skip →</button>
+        </div>
+        <InkRegion label={`Tracing area for ${letters.join(' ')}`}>
+          <WordTraceLine word={pair} letters={letters} index={index} resetSignal={retry} onComplete={finished} />
+        </InkRegion>
+      </div>
     </div>
   )
 }
 
 /** Plan-page block: start the day's words, grown-up count stepper, and "ready for the next words" notices. */
 export function DailySetPanel({ canAdjust, onStart, subject = 'words' }: { canAdjust: boolean; onStart: () => void; subject?: Subject }) {
-  const sfx = subject === 'numbers' ? '-numbers' : ''
+  const sfx = subject === 'words' ? '' : `-${subject}`
   const noun = nouns(subject)
   const { child } = useCurrentChild()
   const { parent } = useSession()
@@ -69,14 +131,14 @@ export function DailySetPanel({ canAdjust, onStart, subject = 'words' }: { canAd
   return (
     <section className="card stack" aria-label={`Today’s ${noun}`} data-testid={`daily-panel${sfx}`}>
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', alignItems: 'center' }}>
-        <h2 style={{ margin: 0 }}>{subject === 'numbers' ? 'Numbers & Counting' : 'Today’s words'}</h2>
+        <h2 style={{ margin: 0 }}>{subject === 'numbers' ? 'Numbers & Counting' : subject === 'abc' ? 'ABC writing' : 'Today’s words'}</h2>
         <button type="button" className="btn" onClick={onStart} data-testid={`start-daily${sfx}`}>Start today’s {noun}</button>
       </div>
-      <p className="phrase-text" data-testid={`daily-words${sfx}`} style={{ margin: 0 }}>{set ? set.words.map((w) => w.toLowerCase()).join(' · ') : '…'}</p>
+      <p className="phrase-text" data-testid={`daily-words${sfx}`} style={{ margin: 0 }}>{set ? set.words.map((w) => itemLabel(subject, w)).join(' · ') : '…'}</p>
       {subject === 'numbers' && set && <NumberDots words={set.words} />}
       {canAdjust && (
-        <div className="row" role="group" aria-label={`${subject === 'numbers' ? 'Numbers' : 'Words'} per day`} style={{ alignItems: 'center', flexWrap: 'wrap' }}>
-          <span>{subject === 'numbers' ? 'Numbers' : 'Words'} per day</span>
+        <div className="row" role="group" aria-label={`${subject === 'numbers' ? 'Numbers' : subject === 'abc' ? 'Pairs' : 'Words'} per day`} style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          <span>{subject === 'numbers' ? 'Numbers' : subject === 'abc' ? 'Pairs' : 'Words'} per day</span>
           <button type="button" className="btn small secondary" aria-label="Fewer words" disabled={count <= DAILY_MIN} onClick={() => change(count - 1)}>−</button>
           <strong data-testid={`daily-count${sfx}`} aria-live="polite">{count}</strong>
           <button type="button" className="btn small secondary" aria-label="More words" disabled={count >= DAILY_MAX} onClick={() => change(count + 1)}>+</button>
@@ -114,7 +176,7 @@ export function ReadyNotices({ parentId, current, onChanged, subject = 'words' }
     <div className="stack" data-testid="ready-notices">
       {ready.map(({ name, r }) => (
         <div key={r.childId} className="notice stack" role="status" data-testid="ready-notice">
-          <p style={{ margin: 0 }}><strong>{name}</strong> is ready for the next {r.set.words.length} {nouns(subject)} ({r.set.words.map((w) => w.toLowerCase()).join(', ')} each traced {MASTERY_TARGET} times). Until you approve, {name} keeps practicing this set.</p>
+          <p style={{ margin: 0 }}><strong>{name}</strong> is ready for the next {r.set.words.length} {nouns(subject)} ({r.set.words.map((w) => itemLabel(subject, w)).join(', ')} each traced {MASTERY_TARGET} times). Until you approve, {name} keeps practicing this set.</p>
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <button type="button" className="btn small" onClick={async () => { await approveNextSet(r.childId === 'none' ? null : r.childId, new Date(), subject); await done() }}>Approve next {r.set.words.length}</button>
             <button type="button" className="btn small secondary" onClick={() => setChoosing(r.childId)}>Choose the {nouns(subject)}</button>
@@ -137,7 +199,7 @@ function ChooseWords({ childId, onSaved, onCancel, subject = 'words' }: { subjec
       <p style={{ margin: 0 }}>Pick up to {max} {nouns(subject)} ({picked.length} chosen):</p>
       <div className="row" style={{ flexWrap: 'wrap' }} role="group" aria-label="Next words">
         {pool.map((w) => (
-          <button key={w} type="button" className={`btn small ${picked.includes(w) ? '' : 'secondary'}`} aria-pressed={picked.includes(w)} onClick={() => toggle(w)}>{w.toLowerCase()}</button>
+          <button key={w} type="button" className={`btn small ${picked.includes(w) ? '' : 'secondary'}`} aria-pressed={picked.includes(w)} onClick={() => toggle(w)}>{itemLabel(subject, w)}</button>
         ))}
       </div>
       <div className="row">

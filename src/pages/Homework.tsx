@@ -304,6 +304,7 @@ export function Homework() {
       )}
       <DailySetPanel canAdjust={canUnlock} onStart={() => { setDailySubject('words'); setMode('daily') }} />
       <DailySetPanel subject="numbers" canAdjust={canUnlock} onStart={() => { setDailySubject('numbers'); setMode('daily') }} />
+      <DailySetPanel subject="abc" canAdjust={canUnlock} onStart={() => { setDailySubject('abc'); setMode('daily') }} />
       {canUnlock && (
         <div className="row"><button type="button" className="btn small secondary" onClick={() => setNewWord(true)}>＋ New word for students</button></div>
       )}

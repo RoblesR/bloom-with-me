@@ -2,11 +2,15 @@ import { getStore } from '../storage/store'
 import { listTracing } from '../progress/tracing'
 import { listCustomWords, type CustomWord } from './customWords'
 import { getNumbersMax, numbersPool } from './numbers'
+import { ABC_PAIRS, abcPairLabel } from './abc'
 import { sharedWords } from '../shared/sharedCards'
 
-/** The two subjects. Both use the same day-set / auto-advance / celebration / readiness flow. */
-export type Subject = 'words' | 'numbers'
-export const SUBJECTS: { id: Subject; label: string }[] = [{ id: 'words', label: 'Words' }, { id: 'numbers', label: 'Numbers & Counting' }]
+/** The subjects a teacher can choose. All use the same day-set / auto-advance / readiness flow. */
+export type Subject = 'words' | 'numbers' | 'abc'
+export const SUBJECTS: { id: Subject; label: string }[] = [{ id: 'words', label: 'Words' }, { id: 'numbers', label: 'Numbers & Counting' }, { id: 'abc', label: 'ABC writing' }]
+
+/** How a set item reads on screen: words and numbers in lowercase, ABC pairs as "A a". */
+export const itemLabel = (subject: Subject, w: string) => (subject === 'abc' ? abcPairLabel(w) : w.toLowerCase())
 
 /**
  * The day's word set. Every child works through a set of DAILY_DEFAULT words (a teacher/grown-up can raise it).
@@ -46,6 +50,7 @@ export function poolWords(custom: CustomWord[] = [], shared: string[] = []): str
   return out
 }
 export async function loadPool(subject: Subject = 'words'): Promise<string[]> {
+  if (subject === 'abc') return [...ABC_PAIRS]
   return subject === 'numbers' ? numbersPool(await getNumbersMax()) : poolWords(await listCustomWords(), sharedWords())
 }
 
@@ -71,10 +76,11 @@ export function pickDailySet(pool: readonly string[], count: number, day: string
 }
 
 export interface DaySet { words: string[]; /** How many words the set was sized for; a higher daily count later adds words. */ count?: number; /** When this set was given to the child (ms). Practice counts from here. */ since: number; day: string }
-export const daySetKey = (childId: string | null | undefined, subject: Subject = 'words') => `lessons:dayset:${subject === 'numbers' ? 'numbers:' : ''}${childId ?? 'none'}`
-export const learnedKey = (childId: string | null | undefined, subject: Subject = 'words') => `lessons:learned:${subject === 'numbers' ? 'numbers:' : ''}${childId ?? 'none'}`
-/** Numbers are given in counting order (1, 2, 3 ...); words are shuffled by the day. */
-const pick = (subject: Subject, pool: readonly string[], count: number, day: string, child: string, avoid: readonly string[]) => pickDailySet(pool, count, day, child, avoid, subject === 'numbers')
+const subjectPrefix = (subject: Subject) => (subject === 'words' ? '' : `${subject}:`)
+export const daySetKey = (childId: string | null | undefined, subject: Subject = 'words') => `lessons:dayset:${subjectPrefix(subject)}${childId ?? 'none'}`
+export const learnedKey = (childId: string | null | undefined, subject: Subject = 'words') => `lessons:learned:${subjectPrefix(subject)}${childId ?? 'none'}`
+/** Numbers (1, 2, 3 ...) and ABC pairs (Aa, Bb, ...) are given in order; words are shuffled by the day. */
+const pick = (subject: Subject, pool: readonly string[], count: number, day: string, child: string, avoid: readonly string[]) => pickDailySet(pool, count, day, child, avoid, subject !== 'words')
 
 /** The child's current set. Created from the day's pick the first time; kept (not changed by the date) until approved. A higher count adds words, a lower one just shows fewer. */
 export async function getDaySet(childId: string | null | undefined, now = new Date(), subject: Subject = 'words'): Promise<DaySet> {
@@ -102,7 +108,9 @@ export const MASTERY_TARGET = 3
 
 export function countCompletions(events: { kind: string; value: string; timestamp: number }[], words: readonly string[], since: number): Record<string, number> {
   const out: Record<string, number> = Object.fromEntries(words.map((w) => [w, 0]))
-  for (const e of events) if (e.kind === 'word' && e.timestamp >= since && e.value in out) out[e.value]++
+  // Tracing events store the word in capitals (the ABC pair "Aa" is stored as "AA"), so match on capitals.
+  const byCaps = new Map(words.map((w) => [w.toUpperCase(), w]))
+  for (const e of events) { const w = byCaps.get(e.value.toUpperCase()); if (e.kind === 'word' && e.timestamp >= since && w !== undefined) out[w]++ }
   return out
 }
 export const isMastered = (counts: Record<string, number>, words: readonly string[], target = MASTERY_TARGET) => words.length > 0 && words.every((w) => (counts[w] ?? 0) >= target)
