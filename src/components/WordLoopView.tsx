@@ -149,6 +149,9 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
   speakRef.current = opts.speak
   const activeRef = useRef(active)
   activeRef.current = active
+  const langsRef = useRef(langs)
+  langsRef.current = langs
+  // Tapping / finishing a word says it in every language that's on, English first, then Spanish: each starts when the one before ended.
   const speakWord = useCallback((text: string) => {
     const on = langsRef.current.length ? langsRef.current : [activeRef.current]
     const custom = speakRef.current
@@ -158,9 +161,6 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
       return
     }
     void speakChain(list, { rate: KID_RATE })
-  const langsRef = useRef(langs)
-  langsRef.current = langs
-  // Tapping / finishing a word says it in every language that's on, English first, then Spanish: each starts when the one before ended.
   }, [])
   const [editGate, setEditGate] = useState(false)
   const pendingEdit = useRef<(() => void) | null>(null)
