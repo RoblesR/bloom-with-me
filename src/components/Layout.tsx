@@ -32,6 +32,9 @@ const PRIMARY = new Set(['/', '/board', '/trace', '/homework', '/signers'])
 const meta = (n: NavItem) => ({ short: n.short ?? NAV_META[n.to]?.short ?? n.label, icon: n.icon ?? NAV_META[n.to]?.icon ?? '•' })
 
 const SHORT_LANDSCAPE = '(max-height: 500px) and (orientation: landscape)'
+/** After a reveal, ignore scroll-driven hiding for this long, and until this much deliberate downward scroll. */
+export const REVEAL_HOLD_MS = 1500
+export const REVEAL_HOLD_PX = 60
 
 /**
  * Fixed top bar holding every action: nav, account/sync, the parent keyboard and the current
@@ -72,17 +75,40 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
     return () => ro.disconnect()
   }, [away, moreOpen])
 
+  // After the user brings the bar back ("☰ Menu") or opens More, scroll-driven hiding is ignored for
+  // REVEAL_HOLD_MS and until the page has been scrolled deliberately down by REVEAL_HOLD_PX from where it was
+  // at that moment. Momentum/inertia scroll events right after the tap therefore can't hide the bar again.
+  const hold = useRef<{ until: number; y: number } | null>(null)
+  const lastY = useRef(0)
+  const moreOpenRef = useRef(false)
+  moreOpenRef.current = moreOpen
+  const pinBar = useCallback(() => {
+    const main = document.getElementById('main')
+    const y = main?.scrollTop ?? 0
+    hold.current = { until: Date.now() + REVEAL_HOLD_MS, y }
+    lastY.current = y // reset last so the next scroll is measured from the reveal position
+    setAway(false)
+  }, [])
+
   useEffect(() => {
     const main = document.getElementById('main')
     if (!main || kiosk) return
-    let last = 0
     const onScroll = () => {
       const short = window.matchMedia?.(SHORT_LANDSCAPE)?.matches ?? false
-      if (!short) { setAway(false); return }
       const y = main.scrollTop
-      if (y > last && y > 20) { setMoreOpen(false); setAway(true) }
-      else if (y < last - 8) setAway(false)
-      last = y
+      if (!short) { setAway(false); lastY.current = y; return }
+      const h = hold.current
+      // The More panel is open: never hide the bar (and never close the panel) from scrolling.
+      if (moreOpenRef.current) { setAway(false); lastY.current = y; return }
+      if (h && (Date.now() < h.until || y < h.y + REVEAL_HOLD_PX)) {
+        // Still held after a reveal: follow the position, but don't hide.
+        lastY.current = y
+        return
+      }
+      if (h) hold.current = null
+      if (y > lastY.current && y > 20) { setMoreOpen(false); setAway(true) }
+      else if (y < lastY.current - 8) setAway(false)
+      lastY.current = y
     }
     main.addEventListener('scroll', onScroll, { passive: true })
     const mq = window.matchMedia?.(SHORT_LANDSCAPE)
@@ -162,7 +188,7 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
               {!kiosk && <Sideboard onSubmit={onTyped} onTyping={dismissAsk} />}
               {!kiosk && (
                 <button type="button" className="topbar-more-btn" aria-expanded={moreOpen} aria-controls="topbar-more"
-                  onClick={() => { setAway(false); setMoreOpen((o) => !o) }}>
+                  onClick={() => { pinBar(); setMoreOpen((o) => !o) }}>
                   {moreOpen ? '✕' : t('More')}
                 </button>
               )}
@@ -180,7 +206,7 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
           )}
         </header>
         {away && !kiosk && (
-          <button type="button" className="topbar-reveal" aria-label="Show menu" onClick={() => setAway(false)}>☰ {t('Menu')}</button>
+          <button type="button" className="topbar-reveal" aria-label="Show menu" onClick={pinBar}>☰ {t('Menu')}</button>
         )}
         <main id="main" className={kiosk ? 'kiosk' : undefined}>{children}</main>
         {live && !kiosk && <CommunicatorOverlay text={live.text} nonce={live.nonce} onClose={() => setLive(null)} />}

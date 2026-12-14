@@ -93,7 +93,7 @@ th { background: var(--leaf); }
 .topbar-more-panel { display: none; }
 .topbar-reveal {
   display: none; position: fixed; top: env(safe-area-inset-top, 0px); left: 50%; transform: translateX(-50%);
-  z-index: 31; min-height: 44px; min-width: 44px; padding: 0 1rem; border-radius: 0 0 16px 16px;
+  z-index: 35; min-height: 44px; min-width: 44px; touch-action: manipulation; padding: 0 1rem; border-radius: 0 0 16px 16px;
   border: 3px solid var(--forest); border-top: 0; background: var(--leaf); color: var(--forest);
   font: 700 1rem/1 inherit; cursor: pointer;
 }
@@ -892,3 +892,9 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
 .avatar-chip { display: inline-flex; align-items: center; gap: .35rem; }
 .avatar-chip img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .signer-photo.is-avatar { object-fit: cover; border-radius: 50%; }
+
+/* The reveal button is only for short landscape, the only layout where the bar hides. */
+@media not ((max-height: 500px) and (orientation: landscape)) {
+  .topbar-reveal { display: none !important; }
+  .topbar.is-away { transform: none; }
+}
