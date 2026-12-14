@@ -242,14 +242,14 @@ export class WordLoop {
   }
 
   /**
-   * Replay steps 2-5. Only after tracing is complete. With two languages on, a replay uses one
-   * language: `lang` if given (e.g. the child tapped "again in Spanish"), else the active language.
+   * Replay steps 2-5. Only after tracing is complete. With two languages on, a replay says every language that's on,
+   * in order (English, then Spanish), each starting when the one before ended. A given lang (the child tapped
+   * "again in Spanish") replays just that one language.
    */
   replay(lang?: string): Promise<void> | void {
     if (this.s.traced < this.s.letters.length) return
     const on = this.langsNow()
-    const pick = lang && on.includes(lang) ? lang : on.includes(this.o.activeLanguage()) ? this.o.activeLanguage() : on[0]
-    return this.play([pick])
+    return this.play(lang && on.includes(lang) ? [lang] : on)
   }
 
   /** Start over from tracing (both languages are presented again after it). */

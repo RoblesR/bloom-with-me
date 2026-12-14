@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { pickVoiceFor, sayQueue, stopSpeaking } from './voice'
+import { pickVoiceFor, sayQueue, speakChain, speakOne, stopSpeaking } from './voice'
 import { lineUtterances, phraseUtterances } from './say'
 import { STRINGS } from './strings'
 import { PHRASES, translate } from './translations'
@@ -29,15 +29,27 @@ describe('voice choice by language', () => {
 /** Fake speechSynthesis: records speak() and lets the test end each utterance. */
 function fakeSynth() {
   const spoken: { text: string; lang: string }[] = []
-  let currentU: { onend: (() => void) | null } | null = null
+  const voiceNames: (string | undefined)[] = []
+  let voices = [v('en-US', 'Samantha'), v('es-US'), v('zh-CN')]
+  const changed = new Set<() => void>()
+  let currentU: { onend: (() => void) | null; onerror?: ((e: unknown) => void) | null } | null = null
   const synth = {
-    speak: vi.fn((u: { text: string; lang: string; onend: (() => void) | null }) => { spoken.push({ text: u.text, lang: u.lang }); currentU = u }),
+    speak: vi.fn((u: { text: string; lang: string; voice?: { name: string } | null; onend: (() => void) | null }) => {
+      spoken.push({ text: u.text, lang: u.lang }); voiceNames.push(u.voice?.name); currentU = u
+    }),
     cancel: vi.fn(() => { currentU = null }),
-    getVoices: () => [v('en-US', 'Samantha'), v('es-US'), v('zh-CN')],
+    getVoices: () => voices,
+    addEventListener: (_: string, fn: () => void) => { changed.add(fn) },
+    removeEventListener: (_: string, fn: () => void) => { changed.delete(fn) },
   }
   class U { text: string; lang = ''; rate = 1; pitch = 1; voice: unknown = null; onend: (() => void) | null = null; onerror: (() => void) | null = null; constructor(t: string) { this.text = t } }
   Object.assign(window, { speechSynthesis: synth, SpeechSynthesisUtterance: U })
-  return { spoken, synth, end: async () => { const u = currentU; currentU = null; u?.onend?.(); await Promise.resolve(); await Promise.resolve() } }
+  return {
+    spoken, synth, voiceNames,
+    setVoices: (list: SpeechSynthesisVoice[]) => { voices = list },
+    fireVoicesChanged: () => changed.forEach((fn) => fn()),
+    fail: (error: string) => { const u = currentU; currentU = null; u?.onerror?.({ error }) },
+    end: async () => { const u = currentU; currentU = null; u?.onend?.(); await Promise.resolve(); await Promise.resolve() } }
 }
 
 describe('sayQueue: one utterance at a time, interruptible', () => {
@@ -89,7 +101,7 @@ describe('what gets said, 1 vs 2 languages', () => {
     expect(Object.keys(PHRASES).length).toBeGreaterThanOrEqual(PRESET_PHRASES.length)
   })
   it('letters: Spanish letter names; English and Chinese use the letter', () => {
-    expect('BVWHY'.split('').map((l) => STRINGS.es.letter(l))).toEqual(['be', 've', 'doble ve', 'hache', 'ye'])
+    expect('BVWHY'.split('').map((l) => STRINGS.es.letter(l))).toEqual(['be', 'uve', 'uve doble', 'hache', 'ye'])
     for (const l of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') { expect(STRINGS.es.letter(l)).toBeTruthy(); expect(STRINGS.zh.letter(l)).toBe(l); expect(STRINGS.en.letter(l)).toBe(l) }
   })
   it('praise in every language names the word the child spelled', () => {
@@ -149,5 +161,86 @@ describe('sign language vs spoken language', () => {
     expect(spokenLangsForSignSteps(['en', 'es'])).toEqual(['en'])
     expect(spokenLangsForSignSteps(['en', 'es'], true)).toEqual(['en', 'es'])
     expect(spokenLangsForSignSteps(['es', 'zh'], true)).toEqual(['es', 'zh'])
+  })
+})
+
+describe('Spanish speech on the tablet (English first, then Spanish)', () => {
+  afterEach(() => { vi.useRealTimers(); stopSpeaking(); delete (window as unknown as Record<string, unknown>).speechSynthesis })
+
+  it('every Spanish letter name is the one Ricardo listed', () => {
+    const names = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((l) => STRINGS.es.letter(l))
+    expect(names).toEqual(['a', 'be', 'ce', 'de', 'e', 'efe', 'ge', 'hache', 'i', 'jota', 'ka', 'ele', 'eme', 'ene', 'o', 'pe', 'cu', 'erre', 'ese', 'te', 'u', 'uve', 'uve doble', 'equis', 'ye', 'zeta'])
+  })
+
+  it('the common word cards all have a Spanish word', () => {
+    const want: Record<string, string> = { mom: 'mamá', dad: 'papá', apple: 'manzana', orange: 'naranja', water: 'agua' }
+    for (const [en, es] of Object.entries(want)) expect(translate(en, 'es')).toBe(es)
+  })
+
+  it('a Spanish line gets a Spanish voice and the es-US language tag; English keeps its own', async () => {
+    const f = fakeSynth()
+    const done = speakChain([{ text: 'Apple', lang: 'en' }, { text: 'Manzana', lang: 'es' }])
+    await Promise.resolve()
+    await f.end(); await f.end(); await done
+    expect(f.spoken).toEqual([{ text: 'Apple', lang: 'en-US' }, { text: 'Manzana', lang: 'es-US' }])
+  })
+
+  it('English then Spanish: the Spanish utterance is only spoken from the English one\'s onend, never queued together', async () => {
+    const f = fakeSynth()
+    const done = speakChain([{ text: 'Mom', lang: 'en' }, { text: 'Mamá', lang: 'es' }])
+    await Promise.resolve()
+    expect(f.spoken.map((s) => s.text)).toEqual(['Mom']) // Spanish waits
+    await Promise.resolve(); await Promise.resolve()
+    expect(f.spoken.map((s) => s.text)).toEqual(['Mom'])
+    await f.end()
+    expect(f.spoken.map((s) => s.text)).toEqual(['Mom', 'Mamá'])
+    await f.end(); await done
+  })
+
+  it('with only an es-MX voice installed, Spanish uses it; with no Spanish voice it is still tagged es-US (never skipped, never read as English)', async () => {
+    const f = fakeSynth()
+    f.setVoices([v('en-US', 'Samantha'), v('es-MX', 'Paulina')])
+    const a = speakOne({ text: 'Agua', lang: 'es' })
+    await f.end(); await a
+    expect(f.spoken[0]).toEqual({ text: 'Agua', lang: 'es-MX' }); expect(f.voiceNames[0]).toBe('Paulina')
+    f.setVoices([v('en-US', 'Samantha')])
+    const b = speakOne({ text: 'Papá', lang: 'es' })
+    await f.end(); await b
+    expect(f.spoken[1]).toEqual({ text: 'Papá', lang: 'es-US' }); expect(f.voiceNames[1]).toBeUndefined()
+  })
+
+  it('Android loads voices late: Spanish waits for voiceschanged and then gets the Spanish voice', async () => {
+    vi.useFakeTimers()
+    const f = fakeSynth()
+    f.setVoices([])
+    const p = speakOne({ text: 'Naranja', lang: 'es' })
+    await vi.advanceTimersByTimeAsync(300)
+    expect(f.spoken).toEqual([]) // nothing spoken with the wrong voice yet
+    f.setVoices([v('en-US', 'Samantha'), v('es-US', 'Google español de Estados Unidos')])
+    f.fireVoicesChanged()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(f.spoken).toEqual([{ text: 'Naranja', lang: 'es-US' }]); expect(f.voiceNames).toEqual(['Google español de Estados Unidos'])
+    await f.end(); await p
+  })
+
+  it('if the voice list never arrives, Spanish is still spoken after a short wait', async () => {
+    vi.useFakeTimers()
+    const f = fakeSynth()
+    f.setVoices([])
+    const p = speakOne({ text: 'Mamá', lang: 'es' })
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(f.spoken).toEqual([{ text: 'Mamá', lang: 'es-US' }]); expect(f.voiceNames).toEqual([undefined])
+    await f.end(); await p
+  })
+
+  it('a failing Spanish voice is retried once with just the language tag instead of going silent', async () => {
+    const f = fakeSynth()
+    const p = speakOne({ text: 'Manzana', lang: 'es' })
+    await Promise.resolve()
+    f.fail('synthesis-failed')
+    await Promise.resolve()
+    expect(f.spoken).toHaveLength(2)
+    expect(f.spoken[1]).toEqual({ text: 'Manzana', lang: 'es-US' }); expect(f.voiceNames).toEqual(['es-US', undefined])
+    await f.end(); await p
   })
 })

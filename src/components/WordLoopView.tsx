@@ -9,11 +9,11 @@ import { wordAnimationKeys } from './CelebrationAnimation'
 import { CelebrationOverlay } from './CelebrationOverlay'
 import { DefinitionEditor, FlipCard } from './FlipCard'
 import { WordAnimationControls } from './WordAnimationControls'
-import { useWordLoop, type PanelView, type UseWordLoopOptions } from '../lib/wordloop/useWordLoop'
+import { I18N_TEXTS, useWordLoop, type PanelView, type UseWordLoopOptions } from '../lib/wordloop/useWordLoop'
 import type { LoopState } from '../lib/wordloop/wordLoop'
 import { loadSettings } from '../lib/settings'
 import { useLanguages } from '../lib/i18n/langPrefs'
-import { KID_RATE, speakOne } from '../lib/i18n/voice'
+import { KID_RATE, speakChain } from '../lib/i18n/voice'
 import { LANGUAGES, isLangCode, signLanguageOf, type SignLanguageCode } from '../lib/i18n/languages'
 import { letterColor, LETTER_PENDING } from '../lib/trace/letterColors'
 import { useSession } from '../lib/auth/Session'
@@ -150,10 +150,17 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
   const activeRef = useRef(active)
   activeRef.current = active
   const speakWord = useCallback((text: string) => {
-    const lang = isLangCode(activeRef.current) ? activeRef.current : 'en'
+    const on = langsRef.current.length ? langsRef.current : [activeRef.current]
     const custom = speakRef.current
-    if (custom) { custom(text, KID_RATE, () => {}, lang); return }
-    void speakOne({ text, lang }, { rate: KID_RATE })
+    const list = on.flatMap((lang) => { const said = lang === 'en' ? text : I18N_TEXTS.say(text, lang); return said ? [{ text: said, lang }] : [] })
+    if (custom) {
+      void (async () => { for (const u of list) await new Promise<void>((resolve) => custom(u.text, KID_RATE, resolve, u.lang)) })()
+      return
+    }
+    void speakChain(list, { rate: KID_RATE })
+  const langsRef = useRef(langs)
+  langsRef.current = langs
+  // Tapping / finishing a word says it in every language that's on, English first, then Spanish: each starts when the one before ended.
   }, [])
   const [editGate, setEditGate] = useState(false)
   const pendingEdit = useRef<(() => void) | null>(null)
@@ -206,7 +213,7 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
         {backTo && <Link to={backTo} className="wordloop-back" aria-label="Back">←</Link>}
         <p className="lesson-title">{title}</p>
         <button type="button" className="btn small" onClick={loop.replay} disabled={tracing || state.traced < letters.length}
-          aria-label={bilingual ? `Replay in ${LANGUAGES[active].name}` : 'Replay'}>↻ Replay{bilingual ? ` (${LANGUAGES[active].short})` : ''}</button>
+          aria-label={bilingual ? 'Replay in every language' : 'Replay'}>↻ Replay{bilingual ? ' (' + langs.map((l) => LANGUAGES[l].short).join(' + ') + ')' : ''}</button>
         <button type="button" className="btn small secondary" onClick={loop.restart}>Trace again</button>
         {phase === 'done' && bilingual && (
           <span className="row" role="group" aria-label="Again in one language" style={{ gap: '.4rem' }}>

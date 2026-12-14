@@ -200,10 +200,17 @@ describe('WordLoop, two languages', () => {
     expect(h.maxActive).toBe(1) // nothing ever overlaps
     expect(loop.state).toMatchObject({ phase: 'done', runs: 1, langs: ['en', 'es'] })
 
-    // afterwards: replays use the ACTIVE language only for speech; signs stay a single ASL pass
+    // afterwards: a plain replay says every language that's on (English, then Spanish, each after the one before ended); signs stay a single ASL pass
     h.log.length = 0
     activeLang = 'es'
     loop.replay(); await vi.runAllTimersAsync()
+    expect(h.log).toEqual([
+      'fs-en:A0', 'fs-en:P1', 'fs-en:P2', 'fs-en:L3', 'fs-en:E4',
+      'say-en:You just spelled apple, great job!', 'say-es:¡Acabas de deletrear apple!', 'sign-en:APPLE', 'say-en:Apple', 'say-es:Manzana',
+    ])
+    expect(h.maxActive).toBe(1)
+    h.log.length = 0
+    loop.replay('es'); await vi.runAllTimersAsync()
     expect(h.log).toEqual(['fs-es:A0', 'fs-es:P1', 'fs-es:P2', 'fs-es:L3', 'fs-es:E4', 'say-es:¡Acabas de deletrear apple!', 'sign-es:APPLE', 'say-es:Manzana'])
     h.log.length = 0
     loop.replay('en'); await vi.runAllTimersAsync()

@@ -3,6 +3,9 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { WordLoopView } from './WordLoopView'
 import { Layout } from './Layout'
+import { wordAnimationKeys } from './CelebrationAnimation'
+import { MemoryStore, setStore } from '../lib/storage/store'
+import { saveCardAnimation } from '../lib/board/cardMedia'
 import { LETTER_CARD_MS } from '../lib/sign/steps'
 import { finishLetterSign } from '../test/traceLetter'
 import { WORD_MISSING_HOLD_MS } from '../lib/wordloop/useWordLoop'
@@ -36,7 +39,7 @@ const finishSpeech = async () => { await act(async () => { const f = pending; pe
 const tick = async (ms: number) => { await act(async () => { await vi.advanceTimersByTimeAsync(ms) }) }
 const badge = () => screen.getByTestId('sign-language').textContent
 
-beforeEach(() => { vi.useFakeTimers(); spoken = []; pending = null; localStorage.clear(); localStorage.setItem('bloom:settings', JSON.stringify({ celebrateAnimations: false })); sessionStorage.clear(); resetLanguageStore() })
+beforeEach(() => { vi.useFakeTimers(); spoken = []; pending = null; localStorage.clear(); localStorage.setItem('bloom:settings', JSON.stringify({ celebrateAnimations: false })); sessionStorage.clear(); resetLanguageStore(); setStore(new MemoryStore()); URL.createObjectURL = vi.fn(() => 'blob:anim'); URL.revokeObjectURL = vi.fn() })
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
 async function mount(word: string) {
@@ -103,8 +106,8 @@ describe('WordLoopView, English + Spanish', () => {
     await finishSpeech()
     expect(spoken).toEqual(['es:¡Acabas de deletrear gato, buen trabajo!', 'es:Gato'])
     expect(screen.queryByText(/LSM/)).toBeNull()
-    // the top-bar Replay now follows the active language
-    expect(screen.getByRole('button', { name: 'Replay in Spanish' })).toBeInTheDocument()
+    // the top-bar Replay says every language that's on (English, then Spanish)
+    expect(screen.getByRole('button', { name: 'Replay in every language' })).toBeInTheDocument()
   })
 
   it('one language: letters, praise and word in that language only; signs are ASL, with no LSM placeholder', async () => {
@@ -125,5 +128,26 @@ describe('WordLoopView, English + Spanish', () => {
     await finishSpeech()
     expect(spoken).toEqual(['es:a', 'es:te', 'es:¡Muy bien, lo deletreaste, buen trabajo!'])
     expect(screen.queryByRole('group', { name: 'Again in one language' })).toBeNull()
+  })
+
+  it('tapping the word card (celebration) says the word in English, then Spanish, the Spanish only after the English ended', async () => {
+    localStorage.setItem('bloom:settings', JSON.stringify({ celebrateAnimations: true }))
+    setLanguages(['en', 'es'])
+    await saveCardAnimation(wordAnimationKeys('CAT')[0], new Blob([new Uint8Array(50)], { type: 'image/gif' }))
+    await mount('CAT')
+    await act(async () => { fireEvent.click(screen.getByTestId('word-card-art')); await vi.advanceTimersByTimeAsync(0) })
+    expect(spoken).toEqual(['en:CAT'])
+    await finishSpeech()
+    expect(spoken).toEqual(['en:CAT', 'es:Gato'])
+  })
+
+  it('one language on: tapping the word card says only that language', async () => {
+    localStorage.setItem('bloom:settings', JSON.stringify({ celebrateAnimations: true }))
+    setLanguages(['es'])
+    await saveCardAnimation(wordAnimationKeys('CAT')[0], new Blob([new Uint8Array(50)], { type: 'image/gif' }))
+    await mount('CAT')
+    await act(async () => { fireEvent.click(screen.getByTestId('word-card-art')); await vi.advanceTimersByTimeAsync(0) })
+    await finishSpeech()
+    expect(spoken).toEqual(['es:Gato'])
   })
 })

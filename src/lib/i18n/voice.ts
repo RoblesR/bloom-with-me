@@ -58,26 +58,72 @@ const isCjk = (s: string) => /[\u3400-\u9fff]/.test(s)
 /** Fallback if a browser never fires onend (happens on some Chrome/Android builds). */
 export const speechTimeoutMs = (text: string, rate = KID_RATE) => (2500 + text.length * (isCjk(text) ? 320 : 110)) / Math.max(rate, 0.3)
 
+/** Utterances being spoken. Chrome can garbage-collect an utterance mid-speech and never fire onend, so we hold on to them. */
+const inFlight = new Set<SpeechSynthesisUtterance>()
+
+/** How long speakOne waits for a slow device (Android Chrome) to report its voice list before speaking anyway. */
+export const VOICES_WAIT_MS = 1500
+
+/** Resolves once the device has voices (voiceschanged), or after timeoutMs. Immediate when the list is already there. */
+let waitedForVoices = false
+export function voicesReady(timeoutMs = VOICES_WAIT_MS): Promise<void> {
+  // Only the first utterance on a device with no voices at all waits; later ones don't pay the delay again.
+  if (!speechAvailable() || deviceVoices().length > 0 || waitedForVoices) return Promise.resolve()
+  waitedForVoices = true
+  return new Promise<void>((resolve) => {
+    const synth = window.speechSynthesis
+    let t: ReturnType<typeof setTimeout> | undefined
+    const done = () => { if (t !== undefined) clearTimeout(t); synth.removeEventListener?.('voiceschanged', onChange); resolve() }
+    const onChange = () => { if (synth.getVoices().length > 0) done() }
+    synth.addEventListener?.('voiceschanged', onChange)
+    t = setTimeout(done, timeoutMs)
+  })
+}
+
 export function speakOne(u: Utterance, opts: { rate?: number; pitch?: number; signal?: AbortSignal } = {}): Promise<void> {
   return new Promise<void>((resolve) => {
     if (!speechAvailable() || !u.text.trim() || opts.signal?.aborted) return resolve()
     const synth = window.speechSynthesis
-    const s = new SpeechSynthesisUtterance(u.text)
-    s.rate = opts.rate ?? KID_RATE
-    s.pitch = opts.pitch ?? 1.05
-    const voice = pickVoiceFor(u.lang, synth.getVoices())
-    // With no matching voice we still tag the language; some browsers fetch a network voice.
-    s.lang = voice?.lang ?? LANGUAGES[u.lang].voiceLangs[0]
-    if (voice) s.voice = voice
     let done = false
-    const timer = setTimeout(() => finish(), speechTimeoutMs(u.text, s.rate))
+    let timer: ReturnType<typeof setTimeout> | undefined
     const onAbort = () => { synth.cancel(); finish() }
-    function finish() { if (done) return; done = true; clearTimeout(timer); opts.signal?.removeEventListener('abort', onAbort); resolve() }
-    s.onend = finish
-    s.onerror = finish
+    function finish() { if (done) return; done = true; if (timer !== undefined) clearTimeout(timer); opts.signal?.removeEventListener('abort', onAbort); resolve() }
     opts.signal?.addEventListener('abort', onAbort, { once: true })
-    synth.speak(s)
+
+    const start = (withVoice: boolean) => {
+      if (done) return
+      const s = new SpeechSynthesisUtterance(u.text)
+      s.rate = opts.rate ?? KID_RATE
+      s.pitch = opts.pitch ?? 1.05
+      const voice = withVoice ? pickVoiceFor(u.lang, synth.getVoices()) : undefined
+      // With no matching voice we still tag the language; Android Chrome then picks an engine voice for that language.
+      s.lang = voice?.lang ?? LANGUAGES[u.lang].voiceLangs[0]
+      if (voice) s.voice = voice
+      inFlight.add(s)
+      if (timer !== undefined) clearTimeout(timer)
+      timer = setTimeout(() => { inFlight.delete(s); finish() }, speechTimeoutMs(u.text, s.rate))
+      s.onend = () => { inFlight.delete(s); finish() }
+      s.onerror = (e) => {
+        inFlight.delete(s)
+        const why = (e as { error?: string } | undefined)?.error
+        // The chosen voice failed (e.g. a network voice while offline): say it once more with just the language tag, so it is not silently skipped.
+        if (voice && why && why !== 'interrupted' && why !== 'canceled' && !done) { start(false); return }
+        finish()
+      }
+      synth.speak(s)
+    }
+    // Android Chrome fills its voice list late: wait for it (briefly) so Spanish gets a Spanish voice instead of the default one.
+    if (deviceVoices().length > 0) start(true)
+    else void voicesReady().then(() => start(true))
   })
+}
+
+/** Say each utterance in order, each one starting only when the one before has ended (never queued together, which Android Chrome can cut off). Does not interrupt other speech. */
+export async function speakChain(list: Utterance[], opts: { rate?: number; pitch?: number; signal?: AbortSignal } = {}): Promise<void> {
+  for (const u of list) {
+    if (opts.signal?.aborted) break
+    await speakOne(u, opts)
+  }
 }
 
 let current: AbortController | null = null

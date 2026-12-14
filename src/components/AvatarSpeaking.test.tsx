@@ -81,7 +81,7 @@ describe('child-style voice', () => {
     const made: { pitch: number }[] = []
     class U { text: string; lang = ''; rate = 1; pitch = 1; voice: unknown = null; onend: (() => void) | null = null; onerror: (() => void) | null = null; constructor(t: string) { this.text = t; made.push(this) } }
     vi.stubGlobal('SpeechSynthesisUtterance', U)
-    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [], speak: (u: U) => { u.onend?.() }, cancel: () => {} } })
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [{ name: 'Samantha', lang: 'en-US', localService: true }], speak: (u: U) => { u.onend?.() }, cancel: () => {} } })
     await speakOne({ text: 'K', lang: 'en' }, { pitch: KID_PITCH_BOY })
     expect(made[0].pitch).toBe(KID_PITCH_BOY)
   })
