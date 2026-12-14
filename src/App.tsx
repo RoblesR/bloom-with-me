@@ -21,7 +21,6 @@ import { Review } from './pages/Review'
 import { MeetSigners } from './pages/MeetSigners'
 import { Flashcards } from './pages/Flashcards'
 import { SignersAdmin } from './pages/SignersAdmin'
-import { Payouts } from './pages/Payouts'
 import { Settings } from './pages/Settings'
 import { Homework } from './pages/Homework'
 import { ClassroomDashboard } from './pages/ClassroomDashboard'
@@ -275,7 +274,6 @@ export default function App() {
             <Route path="/family" element={parent ? <ParentProgress /> : <Login />} />
             <Route path="/signs" element={<AdminOnly isAdmin={isAdmin} ready={rolesReady} parent={parent}><SignLibrary /></AdminOnly>} />
             <Route path="/admin/signers" element={<AdminOnly isAdmin={isAdmin} ready={rolesReady} parent={parent}><SignersAdmin /></AdminOnly>} />
-            <Route path="/admin/payouts" element={<AdminOnly isAdmin={isAdmin} ready={rolesReady} parent={parent}><Payouts /></AdminOnly>} />
           </Routes>}
         </Layout>
       </CurrentChildContext.Provider>

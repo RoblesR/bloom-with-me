@@ -4,7 +4,6 @@ import { defaultSignSource, isPlayable, planFingerspell, planSigns, type SignSou
 import type { SignClip } from '../sign/types'
 import { LETTER_CARD_MS, loadSpeed } from '../sign/steps'
 import { loadSettings } from '../settings'
-import { recordClipUse } from '../signers/store'
 import { getActiveLanguage, getLanguages, setActiveLanguage } from '../i18n/langPrefs'
 import { DEFAULT_SIGN_LANGUAGE, isLangCode, signLanguageOf, type LangCode, type SignLanguageCode } from '../i18n/languages'
 import { stringsFor } from '../i18n/strings'
@@ -136,7 +135,7 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
           const clip = (await planFor(sl)).letterClips[index] ?? null
           if (ctx.signal.aborted) return
           setView({ kind: 'letter', index, letter, clip, signLanguage: sl })
-          if (clip && clip.kind !== 'diagram') { if (clip.signerId) recordClipUse(clip.signerId); await untilEnded(ctx.signal) }
+          if (clip && clip.kind !== 'diagram') { await untilEnded(ctx.signal) }
           else await hold(LETTER_CARD_MS / ctx.speed, ctx.signal)
         },
         playWordSign: async (w, ctx, lang) => {
@@ -146,7 +145,6 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
           if (!wordClips) { setView({ kind: 'word-missing', word: w, signLanguage: sl, avatarId: await avatarP }); await hold(WORD_MISSING_HOLD_MS / ctx.speed, ctx.signal); return }
           for (let p = 0; p < wordClips.length && !ctx.signal.aborted; p++) {
             const clip = wordClips[p]
-            if (clip.signerId) recordClipUse(clip.signerId)
             setView({ kind: 'word', clip, part: p, parts: wordClips.length, signLanguage: sl })
             await untilEnded(ctx.signal)
           }

@@ -28,10 +28,9 @@ the family's spoken languages. Each needs its own featured signers and reviewers
 
 | Where | What |
 |---|---|
-| `/admin/signers` | Add or remove signers; reorder them (drag or ↑/↓, order is saved); edit profile, links, optional identity, release status, rate, and bonus rule; attach sessions; tag clips by gloss with start and end times (or upload separate clip files); mark clips verified |
+| `/admin/signers` | Add or remove signers; reorder them (drag or ↑/↓, order is saved); edit profile, links, optional identity, release status; attach sessions; tag clips by gloss with start and end times (or upload separate clip files); mark clips verified |
 | `/signers` | Public page: published signers with a **signed** release, in admin order, with their sessions |
 | `/signers/:id/sessions/:sid` | Flashcards: word plus picture on the front, the signer's clip on the back, with slow mode |
-| `/admin/payouts` | Record keeping: sessions logged per signer (date, hours, rate), twice-monthly periods, optional bonus, CSV |
 
 **Manifest integration.** `signerClipsToManifest()` turns each tagged clip into a sign library entry
 (`gloss`, `videoUrl`, `signer`, `signerId`, `license: "Bloom talent release vN (signed DATE)"`, `source`,
@@ -50,8 +49,8 @@ Signers give their time as volunteers. Donate your time and be part of the empow
 Thank you to every signer who shares their language and their time with our kids. We credit each signer and
 celebrate them on the **Meet our signers** page.
 
-*The admin pages still have hourly rate, bonus and payout fields from the earlier paid plan. They are
-internal record keeping only and are not part of the volunteer program.*
+*The hourly rate, bonus and payout fields from the earlier paid plan have been removed from the app.
+Signers are volunteers, and there are no payouts.*
 
 ## Session recording spec
 

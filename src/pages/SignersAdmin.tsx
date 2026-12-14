@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listSessions, listSigners, newSigner, removeSession, removeSigner, saveSigners, upsertSession, upsertSigner } from '../lib/signers/store'
 import { moveDown, moveUp, reorder } from '../lib/signers/order'
-import { RATE_MAX, RATE_MIN, rateInRange } from '../lib/signers/payouts'
 import type { FeaturedSigner, ReleaseStatus, SessionClip, SignerSession } from '../lib/signers/types'
 import { uid } from '../lib/storage/store'
 import { SignerAccounts } from '../components/SignerAccounts'
@@ -59,18 +58,6 @@ function SignerEditor({ signer, onSave }: { signer: FeaturedSigner; onSave: (s: 
         <label>Release version<input value={s.release.version ?? ''} onChange={(e) => set('release', { ...s.release, version: e.target.value })} placeholder="v1" /></label>
         <label>Signed on<input type="date" value={s.release.signedOn ?? ''} onChange={(e) => set('release', { ...s.release, signedOn: e.target.value })} /></label>
       </div>
-      <div className="row">
-        <label>Hourly rate ($)<input type="number" min={0} step={5} value={s.hourlyRate} onChange={(e) => set('hourlyRate', Number(e.target.value))} /></label>
-        <label>Bonus rule
-          <select value={s.bonusRule.kind} onChange={(e) => set('bonusRule', e.target.value === 'none' ? { kind: 'none' } : { kind: e.target.value as 'per-verified-clip' | 'per-100-uses', amount: 'amount' in s.bonusRule ? s.bonusRule.amount : 5 })}>
-            <option value="none">None</option><option value="per-verified-clip">$ per verified clip</option><option value="per-100-uses">$ per 100 clip plays</option>
-          </select>
-        </label>
-        {s.bonusRule.kind !== 'none' && (
-          <label>Bonus amount ($)<input type="number" min={0} step={1} value={s.bonusRule.amount} onChange={(e) => set('bonusRule', { ...s.bonusRule, amount: Number(e.target.value) } as FeaturedSigner['bonusRule'])} /></label>
-        )}
-      </div>
-      {!rateInRange(s.hourlyRate) && <p className="notice">Heads up: the program range is ${RATE_MIN}–${RATE_MAX}/hour.</p>}
       <label style={{ flexDirection: 'row', alignItems: 'center' }}>
         <input type="checkbox" checked={s.published} onChange={(e) => set('published', e.target.checked)} style={{ width: 28, minHeight: 28 }} />
         Show on "Meet our signers" (only once the release is signed)
@@ -99,7 +86,7 @@ function SessionEditor({ session, onChange, onRemove }: { session: SignerSession
   const setVerified = (id: string, v: boolean) => onChange({ ...session, clips: session.clips.map((c) => (c.id === id ? { ...c, verified: v, verifiedAt: v ? Date.now() : undefined } : c)) })
   return (
     <details className="card">
-      <summary><strong>{session.title}</strong> · {session.date} · {session.hours} h · {session.clips.length} clips</summary>
+      <summary><strong>{session.title}</strong> · {session.date} · {session.clips.length} clips</summary>
       <div className="stack" style={{ marginTop: '.8rem' }}>
         <label>Session video (stored on this device)<input type="file" accept="video/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) onChange({ ...session, video: f }) }} /></label>
         <label>…or hosted video URL<input value={session.videoUrl ?? ''} onChange={(e) => onChange({ ...session, videoUrl: e.target.value })} placeholder="https://…" /></label>
@@ -145,7 +132,6 @@ export function SignersAdmin() {
   const [dragIdx, setDragIdx] = useState<number | null>(null)
   const [sTitle, setSTitle] = useState('')
   const [sDate, setSDate] = useState(today())
-  const [sHours, setSHours] = useState('1')
 
   const refresh = useCallback(async () => { setSigners(await listSigners()); setSessions(await listSessions()) }, [])
   useEffect(() => { refresh() }, [refresh])
@@ -156,8 +142,9 @@ export function SignersAdmin() {
     <div className="stack">
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <h1>Featured signers (admin)</h1>
-        <div className="row"><Link className="btn small secondary" to="/signers">View public page</Link><Link className="btn small secondary" to="/admin/payouts">Payouts</Link></div>
+        <div className="row"><Link className="btn small secondary" to="/signers">View public page</Link></div>
       </div>
+      <p className="muted">Featured signers are volunteers who donate their time. Thank you to every signer who shares their language with our kids.</p>
       <SignerAccounts />
       <section className="card stack" aria-labelledby="avatars-admin-h">
         <h2 id="avatars-admin-h">Built-in avatar signers</h2>
@@ -208,12 +195,11 @@ export function SignersAdmin() {
           ))}
           <form className="row" onSubmit={async (e) => {
             e.preventDefault(); if (!sTitle.trim()) return
-            await upsertSession({ id: uid('sess_'), signerId: sel.id, title: sTitle.trim(), description: '', date: sDate, hours: Number(sHours) || 0, clips: [], createdAt: Date.now() })
+            await upsertSession({ id: uid('sess_'), signerId: sel.id, title: sTitle.trim(), description: '', date: sDate, hours: 0, clips: [], createdAt: Date.now() })
             setSTitle(''); refresh()
           }}>
             <label>Session title<input value={sTitle} onChange={(e) => setSTitle(e.target.value)} placeholder="Basic words with flashcards" /></label>
             <label>Date<input type="date" value={sDate} onChange={(e) => setSDate(e.target.value)} /></label>
-            <label>Hours<input type="number" step="0.25" min={0} value={sHours} onChange={(e) => setSHours(e.target.value)} /></label>
             <button className="btn" type="submit">Add session</button>
           </form>
           {sel.release.status !== 'signed' && <p className="notice">Clips from {sel.name} won't appear in the sign library or on the public page until the release is marked signed.</p>}

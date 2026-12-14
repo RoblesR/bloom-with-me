@@ -62,6 +62,7 @@ export function MeetSigners() {
     <div className="stack">
       <section className="card">
         <h1>Meet our signers</h1>
+        <p className="muted">Our signers are volunteers who donate their time to help kids learn to sign.</p>
         <p style={{ fontSize: '1.2rem' }}>
           Every sign in Bloom With Me starts with a real person's recording. Our signers are Deaf creators and sign language
           educators. They teach words, phrases, and everyday moments, like "Can I pet your dog?", at a pace kids can follow.

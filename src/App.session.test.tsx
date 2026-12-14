@@ -81,7 +81,7 @@ describe('sign-in is restored when the app starts', () => {
 
   it('an admin opening an admin page is never told "Bloom team only" while the admin check runs', async () => {
     h.state.role = 'admin'
-    mount('/admin/payouts')
+    mount('/admin/signers')
     expect(screen.queryByText('Bloom team only')).toBeNull()
     await waitFor(() => expect(screen.queryByText(/Checking your (sign-in|access)/)).toBeNull())
     expect(screen.queryByText('Bloom team only')).toBeNull()

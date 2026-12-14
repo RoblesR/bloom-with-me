@@ -24,8 +24,7 @@ confusion signal below).
 | **Grown-up sign in** | `/login`, `/profiles` | Email magic-link + 6-digit code sign-in via Supabase (labeled local demo mode when not configured), multiple child profiles (name, restroom sign: boy/girl/not set, optional photo), and a greeting by time of day: "Good morning, Jayden" / "Good afternoon, Eva" / "Good evening, …" |
 | **Confusion signal** | `/review` | Logged quietly, never shown to the child, when a question gets no response within 10 s, the child taps away within 3 s, or the same phrase repeats within 20 s. The parent review page filters by date range, lists phrases to practice, and exports **CSV** (`child, phrase, timestamp, signal`) for quarterly progress and grant impact reports |
 | **Sign library** | `/signs` | Upload a recorded clip per gloss (stored on the device), with signer, license/release, a consent checkbox, and a Deaf-reviewed toggle. Shows coverage of the starter list |
-| **Featured signers** | `/signers`, `/admin/signers` | Public **Meet our signers** page (for TikTok marketing). Admin can add, remove, and reorder signers (drag or ↑/↓, order saved), set profile, links, optional self-described identity, release status, and rate, and attach sessions with gloss-tagged clips (time ranges or separate files) that flow into the sign library. Flashcards per session |
-| **Payouts tracker** | `/admin/payouts` | Record keeping only: sessions per signer (date, hours, rate, default $125–$150/h), twice-monthly periods, optional bonus (manual or by rule: $ per verified clip / $ per 100 plays), CSV |
+| **Featured signers** | `/signers`, `/admin/signers` | Public **Meet our signers** page (for TikTok marketing). Admin can add, remove, and reorder signers (drag or ↑/↓, order saved), set profile, links, optional self-described identity, and release status, and attach sessions with gloss-tagged clips (time ranges or separate files) that flow into the sign library. Flashcards per session |
 | **Classroom / big screen** | `/classroom`, `/classroom/:id/screen` | Teacher classes with join codes, and parents add a child with explicit consent. Big-screen roster of photo cards: tap your own card, with an optional favorite-picture check (no cameras or face recognition). The teacher calls a child up ("Hey Jayden, come show what you learned!"), runs a tracing/signs/phrases turn, and logs ⭐ did it / needs help. Dashboard shows who has and hasn't gone today or this week, with CSV export. Returns to the roster after 90 s idle |
 | **Settings** | `/settings` | Tracing tolerance (gentle / normal / tight), snap strength, and upper or lower case |
 
@@ -82,7 +81,7 @@ src/
   lib/classroom/           roster + favorite-picture check, turn log + attendance + CSV, inactivity, Local/Supabase backends
   lib/ui/                  ink guard (stroke isolation) + deliberate-tap top bar
   lib/confusion/           detector, log, date-range filter, CSV
-  lib/signers/             featured signers, ordering, manifest integration, payouts
+  lib/signers/             featured signers, ordering, manifest integration
   components/, pages/      UI
 supabase/migrations/      tables, RLS, admins, kv_put, bloom-media bucket policies
 sign-library/manifest.json clip manifest (ships EMPTY) + `wanted` starter glosses
@@ -110,7 +109,7 @@ in progress and briefly after it (`src/lib/ui/inkGuard.ts`, `useInkPointer`, `us
 
 **Auth.** Supabase mode: `signInWithOtp` sends a magic link that also includes a 6-digit code, for signing in on another device. There is
 no on-screen link. Demo mode (no env vars): `LocalMagicLinkAuth` simulates sign-in in the browser, provides no security,
-and the UI labels it everywhere. **Admin pages** (sign library, signers, payouts) require a row in the `admins`
+and the UI labels it everywhere. **Admin pages** (sign library, signers) require a row in the `admins`
 table. The UI guards and the database RLS both enforce it. Review and Settings require a signed-in parent and only ever show that
 parent's own data.
 
@@ -131,8 +130,8 @@ parent's own data.
 ## Featured signers are volunteers
 
 See `docs/SIGNER_PROGRAM.md`. Clips from a signer enter the sign library only once their release is marked
-**signed**, and play only once a Deaf reviewer marks them **verified**. The payouts page is a
-**record-keeping tool only**, with no payment integration.
+**signed**, and play only once a Deaf reviewer marks them **verified**. There are no payouts: the
+payouts page and all pay fields have been removed from the app.
 
 Signers record as volunteers. Donate your time and be part of the empowerment of innovation for kids with Down syndrome, autism, mute, and similar needs.
 

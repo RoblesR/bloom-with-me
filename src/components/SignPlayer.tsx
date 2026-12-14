@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { familyClipVersion, onFamilyClipsChange } from '../lib/sign/familyClips'
 import { Link } from 'react-router-dom'
 import { defaultSignSource, planFingerspell, planSigns, type SignPlan } from '../lib/sign/signSource'
-import { recordClipUse } from '../lib/signers/store'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { avatarChoiceVersion, effectiveAvatarId, onAvatarChoiceChange } from '../lib/sign/avatarChoice'
 import { DEFAULT_SIGN_LANGUAGE, type SignLanguageCode } from '../lib/i18n/languages'
@@ -70,10 +69,6 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
     if (video.current) video.current.playbackRate = speed
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, speed])
-
-  useEffect(() => {
-    if (step?.kind === 'video' && step.clip.signerId) recordClipUse(step.clip.signerId)
-  }, [step])
 
   if (!plan) return <p className="muted">Finding signs…</p>
 

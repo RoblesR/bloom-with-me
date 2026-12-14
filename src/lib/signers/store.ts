@@ -3,14 +3,11 @@ import { clipSignLanguage, parseClipId, registerSignSource, type SignSource } fr
 import type { SignLanguageCode } from '../i18n/languages'
 import type { SignClip } from '../sign/types'
 import { signerClipsToManifest } from './manifest'
-import { payPeriod, DEFAULT_RATE, type ActivityCounts } from './payouts'
-import type { FeaturedSigner, PayoutEntry, SignerSession } from './types'
+import type { FeaturedSigner, SignerSession } from './types'
 
 const SIGNERS = 'signers'
 const SESSIONS = 'signer-sessions'
-const PAYOUTS = 'signer-payouts'
-const ACTIVITY = 'signer-activity'
-/** Public snapshots (no pay rates, no hours, only published signers with a signed release). */
+/** Public snapshots (no pay fields, no hours, only published signers with a signed release). */
 const PUBLIC_SIGNERS = 'public:signers'
 const PUBLIC_SESSIONS = 'public:sessions'
 
@@ -18,7 +15,7 @@ export function toPublicSigner(s: FeaturedSigner): FeaturedSigner {
   return {
     id: s.id, name: s.name, bio: s.bio, photo: s.photo, avatarId: s.avatarId, links: s.links,
     identity: s.shareIdentity ? s.identity : undefined, shareIdentity: s.shareIdentity,
-    release: s.release, published: true, hourlyRate: 0, bonusRule: { kind: 'none' }, createdAt: s.createdAt,
+    release: s.release, published: true, createdAt: s.createdAt,
   }
 }
 
@@ -47,7 +44,7 @@ export async function saveSigners(list: FeaturedSigner[]) { await getStore().set
 export function newSigner(name: string): FeaturedSigner {
   return {
     id: uid('s_'), name: name.trim(), bio: '', links: [], shareIdentity: false,
-    release: { status: 'not-sent' }, published: false, hourlyRate: DEFAULT_RATE, bonusRule: { kind: 'none' }, createdAt: Date.now(),
+    release: { status: 'not-sent' }, published: false, createdAt: Date.now(),
   }
 }
 
@@ -77,35 +74,6 @@ export async function removeSession(id: string) {
   await getStore().set(SESSIONS, (await listSessions()).filter((s) => s.id !== id))
   await publishSnapshots()
 }
-
-export async function listPayouts(): Promise<PayoutEntry[]> { return (await getStore().get<PayoutEntry[]>(PAYOUTS)) ?? [] }
-export async function addPayout(e: Omit<PayoutEntry, 'id'>) { await getStore().set(PAYOUTS, [...(await listPayouts()), { ...e, id: uid('pay_') }]) }
-export async function removePayout(id: string) { await getStore().set(PAYOUTS, (await listPayouts()).filter((e) => e.id !== id)) }
-
-/** Counts clip plays per signer per pay period (feeds the optional usage bonus). */
-export async function recordClipUse(signerId: string, at = new Date()) {
-  const store = getStore()
-  const a = (await store.get<ActivityCounts>(ACTIVITY)) ?? {}
-  const period = payPeriod(at.toLocaleDateString('en-CA')).key
-  const cur = a[signerId]?.[period] ?? { verifiedClips: 0, uses: 0 }
-  a[signerId] = { ...(a[signerId] ?? {}), [period]: { ...cur, uses: cur.uses + 1 } }
-  await store.set(ACTIVITY, a)
-}
-
-/** Usage from recordClipUse plus verified clips counted by the day they were verified. */
-export async function activityCounts(): Promise<ActivityCounts> {
-  const a = structuredCloneSafe((await getStore().get<ActivityCounts>(ACTIVITY)) ?? {})
-  for (const s of await listSessions()) {
-    for (const c of s.clips) {
-      if (!c.verified || !c.verifiedAt) continue
-      const period = payPeriod(new Date(c.verifiedAt).toLocaleDateString('en-CA')).key
-      const cur = a[s.signerId]?.[period] ?? { verifiedClips: 0, uses: 0 }
-      a[s.signerId] = { ...(a[s.signerId] ?? {}), [period]: { ...cur, verifiedClips: cur.verifiedClips + 1 } }
-    }
-  }
-  return a
-}
-const structuredCloneSafe = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
 
 const urlCache = new WeakMap<Blob, string>()
 function blobUrl(b: Blob): string {

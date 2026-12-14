@@ -3,13 +3,6 @@ export type ReleaseStatus = 'not-sent' | 'sent' | 'signed' | 'withdrawn'
 
 export interface SocialLink { label: string; url: string }
 
-export type BonusRule =
-  | { kind: 'none' }
-  /** $amount for each clip of theirs marked verified during the pay period. */
-  | { kind: 'per-verified-clip'; amount: number }
-  /** $amount per 100 plays of their clips in the app during the pay period. */
-  | { kind: 'per-100-uses'; amount: number }
-
 export interface FeaturedSigner {
   id: string
   name: string
@@ -24,8 +17,6 @@ export interface FeaturedSigner {
   release: { status: ReleaseStatus; version?: string; signedOn?: string }
   /** Shown on the public "Meet our signers" page. */
   published: boolean
-  hourlyRate: number
-  bonusRule: BonusRule
   createdAt: number
 }
 
@@ -56,18 +47,4 @@ export interface SignerSession {
   videoUrl?: string
   clips: SessionClip[]
   createdAt: number
-}
-
-export interface PayoutEntry {
-  id: string
-  signerId: string
-  /** YYYY-MM-DD */
-  date: string
-  hours: number
-  /** Rate snapshot at the time of logging. */
-  rate: number
-  sessionId?: string
-  /** Optional manual bonus on this entry. */
-  bonus?: number
-  note?: string
 }

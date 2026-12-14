@@ -127,7 +127,7 @@ If you use the Supabase CLI for local development, `supabase/templates/config.to
 
 ## 6. Make yourself an admin
 
-Admins can open **Sign library**, **Signers admin** and **Payouts**, and publish clips and signer profiles for everyone.
+Admins can open **Sign library** and **Signers admin**, and publish clips and signer profiles for everyone.
 Everyone else (parents) can only see their own family's data.
 
 1. Open the app (step 7) and **sign in once** with your email, so your account exists.
@@ -207,10 +207,9 @@ Vercel and Netlify usually detect Vite and do this. If `/login` shows a 404, add
     Keeping devices on automatic time avoids this.
   - Deletes sync too: a deleted item is marked deleted, not silently resurrected.
 - **Admin content** (verified sign clips, published signer profiles) is downloaded by everyone, signed in or not.
-  Only admins can upload or change it. Signer pay rates, hours and payout records are **admin-only** and never
-  sent to other users' devices. Public signer pages use a trimmed copy without any pay data.
-- Things that stay on one device on purpose: the signer usage-bonus play counter (counted on the admin's device only, for now)
-  and app preferences.
+  Only admins can upload or change it. Signer records (and any old pay data left over from the earlier paid plan)
+  are **admin-only** and never sent to other users' devices. Public signer pages use a trimmed copy without any pay data.
+- Things that stay on one device on purpose: app preferences.
 
 ## Privacy: what we store about kids
 
