@@ -1,6 +1,14 @@
 import type { SignLanguageCode } from '../i18n/languages'
 
-/** One recorded sign clip. Never generated video: a real person signing one gloss. */
+/** Where an avatar-performed clip came from. Required for it to play. */
+export interface AvatarProvenance {
+  /** One of the four built-in avatar ids (src/lib/sign/avatars.ts). */
+  avatarId: string
+  /** Ricardo Robles's own filmed hand clip this avatar video was made from (file name, path or URL). */
+  sourceClip: string
+}
+
+/** One recorded sign clip: a real person signing one gloss, or (only for the four built-in avatars) an avatar-performed copy of Ricardo's own hand clip. */
 export interface SignClip {
   /** Concept id, shared across sign languages (APPLE, FS-A). The clip id is `${signLanguage}:${gloss}`. */
   gloss: string
@@ -20,8 +28,10 @@ export interface SignClip {
   verified: boolean
   /** 'diagram' = an original, clearly labeled static handshape image (videoUrl points to the image). */
   kind?: 'word' | 'phrase' | 'fingerspell' | 'diagram'
-  /** Any generated / animated / avatar output. Always refused by the player. */
+  /** Any generated / animated / avatar output. Refused by the player unless `avatar` names one of the four built-in avatars with a source hand clip. */
   synthetic?: boolean
+  /** Set only on avatar-performed clips. Allowed for the four built-in avatars and only with a source clip. */
+  avatar?: AvatarProvenance
   /** For clips tagged inside a longer session video. */
   startSec?: number
   endSec?: number

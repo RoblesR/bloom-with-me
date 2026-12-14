@@ -14,6 +14,7 @@ import {
   type SharedCard, type SharedCardFiles, type SharedCardInput, type SharedCategory,
 } from '../lib/shared/sharedCards'
 import { foodGroupOf } from '../lib/board/foodGroups'
+import { AvatarSignChip } from './AvatarSoon'
 import { LIBRARY_GROUPS, mergeLibrary, type LibraryEntry, type LibraryGroupId } from '../lib/shared/library'
 
 /** Only the Bloom creator account sees shared-library controls (the database refuses everyone else anyway). */
@@ -205,6 +206,7 @@ export function SharedLibraryPage() {
               if (!c) return (
                 <li key={e.word + e.display} className="card row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }} data-testid="library-row" data-blocked={e.blocked ? 'true' : undefined}>
                   <span><strong>{e.display}</strong>{e.es ? ` · ${e.es}` : ''} · <span className="badge">{e.blocked ? 'Needs a database change' : 'Built-in · no photo or clip yet'}</span>{e.blocked && <span className="muted small-print" style={{ display: 'block' }}>{e.blocked}</span>}</span>
+                  {!e.blocked && <AvatarSignChip word={e.display} />}
                   {!e.blocked && <span className="row" style={{ gap: '.3rem' }}>{edit}</span>}
                 </li>
               )
@@ -212,6 +214,7 @@ export function SharedLibraryPage() {
                 <li key={c.id} className="card row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }} data-testid="shared-row">
                   <span><strong>{e.display}</strong>{c.es ? ` · ${c.es}` : ''} · {SHARED_CATEGORIES.find((x) => x.id === c.category)?.label} · <span className="badge">{c.published ? 'Published' : 'Draft'}</span></span>
                   <MediaChecks photo={!!c.photoPath} clip={!!c.animationPath} />
+                  {!c.signClipPath && <AvatarSignChip word={c.word} />}
                   <span className="row" style={{ gap: '.3rem' }}>
                     {edit}
                     <button type="button" className="btn small secondary" onClick={() => act(() => be!.setPublished(c.id, !c.published))}>{c.published ? 'Unpublish' : 'Publish'}<span className="sr-only"> {c.word}</span></button>

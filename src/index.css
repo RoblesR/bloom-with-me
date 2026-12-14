@@ -880,3 +880,10 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
 .flip-front-bleed:has(.printed-card-photo) > .word-card > .word-progress {
   position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; background: none;
 }
+
+/* Avatar stand-in where a sign would play: a still picture and a gentle label. */
+.avatar-soon { display: flex; flex-direction: column; align-items: center; gap: .3rem; }
+.avatar-soon img { border-radius: 50%; object-fit: cover; background: var(--gold); }
+.avatar-chip { display: inline-flex; align-items: center; gap: .35rem; }
+.avatar-chip img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.signer-photo.is-avatar { object-fit: cover; border-radius: 50%; }

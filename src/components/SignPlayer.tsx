@@ -118,7 +118,7 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
         {plan.gloss.question === 'wh' && <span className="muted"> (eyebrows down)</span>}
       </p>
       {step?.kind === 'video' && !compact && (
-        <p className="muted small-print">Signed by {step.clip.signer} · reviewed</p>
+        <p className="muted small-print">{step.clip.avatar ? `Performed by ${step.clip.signer} from Ricardo's own recorded sign · reviewed` : `Signed by ${step.clip.signer} · reviewed`}</p>
       )}
       {plan.missing.length > 0 && (
         <div className="notice" role="status">

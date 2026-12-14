@@ -16,7 +16,7 @@ const PUBLIC_SESSIONS = 'public:sessions'
 
 export function toPublicSigner(s: FeaturedSigner): FeaturedSigner {
   return {
-    id: s.id, name: s.name, bio: s.bio, photo: s.photo, links: s.links,
+    id: s.id, name: s.name, bio: s.bio, photo: s.photo, avatarId: s.avatarId, links: s.links,
     identity: s.shareIdentity ? s.identity : undefined, shareIdentity: s.shareIdentity,
     release: s.release, published: true, hourlyRate: 0, bonusRule: { kind: 'none' }, createdAt: s.createdAt,
   }

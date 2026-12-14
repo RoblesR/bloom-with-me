@@ -83,6 +83,10 @@ describe('WordLoopView (real sign panel)', () => {
     expect(screen.getByTestId('word-missing')).toHaveTextContent('sign clip needed')
     // gentle fallback, and no admin link for a kid
     expect(screen.getByTestId('sign-coming-soon')).toHaveTextContent('Sign video coming soon')
+    // the avatar's still picture stands in, with a gentle label (nothing pretends to sign)
+    expect(screen.getByTestId('avatar-soon').querySelector('img')).toHaveAttribute('src', expect.stringMatching(/^\/avatars\/.+\.webp$/))
+    expect(screen.getByTestId('avatar-soon-label')).toHaveTextContent('Sign coming soon')
+    expect(screen.getByTestId('word-missing').querySelector('video')).toBeNull()
     expect(screen.queryByRole('link', { name: /add a recorded clip/i })).toBeNull()
     expect(spoken).toEqual(['You just spelled apple, great job!'])
     await tick(WORD_MISSING_HOLD_MS)

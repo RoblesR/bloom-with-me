@@ -7,6 +7,7 @@ import { RATE_MAX, RATE_MIN, rateInRange } from '../lib/signers/payouts'
 import type { FeaturedSigner, ReleaseStatus, SessionClip, SignerSession } from '../lib/signers/types'
 import { uid } from '../lib/storage/store'
 import { SignerAccounts } from '../components/SignerAccounts'
+import { BUILT_IN_AVATARS, getAvatar } from '../lib/sign/avatars'
 
 const today = () => new Date().toLocaleDateString('en-CA')
 
@@ -27,6 +28,15 @@ function SignerEditor({ signer, onSave }: { signer: FeaturedSigner; onSave: (s: 
             <input type="file" accept="image/*" hidden aria-label="Choose a picture of the signer" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) set('photo', f) }} />
           </label>
         </div>
+      </div>
+      <div className="row" style={{ alignItems: 'center' }}>
+        <label>Avatar picture (one of the four Bloom avatars)
+          <select value={s.avatarId ?? ''} onChange={(e) => set('avatarId', e.target.value || undefined)} data-testid="avatar-select">
+            <option value="">No avatar</option>
+            {BUILT_IN_AVATARS.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          </select>
+        </label>
+        {getAvatar(s.avatarId) && <img src={getAvatar(s.avatarId)!.image} alt={getAvatar(s.avatarId)!.alt} width={64} height={64} style={{ borderRadius: '50%' }} />}
       </div>
       <label>Short bio<textarea rows={3} value={s.bio} onChange={(e) => set('bio', e.target.value)} /></label>
       <label>Social links, one per line as "Label | URL" (e.g. TikTok @handle | https://www.tiktok.com/@handle)
@@ -149,6 +159,18 @@ export function SignersAdmin() {
         <div className="row"><Link className="btn small secondary" to="/signers">View public page</Link><Link className="btn small secondary" to="/admin/payouts">Payouts</Link></div>
       </div>
       <SignerAccounts />
+      <section className="card stack" aria-labelledby="avatars-admin-h">
+        <h2 id="avatars-admin-h">Built-in avatar signers</h2>
+        <p className="muted">These four are always on the public page and cannot be removed. They perform signs only from Ricardo's own recorded hand clips. You can also give a signer profile one of these pictures (Edit, then Avatar picture).</p>
+        <ul className="row" style={{ listStyle: 'none', padding: 0, flexWrap: 'wrap' }}>
+          {BUILT_IN_AVATARS.map((a) => (
+            <li key={a.id} className="avatar-chip" data-testid="builtin-avatar">
+              <img src={a.image} alt="" /><strong>{a.name}</strong>
+              <button type="button" className="btn small secondary" onClick={async () => { const s = { ...newSigner(a.name), avatarId: a.id }; await upsertSigner(s); setSelected(s.id); refresh() }}>Add a profile<span className="sr-only"> for {a.name}</span></button>
+            </li>
+          ))}
+        </ul>
+      </section>
       <section className="card stack">
         <h2>Order on the public page</h2>
         <p className="muted">Drag to reorder, or use the up and down buttons.</p>

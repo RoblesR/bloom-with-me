@@ -15,6 +15,8 @@ export interface FeaturedSigner {
   name: string
   bio: string
   photo?: Blob
+  /** One of the four built-in avatar ids (src/lib/sign/avatars.ts). Shown when there is no photo, or instead of one. */
+  avatarId?: string
   links: SocialLink[]
   /** Deaf / hard of hearing / CODA / hearing, in the signer's own words. Shown only if shareIdentity. */
   identity?: string

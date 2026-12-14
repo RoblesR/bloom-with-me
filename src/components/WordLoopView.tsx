@@ -18,6 +18,7 @@ import { LANGUAGES, isLangCode, signLanguageOf, type SignLanguageCode } from '..
 import { letterColor, LETTER_PENDING } from '../lib/trace/letterColors'
 import { useSession } from '../lib/auth/Session'
 import { SignClipDialog } from './SignClipDialog'
+import { AvatarSoon } from './AvatarSoon'
 import { GrownUpGate } from './GrownUpGate'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { takeClipResume } from '../lib/sign/clipAccess'
@@ -91,11 +92,12 @@ function MediaInner({ view, speed, onEnded }: { view: PanelView & { canAdd?: boo
     <video key={`w${view.part}-${view.clip.videoUrl}`} ref={ref} src={view.clip.videoUrl} autoPlay muted playsInline data-testid="word-clip"
       onLoadedMetadata={(e) => { e.currentTarget.playbackRate = speed; if (view.clip.startSec != null) e.currentTarget.currentTime = view.clip.startSec }}
       onTimeUpdate={(e) => { if (view.clip.endSec != null && e.currentTarget.currentTime >= view.clip.endSec) { e.currentTarget.pause(); onEnded() } }}
-      onEnded={onEnded} onError={onEnded} aria-label={`Sign, by ${view.clip.signer}`} />
+      onEnded={onEnded} onError={onEnded} aria-label={view.clip.avatar ? `Sign, performed by ${view.clip.signer}` : `Sign, by ${view.clip.signer}`} />
   )
   if (view.kind === 'word-missing') return (
     <div className="letter-card" role="img" aria-label={`${view.signLanguage} sign clip needed for ${view.word}`} data-testid="word-missing">
       <span className="badge">{view.signLanguage === 'ASL' ? 'sign clip needed' : `${view.signLanguage} clip not yet recorded`}</span>
+      <AvatarSoon word={view.word} size={88} />
       <p style={{ margin: 0 }} data-testid="sign-coming-soon">Sign video coming soon.{view.canAdd && <> <Link to="/signs">Add a recorded clip</Link></>}</p>
     </div>
   )

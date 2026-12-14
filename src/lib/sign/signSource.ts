@@ -1,5 +1,6 @@
 import manifestJson from '../../../sign-library/manifest.json'
 import { getStore } from '../storage/store'
+import { AVATAR_MANIFEST, getAvatar, isBuiltInAvatarId } from './avatars'
 import { FamilySignSource, isHiddenByFamily } from './familyClips'
 import { fingerspellLetters, normalizeGloss, toGloss, type GlossResult, type GlossToken } from './gloss'
 import type { SignClip, SignManifest } from './types'
@@ -41,7 +42,7 @@ export class ManifestSignSource implements SignSource {
   async resolve(gloss: string, signLanguage?: SignLanguageCode) {
     const id = parseClipId(gloss, signLanguage)
     const all = this.byGloss.get(clipId(id.signLanguage, id.gloss)) ?? []
-    return all.find((c) => c.verified) ?? all[0] ?? null
+    return pickBestClip(all)
   }
   async list() { return [...this.manifest.clips] }
 }
@@ -119,7 +120,22 @@ export class LocalUploadSignSource implements SignSource {
   }
 }
 
-/** Tries each source in order; prefers a verified clip from any source over an unverified one. */
+/** Avatar-performed clips (sign-library/avatar-clips.json). Only played when the policy allows them. */
+export const avatarManifestSource = () => new ManifestSignSource(AVATAR_MANIFEST, 'avatar-manifest')
+
+/**
+ * Fallback order for one gloss: 1) a playable real recording (verified, licensed), 2) a playable avatar-performed clip
+ * (one of the four built-in avatars, made from Ricardo's own hand clip), 3) any other verified clip (the policy will
+ * still refuse it), 4) anything else. Real recordings always win over avatar clips.
+ */
+export function pickBestClip(clips: SignClip[]): SignClip | null {
+  const rank = (c: SignClip) => { const ok = refusalReason(c) === null; return ok && !c.avatar ? 0 : ok ? 1 : c.verified ? 2 : 3 }
+  let best: SignClip | null = null
+  for (const c of clips) if (!best || rank(c) < rank(best)) best = c
+  return best
+}
+
+/** Tries each source in order; prefers a real verified clip, then an avatar-performed clip, over anything unverified. */
 export class CompositeSignSource implements SignSource {
   readonly id = 'composite'
   sources: SignSource[]
@@ -134,7 +150,7 @@ export class CompositeSignSource implements SignSource {
     }
     const found = ((await Promise.all(this.sources.filter((s) => s.id !== 'family-overrides').map((s) => s.resolve(id.gloss, id.signLanguage)))).filter(Boolean) as SignClip[])
       .filter((c) => clipSignLanguage(c) === id.signLanguage) // belt and braces: never cross sign languages
-    return found.find((c) => c.verified) ?? found[0] ?? null
+    return pickBestClip(found)
   }
   async list() { return (await Promise.all(this.sources.map((s) => s.list()))).flat() }
 }
@@ -145,17 +161,23 @@ export function registerSignSource(source: SignSource) {
   if (!extraSources.some((s) => s.id === source.id)) extraSources.push(source)
 }
 export function defaultSignSource(): SignSource {
-  return new CompositeSignSource([new FamilySignSource(), new LocalUploadSignSource(), ...extraSources, new ManifestSignSource()])
+  return new CompositeSignSource([new FamilySignSource(), new LocalUploadSignSource(), ...extraSources, new ManifestSignSource(), avatarManifestSource()])
 }
 
 /**
- * Playback policy. A clip plays only if it is a real recording (or an original static diagram) that a Deaf
- * reviewer verified and that carries a license/release. Generated, animated or avatar signing is refused
- * outright. There is no code path in this app that renders a signing character.
+ * Playback policy. A clip plays only if it is a real recording (or an original static diagram) that a reviewer
+ * verified and that carries a license/release. One exception, set by the owner: an avatar-performed clip plays when
+ * it is tied to one of the four built-in Bloom avatars AND names Ricardo's own source hand clip. Any other generated,
+ * animated or avatar signing is refused. The app has no signing-character renderer: avatar signs are plain videos.
  */
-export type RefusalReason = 'unverified' | 'unlicensed' | 'synthetic' | 'no-media'
+export type RefusalReason = 'unverified' | 'unlicensed' | 'synthetic' | 'no-media' | 'no-source'
 export function refusalReason(clip: SignClip): RefusalReason | null {
-  if (clip.synthetic) return 'synthetic'
+  if (clip.avatar) {
+    // Avatar-performed: only the four built-in avatars, and only with provenance back to Ricardo's hand clip.
+    if (!isBuiltInAvatarId(clip.avatar.avatarId) || !getAvatar(clip.avatar.avatarId)) return 'synthetic'
+    if (clip.signerId && clip.signerId !== clip.avatar.avatarId) return 'synthetic'
+    if (!clip.avatar.sourceClip?.trim()) return 'no-source'
+  } else if (clip.synthetic) return 'synthetic'
   if (!clip.videoUrl?.trim()) return 'no-media'
   if (!clip.license?.trim()) return 'unlicensed'
   if (clip.verified !== true) return 'unverified'
