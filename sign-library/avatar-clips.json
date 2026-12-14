@@ -197,6 +197,20 @@
         "avatarId": "bloom-boy-cartoon",
         "sourceClip": "ricardo-hand-clips/13-E.mp4"
       }
+    },
+    {
+      "gloss": "FS-P",
+      "videoUrl": "/avatar-clips/P-bloom-boy-cartoon.mp4",
+      "signer": "Bloom Boy",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-boy-cartoon",
+        "sourceClip": "ricardo-hand-clips/clip-0155-P.mp4"
+      }
     }
   ],
   "wanted": []
