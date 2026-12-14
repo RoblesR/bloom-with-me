@@ -141,6 +141,34 @@
         "avatarId": "bloom-boy-cartoon",
         "sourceClip": "ricardo-hand-clips/11-C.mp4"
       }
+    },
+    {
+      "gloss": "FS-H",
+      "videoUrl": "/avatar-clips/H-bloom-boy-cartoon.mp4",
+      "signer": "Bloom Boy",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-boy-cartoon",
+        "sourceClip": "ricardo-hand-clips/17-H.mp4"
+      }
+    },
+    {
+      "gloss": "FS-O",
+      "videoUrl": "/avatar-clips/O-bloom-boy-cartoon.mp4",
+      "signer": "Bloom Boy",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-boy-cartoon",
+        "sourceClip": "ricardo-hand-clips/23-O.mp4"
+      }
     }
   ],
   "wanted": []

@@ -6,8 +6,8 @@ import { CompositeSignSource, ManifestSignSource, isPlayable, planFingerspell, p
 import { toSteps } from './steps'
 import type { SignClip, SignManifest } from './types'
 
-const LIVE = ['A', 'B', 'I', 'S', 'V', 'W', 'L', 'D', 'F', 'C']
-const SRC: Record<string, string> = { A: '09', B: '10', I: '18', S: '01', V: '04', W: '05', L: '21', D: '12', F: '14', C: '11' }
+const LIVE = ['A', 'B', 'I', 'S', 'V', 'W', 'L', 'D', 'F', 'C', 'H', 'O']
+const SRC: Record<string, string> = { A: '09', B: '10', I: '18', S: '01', V: '04', W: '05', L: '21', D: '12', F: '14', C: '11', H: '17', O: '23' }
 const boy = () => AVATAR_MANIFEST.clips.filter((c) => c.avatar?.avatarId === 'bloom-boy-cartoon')
 const avatarSource = () => new CompositeSignSource([new ManifestSignSource({ version: 1, clips: [], wanted: [] }, 'real'), new ManifestSignSource(AVATAR_MANIFEST, 'avatar')])
 const videoGlosses = (steps: ReturnType<typeof toSteps>) => steps.filter((s) => s.kind === 'video').map((s) => (s as { clip: SignClip }).clip.gloss)
