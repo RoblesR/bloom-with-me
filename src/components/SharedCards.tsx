@@ -49,6 +49,17 @@ export function PublishToSharedButton({ word }: { word: string }) {
   )
 }
 
+/** List view: which media a shared card already has, in the same "✓ ..." style as the Edit dialog. Nothing is shown for media the card lacks. */
+export function MediaChecks({ photo, clip }: { photo: boolean; clip: boolean }) {
+  if (!photo && !clip) return null
+  return (
+    <span className="row media-checks" style={{ gap: '.6rem', flexWrap: 'wrap' }} data-testid="media-checks">
+      {photo && <span className="file-pick-status" role="img" aria-label="Photo added" data-testid="check-photo">✓ Photo added</span>}
+      {clip && <span className="file-pick-status" role="img" aria-label="Video clip added" data-testid="check-clip">✓ Video clip added</span>}
+    </span>
+  )
+}
+
 /** Clear app-drawn line under a file picker: the picked file's name, or that the card already has this saved. */
 function FilePickStatus({ kind, picked, name, saved, full }: { kind: 'photo' | 'clip'; picked: boolean; name?: string; saved: boolean; full?: boolean }) {
   const text = picked ? (name ? '✓ Selected: ' + name : '✓ ' + (kind === 'photo' ? 'Photo' : 'Clip') + ' selected') : saved ? '✓ ' + (kind === 'photo' ? 'Photo' : 'Clip') + ' saved' : ''
@@ -146,6 +157,7 @@ export function SharedLibraryPage() {
         {[...cards].sort((a, b) => a.word.localeCompare(b.word)).map((c) => (
           <li key={c.id} className="card row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }} data-testid="shared-row">
             <span><strong>{c.word.toLowerCase()}</strong>{c.es ? ` · ${c.es}` : ''} · {SHARED_CATEGORIES.find((x) => x.id === c.category)?.label} · <span className="badge">{c.published ? 'Published' : 'Draft'}</span></span>
+            <MediaChecks photo={!!c.photoPath} clip={!!c.animationPath} />
             <span className="row" style={{ gap: '.3rem' }}>
               <button type="button" className="btn small secondary" onClick={() => setDraft({ existing: c, input: { id: c.id, word: c.word, es: c.es, definition: c.definition, category: c.category, published: c.published, signSigner: c.signSigner, signLicense: c.signLicense, signVerified: c.signVerified }, files: {} })}>Edit<span className="sr-only"> {c.word}</span></button>
               <button type="button" className="btn small secondary" onClick={() => act(() => be!.setPublished(c.id, !c.published))}>{c.published ? 'Unpublish' : 'Publish'}<span className="sr-only"> {c.word}</span></button>
