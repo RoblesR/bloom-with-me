@@ -1,3 +1,4 @@
+import { I18N_TEXTS } from '../wordloop/useWordLoop'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { pickVoiceFor, sayQueue, speakChain, speakOne, stopSpeaking } from './voice'
 import { lineUtterances, phraseUtterances } from './say'
@@ -101,7 +102,7 @@ describe('what gets said, 1 vs 2 languages', () => {
     expect(Object.keys(PHRASES).length).toBeGreaterThanOrEqual(PRESET_PHRASES.length)
   })
   it('letters: Spanish letter names; English and Chinese use the letter', () => {
-    expect('BVWHY'.split('').map((l) => STRINGS.es.letter(l))).toEqual(['be', 'uve', 'uve doble', 'hache', 'ye'])
+    expect('BVWHY'.split('').map((l) => STRINGS.es.letter(l))).toEqual(['be', 'uve', 'uve doble', 'hache', 'i griega'])
     for (const l of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') { expect(STRINGS.es.letter(l)).toBeTruthy(); expect(STRINGS.zh.letter(l)).toBe(l); expect(STRINGS.en.letter(l)).toBe(l) }
   })
   it('praise in every language names the word the child spelled', () => {
@@ -165,11 +166,31 @@ describe('sign language vs spoken language', () => {
 })
 
 describe('Spanish speech on the tablet (English first, then Spanish)', () => {
+  it('Spanish Y is said as "i griega": the browser speech gets the text "i griega", never "Y" or "ye"', async () => {
+    expect(I18N_TEXTS.letter('Y', 'es')).toBe('i griega')
+    expect(I18N_TEXTS.letter('y', 'es')).toBe('i griega')
+    const f = fakeSynth()
+    const p = speakChain([{ text: I18N_TEXTS.letter('Y', 'en'), lang: 'en' }, { text: I18N_TEXTS.letter('Y', 'es'), lang: 'es' }])
+    await Promise.resolve()
+    await f.end(); await f.end(); await p
+    expect(f.spoken).toEqual([{ text: 'Y', lang: 'en-US' }, { text: 'i griega', lang: 'es-US' }])
+  })
+
+  it('a word card that is just the letter Y: Spanish praise and word speech say "i griega"; English still says "Y"', () => {
+    expect(I18N_TEXTS.praise('Y', 'es')).toBe(STRINGS.es.praise('i griega'))
+    expect(I18N_TEXTS.praise('Y', 'es')).toContain('i griega')
+    expect(I18N_TEXTS.say('Y', 'es')).toBe('i griega')
+    expect(I18N_TEXTS.praise('Y', 'en')).toBe('You just spelled y, great job!')
+    expect(I18N_TEXTS.say('Y', 'en')).toBe('Y')
+    // normal words are unchanged
+    expect(I18N_TEXTS.say('DAD', 'es')).toBe('Papá')
+  })
+
   afterEach(() => { vi.useRealTimers(); stopSpeaking(); delete (window as unknown as Record<string, unknown>).speechSynthesis })
 
   it('every Spanish letter name is the one Ricardo listed', () => {
     const names = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((l) => STRINGS.es.letter(l))
-    expect(names).toEqual(['a', 'be', 'ce', 'de', 'e', 'efe', 'ge', 'hache', 'i', 'jota', 'ka', 'ele', 'eme', 'ene', 'o', 'pe', 'cu', 'erre', 'ese', 'te', 'u', 'uve', 'uve doble', 'equis', 'ye', 'zeta'])
+    expect(names).toEqual(['a', 'be', 'ce', 'de', 'e', 'efe', 'ge', 'hache', 'i', 'jota', 'ka', 'ele', 'eme', 'ene', 'o', 'pe', 'cu', 'erre', 'ese', 'te', 'u', 'uve', 'uve doble', 'equis', 'i griega', 'zeta'])
   })
 
   it('the common word cards all have a Spanish word', () => {

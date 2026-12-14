@@ -27,6 +27,9 @@ export const WORD_MISSING_HOLD_MS = 1800
 /** After a real signer clip finishes, hold so the child can take it in before anything advances. */
 export const SIGN_HOLD_MS = 2000
 
+/** A card that is just one letter (A-Z), e.g. a typed own word "Y". */
+const isSingleLetter = (w: string) => /^[A-Za-z]$/.test(w.trim())
+
 /** Spoken text for every language (strings.ts + translations.ts). */
 export const I18N_TEXTS: LoopTexts = {
   letter: (l, lang) => (isLangCode(lang) ? stringsFor(lang).letter(l) : l),
@@ -34,11 +37,17 @@ export const I18N_TEXTS: LoopTexts = {
   praise: (w, lang) => {
     if (!isLangCode(lang)) return null
     if (lang === 'en') return stringsFor('en').praise(w)
+    // A single letter (e.g. the card "Y") is praised by its letter name in that language ("i griega" in Spanish).
+    if (isSingleLetter(w)) return stringsFor(lang).praise(stringsFor(lang).letter(w))
     const t = translate(w.toLowerCase(), lang)
     return t ? stringsFor(lang).praise(sayable(t)) : GENERIC_PRAISE[lang]
   },
   // The final word uses the translation; a word with no translation is skipped in that language.
-  say: (w, lang) => { if (!isLangCode(lang)) return null; const t = translate(w.toLowerCase(), lang); return t ? sayable(t) : null },
+  say: (w, lang) => {
+    if (!isLangCode(lang)) return null
+    if (lang !== 'en' && isSingleLetter(w)) return stringsFor(lang).letter(w)
+    const t = translate(w.toLowerCase(), lang); return t ? sayable(t) : null
+  },
 }
 
 export interface UseWordLoopOptions {
