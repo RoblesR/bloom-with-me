@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest'
+import { existsSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { AVATAR_MANIFEST } from './avatars'
+import { CompositeSignSource, ManifestSignSource, isPlayable, planFingerspell, planSigns } from './signSource'
+import { toSteps } from './steps'
+import type { SignClip, SignManifest } from './types'
+
+const LIVE = ['A', 'B', 'I', 'S', 'V', 'W']
+const SRC: Record<string, string> = { A: '09', B: '10', I: '18', S: '01', V: '04', W: '05' }
+const boy = () => AVATAR_MANIFEST.clips.filter((c) => c.avatar?.avatarId === 'bloom-boy-cartoon')
+const avatarSource = () => new CompositeSignSource([new ManifestSignSource({ version: 1, clips: [], wanted: [] }, 'real'), new ManifestSignSource(AVATAR_MANIFEST, 'avatar')])
+const videoGlosses = (steps: ReturnType<typeof toSteps>) => steps.filter((s) => s.kind === 'video').map((s) => (s as { clip: SignClip }).clip.gloss)
+
+describe('shipped cartoon-boy avatar letter clips', () => {
+  it('every shipped avatar clip is a verified, licensed, playable cartoon-boy letter with a video file in public/', () => {
+    expect(AVATAR_MANIFEST.clips.length).toBeGreaterThanOrEqual(LIVE.length)
+    for (const c of AVATAR_MANIFEST.clips) {
+      expect(c.avatar?.avatarId).toBe('bloom-boy-cartoon')
+      expect(c.gloss).toMatch(/^FS-[A-Z]$/)
+      expect(c.kind).toBe('fingerspell')
+      expect(c.verified).toBe(true)
+      expect(c.synthetic).toBe(true)
+      const file = join(process.cwd(), 'public', c.videoUrl)
+      expect(existsSync(file), c.videoUrl).toBe(true)
+      expect(statSync(file).size).toBeLessThan(1_500_000)
+    }
+    for (const l of LIVE) {
+      const c = boy().find((x) => x.gloss === 'FS-' + l)!
+      expect(c, l).toBeTruthy()
+      expect(c.videoUrl).toBe('/avatar-clips/' + l + '-bloom-boy-cartoon.mp4')
+      expect(c.avatar?.sourceClip).toBe('ricardo-hand-clips/' + SRC[l] + '-' + l + '.mp4')
+      expect(c.signer).toBe('Bloom Boy')
+    }
+    expect(boy().some((c) => c.gloss === 'FS-U')).toBe(false)
+  })
+  it('fingerspelling a word plays the avatar clip for each live letter and a letter card for the rest', async () => {
+    const plan = await planFingerspell('abiz', avatarSource(), 'ASL', { avatarId: 'bloom-boy-cartoon' })
+    expect(videoGlosses(toSteps(plan.items))).toEqual(['FS-A', 'FS-B', 'FS-I'])
+    expect(plan.missing).toEqual(['FS-Z'])
+  })
+  it('a single letter typed as a word (sign player) also gets the avatar letter clip', async () => {
+    for (const l of LIVE) {
+      const plan = await planSigns(l, avatarSource(), 'ASL', { avatarId: 'bloom-boy-cartoon' })
+      expect(videoGlosses(toSteps(plan.items)), l).toEqual(['FS-' + l])
+    }
+  })
+  it('a kid who picked another avatar still sees the cartoon boy clip', async () => {
+    const plan = await planFingerspell('A', avatarSource(), 'ASL', { avatarId: 'bloom-girl-real' })
+    expect(plan.items[0]).toMatchObject({ type: 'clip', clip: { avatar: { avatarId: 'bloom-boy-cartoon' } } })
+  })
+  it('a real verified recording of a letter always plays before the avatar clip', async () => {
+    const real: SignClip = { gloss: 'FS-A', videoUrl: 'https://cdn.example/FS-A.mp4', signer: 'Maria', license: 'Bloom talent release v1', source: 'real', verified: true, kind: 'fingerspell' }
+    const src = new CompositeSignSource([new ManifestSignSource({ version: 1, clips: [real], wanted: [] } as SignManifest, 'real'), new ManifestSignSource(AVATAR_MANIFEST, 'avatar')])
+    const plan = await planFingerspell('A', src, 'ASL', { avatarId: 'bloom-boy-cartoon' })
+    expect(plan.items[0]).toMatchObject({ type: 'clip', clip: { signer: 'Maria' } })
+    expect(isPlayable(real)).toBe(true)
+  })
+})

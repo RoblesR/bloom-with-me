@@ -1,6 +1,91 @@
 {
   "$comment": "Avatar-performed sign clips. Allowed only for the four built-in Bloom avatars (src/lib/sign/avatars.ts), and only when each clip's avatar.sourceClip names Ricardo Robles's own filmed hand clip it was made from. Real recorded clips in manifest.json always win over these. videoUrl is a /public path or an existing storage URL. verified=true only after Ricardo (or a Deaf reviewer) approves the avatar video. Example entry (do not add until a real video exists): { \"gloss\": \"APPLE\", \"videoUrl\": \"/avatar-clips/APPLE-bloom-girl-cartoon.mp4\", \"signer\": \"Bloom Girl\", \"license\": \"Performed from Ricardo Robles's own recording\", \"source\": \"Avatar-performed from Ricardo's hand clip\", \"verified\": true, \"synthetic\": true, \"kind\": \"word\", \"avatar\": { \"avatarId\": \"bloom-girl-cartoon\", \"sourceClip\": \"ricardo-hand-clips/apple.mp4\" } }",
   "version": 1,
-  "clips": [],
+  "clips": [
+    {
+      "gloss": "FS-A",
+      "videoUrl": "/avatar-clips/A-bloom-boy-cartoon.mp4",
+      "signer": "Bloom Boy",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-boy-cartoon",
+        "sourceClip": "ricardo-hand-clips/09-A.mp4"
+      }
+    },
+    {
+      "gloss": "FS-B",
+      "videoUrl": "/avatar-clips/B-bloom-boy-cartoon.mp4",
+      "signer": "Bloom Boy",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-boy-cartoon",
+        "sourceClip": "ricardo-hand-clips/10-B.mp4"
+      }
+    },
+    {
+      "gloss": "FS-I",
+      "videoUrl": "/avatar-clips/I-bloom-boy-cartoon.mp4",
+      "signer": "Bloom Boy",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-boy-cartoon",
+        "sourceClip": "ricardo-hand-clips/18-I.mp4"
+      }
+    },
+    {
+      "gloss": "FS-S",
+      "videoUrl": "/avatar-clips/S-bloom-boy-cartoon.mp4",
+      "signer": "Bloom Boy",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-boy-cartoon",
+        "sourceClip": "ricardo-hand-clips/01-S.mp4"
+      }
+    },
+    {
+      "gloss": "FS-V",
+      "videoUrl": "/avatar-clips/V-bloom-boy-cartoon.mp4",
+      "signer": "Bloom Boy",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-boy-cartoon",
+        "sourceClip": "ricardo-hand-clips/04-V.mp4"
+      }
+    },
+    {
+      "gloss": "FS-W",
+      "videoUrl": "/avatar-clips/W-bloom-boy-cartoon.mp4",
+      "signer": "Bloom Boy",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-boy-cartoon",
+        "sourceClip": "ricardo-hand-clips/05-W.mp4"
+      }
+    }
+  ],
   "wanted": []
 }

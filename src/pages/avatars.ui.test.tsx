@@ -4,7 +4,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { MeetSigners } from './MeetSigners'
 import { SignersAdmin } from './SignersAdmin'
 import { AvatarSignChip, AvatarSoon, avatarClipForWord } from '../components/AvatarSoon'
-import { BUILT_IN_AVATARS, avatarForWord } from '../lib/sign/avatars'
+import { BUILT_IN_AVATARS, avatarClipsFor, avatarForWord } from '../lib/sign/avatars'
+import { isPlayable } from '../lib/sign/signSource'
 import { listPublicSigners, listSigners, newSigner, upsertSigner } from '../lib/signers/store'
 import { MemoryStore, setStore } from '../lib/storage/store'
 
@@ -12,15 +13,20 @@ beforeEach(() => { setStore(new MemoryStore()) })
 afterEach(cleanup)
 
 describe('Meet our signers shows the four avatars', () => {
-  it('lists all four with their picture and "Sign coming soon" while no avatar clips exist', async () => {
+  it('lists all four with their picture, and "Sign coming soon" only for avatars with no clips yet', async () => {
     render(<MemoryRouter><MeetSigners /></MemoryRouter>)
     const cards = await screen.findAllByTestId('avatar-signer')
     expect(cards).toHaveLength(4)
     for (const [i, a] of BUILT_IN_AVATARS.entries()) {
       expect(within(cards[i]).getByRole('heading', { name: a.name })).toBeInTheDocument()
       expect(within(cards[i]).getByRole('img', { name: a.alt })).toHaveAttribute('src', a.image)
-      expect(within(cards[i]).getByTestId('avatar-sign-soon')).toHaveTextContent('Sign coming soon')
-      expect(within(cards[i]).queryByTestId('avatar-sign-count')).toBeNull()
+      const n = avatarClipsFor(a.id).filter(isPlayable).length
+      if (n === 0) {
+        expect(within(cards[i]).getByTestId('avatar-sign-soon')).toHaveTextContent('Sign coming soon')
+        expect(within(cards[i]).queryByTestId('avatar-sign-count')).toBeNull()
+      } else {
+        expect(within(cards[i]).getByTestId('avatar-sign-count')).toHaveTextContent(n + ' sign')
+      }
     }
     expect(screen.getByText(/first featured signers are coming soon/i)).toBeInTheDocument()
   })

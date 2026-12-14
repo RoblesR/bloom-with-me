@@ -210,6 +210,8 @@ export interface SignPlan {
 
 /** Phrase -> gloss -> real clips, with honest fingerspelling fallback. Never fabricates a sign. */
 export async function planSigns(phrase: string, source: SignSource = defaultSignSource(), signLanguage: SignLanguageCode = DEFAULT_SIGN_LANGUAGE, opts?: ResolveOptions): Promise<SignPlan> {
+  // A single typed letter ("A", "i") means that fingerspelled letter, not the article "a" (dropped) or the word "I" (ME).
+  if (signLanguage === DEFAULT_SIGN_LANGUAGE && /^[A-Za-z][.!?]?$/.test(phrase.trim())) return planFingerspell(phrase.trim()[0], source, signLanguage, opts)
   const gloss = toGloss(phrase)
   const items: PlaybackItem[] = []
   const missing: string[] = []
