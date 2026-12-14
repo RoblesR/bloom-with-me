@@ -9,6 +9,10 @@ import { LANGUAGES, type LangCode } from './languages'
  *   already playing, so two languages never overlap and a new tap still cuts off the old line.
  */
 export const KID_RATE = 0.8
+/** A child's voice sits higher: the avatar's speech raises the pitch (girls a little higher than boys). Browsers cap pitch at 2. */
+export const KID_PITCH_BOY = 1.5
+export const KID_PITCH_GIRL = 1.65
+export const kidPitchFor = (avatarId?: string) => (avatarId && /girl/.test(avatarId) ? KID_PITCH_GIRL : KID_PITCH_BOY)
 export interface Utterance { text: string; lang: LangCode }
 
 export function speechAvailable(): boolean {
@@ -22,7 +26,8 @@ export function pickVoiceFor(lang: LangCode, voices: readonly SpeechSynthesisVoi
   for (const p of prefs) {
     const exact = voices.filter((v) => norm(v.lang) === p)
     if (exact.length) {
-      if (lang === 'en') return exact.find((v) => /female|samantha|google us/i.test(v.name)) ?? exact[0]
+      // English: a child-style or young voice first (pitch works best on local voices), then the usual friendly voice.
+      if (lang === 'en') return exact.find((v) => /child|kid|junior|young/i.test(v.name)) ?? exact.find((v) => /female|samantha|google us/i.test(v.name)) ?? exact[0]
       return exact.find((v) => v.localService) ?? exact[0]
     }
   }

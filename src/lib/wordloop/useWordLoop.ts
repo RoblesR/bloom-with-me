@@ -9,8 +9,8 @@ import { DEFAULT_SIGN_LANGUAGE, isLangCode, signLanguageOf, type LangCode, type 
 import { stringsFor } from '../i18n/strings'
 import { GENERIC_PRAISE, loadPraiseLines } from '../i18n/praiseLines'
 import { translate } from '../i18n/translations'
-import { KID_RATE, speakOne } from '../i18n/voice'
-import { effectiveAvatarId } from '../sign/avatarChoice'
+import { KID_RATE, kidPitchFor, speakOne } from '../i18n/voice'
+import { DEFAULT_AVATAR_ID, effectiveAvatarId } from '../sign/avatarChoice'
 
 /** What the sign panel shows right now. `signLanguage` labels every sign view (ASL, LSM, CSL). */
 export type PanelView =
@@ -161,7 +161,7 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
           if (custom) {
             ctx.signal.addEventListener('abort', () => resolve(), { once: true })
             custom(text, rate, resolve, lang)
-          } else speakOne({ text, lang: isLangCode(lang) ? lang : 'en' }, { rate, signal: ctx.signal }).then(resolve)
+          } else avatarP.then((id) => speakOne({ text, lang: isLangCode(lang) ? lang : 'en' }, { rate, pitch: kidPitchFor(id ?? DEFAULT_AVATAR_ID), signal: ctx.signal })).then(resolve)
         }),
       }
       const l = new WordLoop(word, deps, {

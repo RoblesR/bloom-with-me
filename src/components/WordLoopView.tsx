@@ -19,6 +19,7 @@ import { letterColor, LETTER_PENDING } from '../lib/trace/letterColors'
 import { useSession } from '../lib/auth/Session'
 import { SignClipDialog } from './SignClipDialog'
 import { AvatarSoon } from './AvatarSoon'
+import { AvatarSpeaking } from './AvatarSpeaking'
 import { GrownUpGate } from './GrownUpGate'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { useChosenAvatarId } from '../lib/sign/avatarChoice'
@@ -104,7 +105,8 @@ function MediaInner({ view, speed, onEnded, avatarId, word }: { view: PanelView 
       {view.avatarId && <Link className="small-print" to="/my-avatar" data-testid="change-avatar-link">Change who signs</Link>}
     </div>
   )
-  if (view.kind === 'speech') return <p className="phrase-text" aria-live="assertive" lang={view.lang}>🔊 {view.text}</p>
+  // The chosen avatar says it (a letter, praise, the word): the avatar fills the card with a speech bubble, not a black screen with a speaker icon.
+  if (view.kind === 'speech') return <AvatarSpeaking text={view.text} lang={view.lang} avatarId={avatarId ?? DEFAULT_AVATAR_ID} word={word} />
   // Before tracing (and whenever no sign is playing): the kid's avatar stands in the sign square beside the word card.
   return <AvatarSoon word={word} avatarId={avatarId ?? DEFAULT_AVATAR_ID} fill />
 }

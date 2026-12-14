@@ -195,7 +195,8 @@ main {
 .phrase-btn { flex-direction: row; justify-content: flex-start; text-align: left; font-size: 1.15rem; font-weight: 700; min-height: 84px; }
 
 /* Sign player */
-.sign-stage { aspect-ratio: 4 / 3; background: var(--leaf); border-radius: 18px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+/* The sign square is a card like the word cards: cream background, the same gold border and radius (no dashes). */
+.sign-stage { aspect-ratio: 4 / 3; background: var(--cream); border: 6px solid var(--gold); border-radius: 22px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .sign-stage video { width: 100%; height: 100%; object-fit: contain; background: #000; }
 .letter-card { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
 .letter-card .letter { font-family: 'Fredoka', system-ui; font-size: 7rem; line-height: 1; font-weight: 700; }
@@ -233,15 +234,16 @@ main {
 .word-progress .spelling { background: transparent; transform: scale(1.12); }
 .sign-panel {
   display: flex; flex-direction: column; gap: .35rem; min-width: 0; min-height: 0;
-  background: var(--leaf); border-radius: 22px; padding: .45rem; overflow: hidden;
+  background: transparent; border-radius: 22px; padding: 0; overflow: hidden;
 }
 .wordloop .sign-stage {
   flex: 1 1 auto; aspect-ratio: auto; min-height: 0; height: auto;
-  background: #1a1a1a; border-radius: 16px;
+  background: var(--cream); border: 6px solid var(--gold); border-radius: 22px; box-sizing: border-box;
   display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
-.wordloop .sign-stage .letter-card, .wordloop .sign-stage .stack { color: var(--cream); }
-.wordloop .sign-stage .muted { color: #E8E0D4; }
+.wordloop .sign-stage .letter-card, .wordloop .sign-stage .stack { color: var(--forest); }
+@media (max-width: 700px) { .sign-stage, .wordloop .sign-stage { border-width: 4px; } }
+@media (orientation: landscape) and (max-height: 500px) { .sign-stage, .wordloop .sign-stage { border-width: 4px; } }
 .trace-section { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: .3rem; }
 .trace-section-bar { display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap; flex: 0 0 auto; }
 .trace-label { font-family: 'Fredoka', system-ui; font-size: 1.25rem; font-weight: 700; margin: 0; }
@@ -676,8 +678,8 @@ main.kiosk { max-width: none; padding-left: clamp(1rem, 2.5vw, 4rem); padding-ri
 .sign-stage-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
 .sign-stage-wrap > .sign-stage { flex: 1 1 auto; }
 .sign-stage-edit {
-  position: absolute; inset: 0; width: 100%; background: transparent; border: 3px dashed var(--gold, #C8922A); border-radius: 16px;
-  cursor: pointer; display: flex; align-items: flex-end; justify-content: flex-end; padding: .5rem; color: var(--cream); font: 800 1rem 'Fredoka', system-ui;
+  position: absolute; inset: 0; width: 100%; background: transparent; border: 0; border-radius: 22px;
+  cursor: pointer; display: flex; align-items: flex-start; justify-content: flex-end; padding: .5rem; color: var(--cream); font: 800 1rem 'Fredoka', system-ui;
 }
 .sign-stage-edit span { background: var(--forest); padding: .35rem .7rem; border-radius: 999px; min-height: 44px; display: inline-flex; align-items: center; }
 .sign-stage-gate { position: absolute; inset: 0; width: 100%; background: transparent; border: 0; padding: 0; border-radius: 16px; cursor: default; }
@@ -888,7 +890,7 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
 .avatar-soon-fill { width: 100%; height: 100%; justify-content: center; padding: .4rem; box-sizing: border-box; }
 .avatar-soon-fill img { width: auto; height: auto; max-width: min(78%, 260px); max-height: 74%; aspect-ratio: 1; border: 4px solid var(--gold); box-shadow: 0 4px 14px rgba(0,0,0,.18); }
 .avatar-soon-fill .badge { background: var(--cream); color: var(--forest); }
-.sign-stage-avatar, .wordloop .sign-stage:has(> .avatar-soon-fill) { background: var(--leaf); }
+.sign-stage-avatar, .wordloop .sign-stage:has(> .avatar-soon-fill) { background: var(--cream); }
 .wordloop .sign-stage > .avatar-soon-fill { align-self: stretch; }
 /* Short landscape: the sign square is a thin strip, so the avatar sits small beside its label, above the Skip button. */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -941,3 +943,19 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
 /* Skip floats over the sign square's corner at all times, so a playing sign gets the square's full height too. */
 .wordloop .sign-panel { position: relative; }
 .wordloop .sign-panel .skip-next { position: absolute; right: .35rem; bottom: .3rem; z-index: 3; }
+
+/* The avatar "speaking" a letter or line in the sign square: the kid's avatar fills the card, gently bobs, with a speech bubble. */
+.avatar-speaking { position: relative; margin: 0; width: 100%; height: 100%; display: block; }
+.avatar-speaking img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform-origin: 50% 80%; animation: avatar-talk .5s ease-in-out infinite alternate; }
+.avatar-speaking .avatar-bubble { position: absolute; z-index: 2; left: .5rem; bottom: .5rem; max-width: 80%; margin: 0; display: flex; align-items: center; gap: .5rem;
+  background: var(--cream); border: 4px solid var(--gold); border-radius: 18px; padding: .15rem .8rem; color: var(--forest); font: 700 1.4rem 'Fredoka', system-ui; line-height: 1.15; }
+.avatar-speaking.is-letter .avatar-bubble { font-size: clamp(2.4rem, 8vw, 4.5rem); padding: .05rem .9rem; }
+.avatar-bubble .talk-bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 1.1rem; }
+.avatar-bubble .talk-bars i { display: block; width: 4px; height: 100%; background: var(--gold); border-radius: 2px; animation: talk-bar .45s ease-in-out infinite alternate; }
+.avatar-bubble .talk-bars i:nth-child(2) { animation-delay: .15s; }
+.avatar-bubble .talk-bars i:nth-child(3) { animation-delay: .3s; }
+@keyframes avatar-talk { from { transform: scale(1) rotate(-.6deg); } to { transform: scale(1.035) translateY(-1.5%) rotate(.6deg); } }
+@keyframes talk-bar { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .avatar-speaking img, .avatar-bubble .talk-bars i { animation: none; } }
+@media (orientation: landscape) and (min-height: 501px) { .avatar-speaking img { object-fit: contain; object-position: 50% 50%; } }
+@media (orientation: landscape) and (max-height: 500px) { .avatar-speaking .avatar-bubble { font-size: 1rem; border-width: 2px; } .avatar-speaking.is-letter .avatar-bubble { font-size: 1.6rem; } }
