@@ -112,7 +112,7 @@ main {
 }
 
 /* Phones and short landscape: one compact scrolling row, 44px taps, bar stays short. */
-@media (max-width: 768px), (max-height: 500px) {
+@media (max-height: 500px) {
   :root { --dead-zone: 12px; }
   .topbar { gap: 0; padding: calc(.12rem + env(safe-area-inset-top, 0px)) calc(.35rem + env(safe-area-inset-right, 0px)) .12rem calc(.35rem + env(safe-area-inset-left, 0px)); }
   .topbar-inner {
@@ -959,3 +959,102 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
 @media (prefers-reduced-motion: reduce) { .avatar-speaking img, .avatar-bubble .talk-bars i { animation: none; } }
 @media (orientation: landscape) and (min-height: 501px) { .avatar-speaking img { object-fit: contain; object-position: 50% 50%; } }
 @media (orientation: landscape) and (max-height: 500px) { .avatar-speaking .avatar-bubble { font-size: 1rem; border-width: 2px; } .avatar-speaking.is-letter .avatar-bubble { font-size: 1.6rem; } }
+
+/* ===== Follow-up fixes (phone dashed cache, chip/skip overlap, whole avatar visible, landscape cards, avatar face while signing) ===== */
+
+/* The whole avatar stays visible in his card (no cropped hands or head), portrait and landscape alike. */
+.wordloop .sign-stage > .avatar-soon-fill img,
+.avatar-speaking img { object-fit: contain; object-position: 50% 50%; background: transparent; }
+
+/* Admin/signer "Clip" chip: top-right corner, compact on phones. */
+.sign-stage-edit { align-items: flex-start; justify-content: flex-end; border: 0 !important; }
+.sign-stage-wrap .sign-stage-edit span { min-height: 36px; }
+
+/* "Sign coming soon" label: bottom-left, never under Skip or the Clip chip. */
+.wordloop .sign-stage > .avatar-soon-fill .badge,
+.wordloop .sign-panel:has(.avatar-soon-fill) .avatar-soon-fill .badge { left: .4rem; right: auto; bottom: .35rem; max-width: calc(100% - .8rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Phones: Skip sits at the bottom-right, and the label moves up above it so they never overlap. */
+@media (max-width: 700px) {
+  .wordloop .sign-panel:has(.skip-next) .sign-stage > .avatar-soon-fill .badge { bottom: 2.9rem; }
+  .wordloop .sign-panel .skip-next { right: .35rem; bottom: .3rem; }
+  .wordloop .sign-stage-wrap.is-editable .sign-stage-edit span { min-height: 32px; padding: .2rem .55rem; font-size: .85rem; }
+}
+
+/* Avatar face while an avatar-performed sign plays: the hand clip keeps most of the square, the face sits in the top-left corner. */
+.wordloop .sign-stage > .stack.avatar-sign-stack { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; gap: 0; align-items: stretch; }
+.avatar-face { position: relative; flex: 0 0 36%; min-height: 0; display: flex; justify-content: center; align-items: center; overflow: hidden; pointer-events: none; background: transparent; padding-top: .25rem; }
+.avatar-face img { height: 94%; aspect-ratio: 1 / 1; width: auto; max-width: none; object-fit: cover; object-position: 50% 0%; border-radius: 50%; border: 3px solid var(--gold); background: #fff; display: block; }
+.wordloop .sign-stage > .stack.avatar-sign-stack > .avatar-sign-hand { position: relative; flex: 1 1 64%; min-height: 0; display: flex; width: 100%; }
+.wordloop .sign-stage > .stack.avatar-sign-stack > .avatar-sign-hand > .stack { width: 100%; height: 100%; }
+.wordloop .sign-stage > .stack.avatar-sign-stack .sl-badge { position: absolute; top: .3rem; right: .3rem; left: auto; z-index: 2; }
+
+/* Hand in the lower part: show the whole hand (contain), anchored to the top so it meets the face. */
+.wordloop .sign-stage .avatar-sign-hand video.avatar-hand-zoom { object-fit: contain; object-position: 50% 0%; background: transparent; }
+
+/* Landscape (tablets and phones): the portrait reference look. The word card and the avatar/sign card are one big side-by-side
+   group filling the height, and the tracing paper is the column beside them. Card art keeps its shape; nothing scrolls. */
+@media (orientation: landscape) {
+  main:has(.wordloop) { max-width: none; }
+  .wordloop { --wl-h: calc(100dvh - var(--bar-h) - var(--dead-zone) - 1.25rem - env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: min(60%, calc(var(--wl-h) * 1.4)) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); column-gap: .9rem; }
+  .wordloop > .wordloop-top { grid-column: 1; grid-row: 1; display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; flex: none; max-height: none; min-height: 0; height: 100%; width: 100%; }
+  .wordloop > .wordloop-top > * { min-width: 0; min-height: 0; height: 100%; }
+  .wordloop > .wordloop-top > .sign-panel { display: flex; flex-direction: column; }
+  .wordloop > .wordloop-top > .sign-panel > .sign-stage-wrap { flex: 1 1 auto; min-height: 0; height: 100%; }
+  .wordloop > .trace-section { grid-column: 2; grid-row: 1; flex: none; min-height: 0; min-width: 0; height: 100%; }
+  .wordloop .trace-section-bar { gap: .4rem; }
+  .wordloop .word-trace { justify-content: flex-start; }
+  .wordloop .trace-section-bar .retry-letter { margin-left: 0; }
+  .wordloop .flip-front-bleed > .word-card > .word-card-art > svg { width: 100% !important; height: auto !important; max-width: 100% !important; max-height: 100% !important; aspect-ratio: 1 / 1; flex: 0 0 auto; align-self: center; }
+  .wordloop .flip-front-bleed > .word-card > .word-card-art > img.card-photo-fg, .wordloop .flip-front-bleed > .word-card > .word-card-art > img:not([class]) { object-fit: contain !important; }
+}
+/* Phone landscape: keep the trace label and the retry button reachable in the narrow trace column. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .wordloop > .wordloop-top { gap: .4rem; }
+  .wordloop { column-gap: .5rem; }
+  .wordloop .trace-section-bar { justify-content: flex-start; }
+  .wordloop .trace-section-bar > :not(.retry-letter) { display: none; }
+  .wordloop .trace-section-bar .retry-letter { min-height: 44px; font-size: .95rem; padding: 0 .7rem; }
+}
+
+/* Phone portrait: the full expanded top bar, wrapped into neat rows (no More button or popup). */
+@media (orientation: portrait) and (max-width: 768px) {
+  .topbar { padding-left: calc(.6rem + env(safe-area-inset-left, 0px)); padding-right: calc(.6rem + env(safe-area-inset-right, 0px)); }
+  .topbar-inner { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
+  .topbar-inner > .brand { flex: 0 0 auto; order: 0; }
+  .topbar-inner > .brand .brand-name { font-size: 1.2rem; }
+  .topbar-inner > .app-nav { flex: 1 1 100%; order: 2; min-width: 0; justify-content: flex-start; gap: .25rem; }
+  .topbar-inner > .topbar-account { flex: 1 1 100%; order: 3; margin-left: 0; justify-content: flex-start; flex-wrap: wrap; }
+  .topbar-inner > .topbar-break { order: 4; }
+  .topbar-inner > .topbar-tools { flex: 1 1 100%; order: 5; }
+  .topbar-inner > .topbar-end { flex: 1 1 100%; order: 6; margin-left: 0; justify-content: flex-start; flex-wrap: wrap; }
+  .topbar .nav-link { min-height: 44px; padding: .35rem .6rem; }
+  .topbar .nav-desktop-only { display: inline-flex; }
+  .topbar-more-btn, .topbar-more-panel { display: none !important; }
+  .topbar-tools .row, .topbar-tools { flex-wrap: wrap; }
+}
+
+/* Phone landscape with a camera cutout: keep every top-bar label clear of the language controls (no sticky overlap). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .topbar-inner { gap: .15rem; overflow-x: visible; }
+  .app-nav { gap: .05rem; }
+  .nav-link { padding: 0 .3rem; font-size: .74rem; min-width: 0; }
+  .topbar-tools { gap: .2rem; flex: 0 0 auto; }
+  .topbar-tools > * { flex: 0 0 auto; }
+  .topbar-tools .row { gap: .2rem; }
+  .topbar-tools label { font-size: .74rem; }
+  .topbar-tools select { max-width: 5rem; }
+  .topbar-tools input { width: 4.6rem; }
+  .topbar-tools .btn { padding-left: .35rem; padding-right: .35rem; font-size: .74rem; }
+  .lang-picker { gap: .15rem; }
+  .lang-chip { padding: .1rem .35rem; }
+  .topbar-end { gap: .15rem; position: static; margin-left: auto; }
+}
+/* Paint the app background under display cutouts (left/right safe areas) so no black strip shows. */
+html { background-color: var(--cream); }
+.topbar { background-color: var(--leaf); }
+/* Phone landscape: keep one thin row; let the page tools shrink (their own content scrolls) instead of pushing the language controls off or overlapping. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .topbar-tools { flex: 0 1 auto; min-width: 0; overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none; }
+  .topbar-tools > * { flex: 0 0 auto; }
+}

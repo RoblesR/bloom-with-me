@@ -20,6 +20,7 @@ import { useSession } from '../lib/auth/Session'
 import { SignClipDialog } from './SignClipDialog'
 import { AvatarSoon } from './AvatarSoon'
 import { AvatarSpeaking } from './AvatarSpeaking'
+import { AvatarFace } from './AvatarFace'
 import { GrownUpGate } from './GrownUpGate'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { useChosenAvatarId } from '../lib/sign/avatarChoice'
@@ -44,8 +45,12 @@ export function lessonHeading(_word: string, lessonTitle?: string): string {
   return lessonTitle?.trim() || 'Sign & Trace'
 }
 
-function Media(props: { view: PanelView & { canAdd?: boolean }; speed: number; onEnded: () => void; avatarId?: string; word?: string }) {
-  const { view } = props
+function Media(props: { view: PanelView & { canAdd?: boolean }; speed: number; onEnded: () => void; avatarId?: string; word?: string; phase?: string }) {
+  const { view, avatarId, word } = props
+  if ((view.kind === 'letter' || view.kind === 'word') && 'clip' in view && view.clip && view.clip.kind !== 'diagram' && view.clip.avatar) {
+    // Avatar-performed sign: the hand clip plus the avatar's face, so the head stays visible while the hand signs.
+    return <div className="stack avatar-sign-stack"><AvatarFace avatarId={avatarId ?? DEFAULT_AVATAR_ID} word={word} /><div className="avatar-sign-hand"><SlBadge sl={view.signLanguage} /><MediaInner {...props} /></div></div>
+  }
   if (view.kind === 'letter' || view.kind === 'word' || view.kind === 'word-missing') {
     return <div className="stack" style={{ gap: '.4rem', alignItems: 'center' }}><SlBadge sl={view.signLanguage} /><MediaInner {...props} /></div>
   }
@@ -55,7 +60,7 @@ function Media(props: { view: PanelView & { canAdd?: boolean }; speed: number; o
 /** A signer clip with no progress for this long is treated as ended, so a stalled video can never trap the lesson. */
 export const STALL_MS = 8000
 
-function MediaInner({ view, speed, onEnded, avatarId, word }: { view: PanelView & { canAdd?: boolean }; speed: number; onEnded: () => void; avatarId?: string; word?: string }) {
+function MediaInner({ view, speed, onEnded, avatarId, word, phase }: { view: PanelView & { canAdd?: boolean }; speed: number; onEnded: () => void; avatarId?: string; word?: string; phase?: string }) {
   const ref = useRef<HTMLVideoElement>(null)
   useEffect(() => { if (ref.current) ref.current.playbackRate = speed }, [view, speed])
   // A clip that never loads, never starts (autoplay refused) or freezes must not hold the lesson: no progress for STALL_MS = it has "ended".
@@ -106,7 +111,7 @@ function MediaInner({ view, speed, onEnded, avatarId, word }: { view: PanelView 
     </div>
   )
   // The chosen avatar says it (a letter, praise, the word): the avatar fills the card with a speech bubble, not a black screen with a speaker icon.
-  if (view.kind === 'speech') return <AvatarSpeaking text={view.text} lang={view.lang} avatarId={avatarId ?? DEFAULT_AVATAR_ID} word={word} />
+  if (view.kind === 'speech') return <AvatarSpeaking text={view.text} lang={view.lang} avatarId={avatarId ?? DEFAULT_AVATAR_ID} word={word} caption={phase !== 'praise'} />
   // Before tracing (and whenever no sign is playing): the kid's avatar stands in the sign square beside the word card.
   return <AvatarSoon word={word} avatarId={avatarId ?? DEFAULT_AVATAR_ID} fill />
 }
@@ -247,7 +252,7 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
         <section className="sign-panel" aria-label="Sign panel">
           <div className={`sign-stage-wrap${canEditClips ? ' is-editable' : ''}`}>
             <div className="sign-stage" aria-live="polite" data-testid="sign-stage">
-              <Media view={view.kind === 'word-missing' ? { ...view, canAdd: canEditClips } : view} speed={loop.speed} onEnded={loop.mediaEnded} avatarId={chosenAvatarId} word={word} />
+              <Media view={view.kind === 'word-missing' ? { ...view, canAdd: canEditClips } : view} speed={loop.speed} onEnded={loop.mediaEnded} avatarId={chosenAvatarId} word={word} phase={phase} />
             </div>
             {canContribute && (
               <button type="button" className="sign-stage-gate" data-testid="sign-contribute"
