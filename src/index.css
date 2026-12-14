@@ -884,6 +884,21 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
 /* Avatar stand-in where a sign would play: a still picture and a gentle label. */
 .avatar-soon { display: flex; flex-direction: column; align-items: center; gap: .3rem; }
 .avatar-soon img { border-radius: 50%; object-fit: cover; background: var(--gold); }
+/* The kid's avatar standing in the sign square beside a word card: fills the square, calm background (not a broken video). */
+.avatar-soon-fill { width: 100%; height: 100%; justify-content: center; padding: .4rem; box-sizing: border-box; }
+.avatar-soon-fill img { width: auto; height: auto; max-width: min(78%, 260px); max-height: 74%; aspect-ratio: 1; border: 4px solid var(--gold); box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.avatar-soon-fill .badge { background: var(--cream); color: var(--forest); }
+.sign-stage-avatar, .wordloop .sign-stage:has(> .avatar-soon-fill) { background: var(--leaf); }
+.wordloop .sign-stage > .avatar-soon-fill { align-self: stretch; }
+/* Short landscape: the sign square is a thin strip, so the avatar sits small beside its label, above the Skip button. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .wordloop .sign-stage-wrap:has(.avatar-soon-fill) { flex: 1 1 auto; min-height: 0; }
+  .wordloop .sign-panel:has(.avatar-soon-fill) { gap: .1rem; padding: .2rem; }
+  .wordloop .sign-panel:has(.avatar-soon-fill) .skip-next { min-height: 26px; padding: 0 .6rem; font-size: .8rem; }
+  .avatar-soon-fill { flex-direction: row; gap: .4rem; padding: 0; }
+  .avatar-soon-fill img { width: 26px; height: 26px; max-height: 26px; max-width: 26px; border-width: 2px; }
+  .avatar-soon-fill .badge { font-size: .72rem; padding: .05rem .45rem; }
+}
 .avatar-picker .avatar-option { min-width: 140px; align-items: center; }
 .avatar-picker .avatar-option.is-chosen { border-color: var(--forest); box-shadow: 0 0 0 3px var(--gold); }
 .avatar-picker .avatar-option img { border-radius: 50%; object-fit: cover; background: var(--gold); }

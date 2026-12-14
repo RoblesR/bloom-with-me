@@ -6,6 +6,8 @@ import { recordClipUse } from '../lib/signers/store'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { avatarChoiceVersion, effectiveAvatarId, onAvatarChoiceChange } from '../lib/sign/avatarChoice'
 import { DEFAULT_SIGN_LANGUAGE, type SignLanguageCode } from '../lib/i18n/languages'
+import { AvatarSoon } from './AvatarSoon'
+import { DEFAULT_AVATAR_ID } from '../lib/sign/avatarChoice'
 import { LETTER_CARD_MS, loadSpeed, saveSpeed, SPEEDS, toSteps, type PlaybackStep, type SignSpeed } from '../lib/sign/steps'
 
 export interface SignPlayerProps {
@@ -26,6 +28,7 @@ export interface SignPlayerProps {
  */
 export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'phrase', signLanguage = DEFAULT_SIGN_LANGUAGE }: SignPlayerProps) {
   const [plan, setPlan] = useState<SignPlan | null>(null)
+  const [avatarId, setAvatarId] = useState<string>(DEFAULT_AVATAR_ID)
   const [steps, setSteps] = useState<PlaybackStep[]>([])
   const [idx, setIdx] = useState(0)
   const [speed, setSpeed] = useState<SignSpeed>(loadSpeed)
@@ -42,7 +45,7 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
     let alive = true
     const make = mode === 'fingerspell' ? planFingerspell : planSigns
     ;(childId ? effectiveAvatarId(childId).catch(() => undefined) : Promise.resolve(undefined))
-      .then((avatarId) => make(text, defaultSignSource(), signLanguage, { avatarId })).then((p) => {
+      .then((avatarId) => { if (alive) setAvatarId(avatarId ?? DEFAULT_AVATAR_ID); return make(text, defaultSignSource(), signLanguage, { avatarId }) }).then((p) => {
       if (!alive) return
       setPlan(p)
       setSteps(toSteps(p.items))
@@ -73,6 +76,23 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
   }, [step])
 
   if (!plan) return <p className="muted">Finding signs…</p>
+
+  // A single typed letter keeps its fingerspelled letter clip. A word (or phrase) with no word sign clip at all shows the
+  // kid's avatar as a still picture ("Sign coming soon") in the sign square, instead of fingerspelling the word.
+  const singleLetter = mode === 'phrase' && signLanguage === DEFAULT_SIGN_LANGUAGE && /^[A-Za-z][.!?]?$/.test(text.trim())
+  const avatarStandsIn = mode === 'phrase' && !singleLetter && plan.items.length > 0 && !plan.items.some((i) => i.type === 'clip')
+  if (avatarStandsIn) return (
+    <div className="stack sign-player" style={{ gap: '.6rem' }}>
+      <div className="sign-stage sign-stage-avatar" aria-live="polite" data-testid="sign-avatar-standin">
+        <AvatarSoon word={text} avatarId={avatarId} fill />
+      </div>
+      {plan.refused.some((r) => r.reason === 'unverified') && (
+        <p className="muted small-print">
+          Waiting for Deaf review: {[...new Set(plan.refused.filter((r) => r.reason === 'unverified').map((r) => r.gloss))].join(', ')}. Unreviewed clips don't play.
+        </p>
+      )}
+    </div>
+  )
 
   return (
     <div className="stack sign-player" style={{ gap: '.6rem' }}>

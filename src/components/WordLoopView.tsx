@@ -21,7 +21,9 @@ import { SignClipDialog } from './SignClipDialog'
 import { AvatarSoon } from './AvatarSoon'
 import { GrownUpGate } from './GrownUpGate'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
+import { useChosenAvatarId } from '../lib/sign/avatarChoice'
 import { takeClipResume } from '../lib/sign/clipAccess'
+import { DEFAULT_AVATAR_ID } from '../lib/sign/avatarChoice'
 import { CardPictureControls, useGrownUpAccount } from './CardPictureControls'
 import { phrasePhotoKey, photoKey } from '../lib/board/plan'
 import { pictogramFor } from '../lib/board/concepts'
@@ -41,7 +43,7 @@ export function lessonHeading(_word: string, lessonTitle?: string): string {
   return lessonTitle?.trim() || 'Sign & Trace'
 }
 
-function Media(props: { view: PanelView & { canAdd?: boolean }; speed: number; onEnded: () => void }) {
+function Media(props: { view: PanelView & { canAdd?: boolean }; speed: number; onEnded: () => void; avatarId?: string; word?: string }) {
   const { view } = props
   if (view.kind === 'letter' || view.kind === 'word' || view.kind === 'word-missing') {
     return <div className="stack" style={{ gap: '.4rem', alignItems: 'center' }}><SlBadge sl={view.signLanguage} /><MediaInner {...props} /></div>
@@ -52,7 +54,7 @@ function Media(props: { view: PanelView & { canAdd?: boolean }; speed: number; o
 /** A signer clip with no progress for this long is treated as ended, so a stalled video can never trap the lesson. */
 export const STALL_MS = 8000
 
-function MediaInner({ view, speed, onEnded }: { view: PanelView & { canAdd?: boolean }; speed: number; onEnded: () => void }) {
+function MediaInner({ view, speed, onEnded, avatarId, word }: { view: PanelView & { canAdd?: boolean }; speed: number; onEnded: () => void; avatarId?: string; word?: string }) {
   const ref = useRef<HTMLVideoElement>(null)
   useEffect(() => { if (ref.current) ref.current.playbackRate = speed }, [view, speed])
   // A clip that never loads, never starts (autoplay refused) or freezes must not hold the lesson: no progress for STALL_MS = it has "ended".
@@ -97,13 +99,14 @@ function MediaInner({ view, speed, onEnded }: { view: PanelView & { canAdd?: boo
   if (view.kind === 'word-missing') return (
     <div className="letter-card" role="img" aria-label={`${view.signLanguage} sign clip needed for ${view.word}`} data-testid="word-missing">
       <span className="badge">{view.signLanguage === 'ASL' ? 'sign clip needed' : `${view.signLanguage} clip not yet recorded`}</span>
-      <AvatarSoon word={view.word} avatarId={view.avatarId} size={88} />
+      <AvatarSoon word={view.word} avatarId={view.avatarId ?? DEFAULT_AVATAR_ID} size={88} />
       <p style={{ margin: 0 }} data-testid="sign-coming-soon">Sign video coming soon.{view.canAdd && <> <Link to="/signs">Add a recorded clip</Link></>}</p>
       {view.avatarId && <Link className="small-print" to="/my-avatar" data-testid="change-avatar-link">Change who signs</Link>}
     </div>
   )
   if (view.kind === 'speech') return <p className="phrase-text" aria-live="assertive" lang={view.lang}>🔊 {view.text}</p>
-  return <p className="muted">The sign panel plays after tracing.</p>
+  // Before tracing (and whenever no sign is playing): the kid's avatar stands in the sign square beside the word card.
+  return <AvatarSoon word={word} avatarId={avatarId ?? DEFAULT_AVATAR_ID} fill />
 }
 
 export interface WordLoopViewProps extends UseWordLoopOptions {
@@ -129,6 +132,7 @@ export const AUTO_NEXT_MS = 1800
 
 export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLabel, autoNext, ...opts }: WordLoopViewProps) {
   const { child: signChild } = useCurrentChild()
+  const chosenAvatarId = useChosenAvatarId(opts.childId ?? signChild?.id)
   const loop = useWordLoop(word, { ...opts, childId: opts.childId ?? signChild?.id, praiseFirst: opts.praiseFirst ?? autoNext, onLetterTraced: (l, i) => { opts.onLetterTraced?.(l, i); if (i >= word.replace(/[^A-Za-z]/g, '').length - 1 && loadSettings().celebrateAnimations !== false) setCheerCount((n) => n + 1) } })
   const { state, view } = loop
   const { langs, active } = useLanguages()
@@ -234,7 +238,7 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
         <section className="sign-panel" aria-label="Sign panel">
           <div className={`sign-stage-wrap${canEditClips ? ' is-editable' : ''}`}>
             <div className="sign-stage" aria-live="polite" data-testid="sign-stage">
-              <Media view={view.kind === 'word-missing' ? { ...view, canAdd: canEditClips } : view} speed={loop.speed} onEnded={loop.mediaEnded} />
+              <Media view={view.kind === 'word-missing' ? { ...view, canAdd: canEditClips } : view} speed={loop.speed} onEnded={loop.mediaEnded} avatarId={chosenAvatarId} word={word} />
             </div>
             {canContribute && (
               <button type="button" className="sign-stage-gate" data-testid="sign-contribute"

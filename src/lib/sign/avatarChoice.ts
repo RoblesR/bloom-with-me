@@ -1,3 +1,4 @@
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { getStore } from '../storage/store'
 import { getPoints } from '../progress/points'
 import { isAvatarUnlocked, isStarterAvatarId, getPickableAvatar } from './avatarUnlocks'
@@ -39,4 +40,16 @@ export async function setAvatarChoice(childId: string, avatarId: string, points?
   await getStore().set<AvatarChoice>(avatarChoiceKey(childId), { avatarId, chosenAt: Date.now() })
   version++
   listeners.forEach((f) => f())
+}
+
+/** The student's chosen avatar (cartoon boy when no student or no choice), kept up to date when the choice changes. */
+export function useChosenAvatarId(childId: string | null | undefined): string {
+  const v = useSyncExternalStore(onAvatarChoiceChange, avatarChoiceVersion, avatarChoiceVersion)
+  const [id, setId] = useState(DEFAULT_AVATAR_ID)
+  useEffect(() => {
+    let alive = true
+    effectiveAvatarId(childId).then((a) => { if (alive) setId(a) }).catch(() => { if (alive) setId(DEFAULT_AVATAR_ID) })
+    return () => { alive = false }
+  }, [childId, v])
+  return childId ? id : DEFAULT_AVATAR_ID
 }
