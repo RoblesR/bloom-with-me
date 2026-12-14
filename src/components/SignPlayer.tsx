@@ -3,6 +3,8 @@ import { familyClipVersion, onFamilyClipsChange } from '../lib/sign/familyClips'
 import { Link } from 'react-router-dom'
 import { defaultSignSource, planFingerspell, planSigns, type SignPlan } from '../lib/sign/signSource'
 import { recordClipUse } from '../lib/signers/store'
+import { useCurrentChild } from '../lib/profile/CurrentChild'
+import { avatarChoiceVersion, effectiveAvatarId, onAvatarChoiceChange } from '../lib/sign/avatarChoice'
 import { DEFAULT_SIGN_LANGUAGE, type SignLanguageCode } from '../lib/i18n/languages'
 import { LETTER_CARD_MS, loadSpeed, saveSpeed, SPEEDS, toSteps, type PlaybackStep, type SignSpeed } from '../lib/sign/steps'
 
@@ -29,20 +31,25 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
   const [speed, setSpeed] = useState<SignSpeed>(loadSpeed)
   const video = useRef<HTMLVideoElement>(null)
   const familyV = useSyncExternalStore(onFamilyClipsChange, familyClipVersion, familyClipVersion)
+  // The student's chosen avatar (changing it re-plans the signs).
+  const { child } = useCurrentChild()
+  const childId = child?.id
+  const avatarV = useSyncExternalStore(onAvatarChoiceChange, avatarChoiceVersion, avatarChoiceVersion)
   const doneRef = useRef(onDone)
   doneRef.current = onDone
 
   useEffect(() => {
     let alive = true
     const make = mode === 'fingerspell' ? planFingerspell : planSigns
-    make(text, defaultSignSource(), signLanguage).then((p) => {
+    ;(childId ? effectiveAvatarId(childId).catch(() => undefined) : Promise.resolve(undefined))
+      .then((avatarId) => make(text, defaultSignSource(), signLanguage, { avatarId })).then((p) => {
       if (!alive) return
       setPlan(p)
       setSteps(toSteps(p.items))
       setIdx(0)
     })
     return () => { alive = false }
-  }, [text, nonce, mode, signLanguage, familyV])
+  }, [text, nonce, mode, signLanguage, familyV, childId, avatarV])
 
   const step = steps[idx]
   const next = () => setIdx((i) => {

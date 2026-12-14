@@ -1,13 +1,14 @@
 import { AVATAR_MANIFEST, avatarForWord, getAvatar, type BuiltInAvatar } from '../lib/sign/avatars'
+import { getPickableAvatar } from '../lib/sign/avatarUnlocks'
 import { normalizeGloss } from '../lib/sign/gloss'
 import { isPlayable } from '../lib/sign/signSource'
 
 /**
- * Stand-in shown where a sign would play when no clip exists yet: the avatar's picture and a gentle label.
+ * Stand-in shown where a sign would play when no clip exists yet: the student's chosen avatar's picture (or a word-based one when no student is picked) and a gentle label.
  * It is a still picture. It never moves and never pretends to be signing.
  */
 export function AvatarSoon({ word, avatarId, size = 96, label = 'Sign coming soon' }: { word?: string; avatarId?: string; size?: number; label?: string }) {
-  const a: BuiltInAvatar = getAvatar(avatarId) ?? avatarForWord(word ?? '')
+  const a: BuiltInAvatar = getPickableAvatar(avatarId) ?? avatarForWord(word ?? '')
   return (
     <figure className="avatar-soon" data-testid="avatar-soon" data-avatar={a.id} style={{ margin: 0 }}>
       <img src={a.image} alt={a.alt} width={size} height={size} loading="lazy" decoding="async" style={{ width: size, height: size }} />

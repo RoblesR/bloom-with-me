@@ -884,6 +884,11 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
 /* Avatar stand-in where a sign would play: a still picture and a gentle label. */
 .avatar-soon { display: flex; flex-direction: column; align-items: center; gap: .3rem; }
 .avatar-soon img { border-radius: 50%; object-fit: cover; background: var(--gold); }
+.avatar-picker .avatar-option { min-width: 140px; align-items: center; }
+.avatar-picker .avatar-option.is-chosen { border-color: var(--forest); box-shadow: 0 0 0 3px var(--gold); }
+.avatar-picker .avatar-option img { border-radius: 50%; object-fit: cover; background: var(--gold); }
+.avatar-picker .avatar-option.is-locked { opacity: .65; cursor: default; }
+.avatar-lock { font-size: 2.4rem; line-height: 96px; width: 96px; height: 96px; text-align: center; border-radius: 50%; background: var(--gold); }
 .avatar-chip { display: inline-flex; align-items: center; gap: .35rem; }
 .avatar-chip img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
 .signer-photo.is-avatar { object-fit: cover; border-radius: 50%; }

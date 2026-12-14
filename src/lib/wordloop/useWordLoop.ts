@@ -11,13 +11,15 @@ import { stringsFor } from '../i18n/strings'
 import { GENERIC_PRAISE, loadPraiseLines } from '../i18n/praiseLines'
 import { translate } from '../i18n/translations'
 import { KID_RATE, speakOne } from '../i18n/voice'
+import { effectiveAvatarId } from '../sign/avatarChoice'
 
 /** What the sign panel shows right now. `signLanguage` labels every sign view (ASL, LSM, CSL). */
 export type PanelView =
   | { kind: 'idle' }
   | { kind: 'letter'; index: number; letter: string; clip: SignClip | null; signLanguage: SignLanguageCode }
   | { kind: 'word'; clip: SignClip; part: number; parts: number; signLanguage: SignLanguageCode }
-  | { kind: 'word-missing'; word: string; signLanguage: SignLanguageCode }
+  /** `avatarId`: the student's chosen avatar, shown as the still picture ("Sign coming soon"). */
+  | { kind: 'word-missing'; word: string; signLanguage: SignLanguageCode; avatarId?: string }
   | { kind: 'speech'; text: string; lang: string }
 
 export const WORD_MISSING_HOLD_MS = 1800
@@ -42,6 +44,8 @@ export interface UseWordLoopOptions {
   /** A specific verified clip for the whole word (featured-signer flashcards). null = force "sign clip needed". */
   wordClip?: SignClip | null
   source?: SignSource
+  /** The student whose chosen avatar performs avatar signs (and stands in on "Sign coming soon"). Without one, avatars rotate by word. */
+  childId?: string | null
   onComplete?: (word: string, run: number) => void
   /** Daily-set flow: celebration (praise) first, then the signer fingerspells and signs the word. */
   praiseFirst?: boolean
@@ -78,6 +82,8 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
     const source = optsRef.current.source ?? defaultSignSource()
     const settings = loadSettings()
     const plans = new Map<SignLanguageCode, Promise<LangPlan>>()
+    // The student's chosen avatar (cartoon boy if none saved). Looked up once, before any clip is picked.
+    const avatarP: Promise<string | undefined> = optsRef.current.childId ? effectiveAvatarId(optsRef.current.childId).catch(() => undefined) : Promise.resolve(undefined)
     const signLang = (lang: string): SignLanguageCode => (isLangCode(lang) ? signLanguageOf(lang) : DEFAULT_SIGN_LANGUAGE)
 
     /** Clips for this word in one sign language. Missing clips stay null: never borrowed from another language. */
@@ -85,7 +91,8 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
       let p = plans.get(sl)
       if (!p) {
         p = (async () => {
-          const fs = await planFingerspell(word, source, sl)
+          const avatarId = await avatarP
+          const fs = await planFingerspell(word, source, sl, { avatarId })
           const letterClips = fs.items.flatMap((it) => (it.type === 'clip' ? [it.clip] : it.type === 'fingerspell' ? it.letters.map((l) => l.clip) : []))
           let wordClips: SignClip[] | null
           const given = optsRef.current.wordClip
@@ -93,16 +100,16 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
             // A featured-signer clip is in one sign language; other languages use their own library.
             const fits = given && (given.signLanguage ?? DEFAULT_SIGN_LANGUAGE) === sl
             if (fits || sl === DEFAULT_SIGN_LANGUAGE) wordClips = fits && isPlayable(given) ? [given] : null
-            else wordClips = await wordFromLibrary(sl)
-          } else wordClips = await wordFromLibrary(sl)
+            else wordClips = await wordFromLibrary(sl, avatarId)
+          } else wordClips = await wordFromLibrary(sl, avatarId)
           return { letterClips, wordClips }
         })()
         plans.set(sl, p)
       }
       return p
     }
-    const wordFromLibrary = async (sl: SignLanguageCode) => {
-      const sp = await planSigns(word.toLowerCase(), source, sl)
+    const wordFromLibrary = async (sl: SignLanguageCode, avatarId?: string) => {
+      const sp = await planSigns(word.toLowerCase(), source, sl, { avatarId })
       return sp.items.length && sp.items.every((i) => i.type === 'clip') ? sp.items.map((i) => (i as { clip: SignClip }).clip) : null
     }
 
@@ -136,7 +143,7 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
           const sl = signLang(lang)
           const { wordClips } = await planFor(sl)
           if (ctx.signal.aborted) return
-          if (!wordClips) { setView({ kind: 'word-missing', word: w, signLanguage: sl }); await hold(WORD_MISSING_HOLD_MS / ctx.speed, ctx.signal); return }
+          if (!wordClips) { setView({ kind: 'word-missing', word: w, signLanguage: sl, avatarId: await avatarP }); await hold(WORD_MISSING_HOLD_MS / ctx.speed, ctx.signal); return }
           for (let p = 0; p < wordClips.length && !ctx.signal.aborted; p++) {
             const clip = wordClips[p]
             if (clip.signerId) recordClipUse(clip.signerId)

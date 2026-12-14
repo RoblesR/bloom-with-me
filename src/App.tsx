@@ -16,6 +16,7 @@ import { Login } from './pages/Login'
 import { SignerLogin } from './pages/SignerLogin'
 import { KidsSignIn } from './pages/KidsSignIn'
 import { Profiles } from './pages/Profiles'
+import { MyAvatar } from './pages/MyAvatar'
 import { Review } from './pages/Review'
 import { MeetSigners } from './pages/MeetSigners'
 import { Flashcards } from './pages/Flashcards'
@@ -51,6 +52,7 @@ const nav: NavItem[] = [
   { to: '/trace', label: 'Trace & sign' },
   { to: '/homework', label: 'Homework' },
   { to: '/signers', label: 'Meet our signers' },
+  { to: '/my-avatar', label: 'My signer' },
 ]
 const parentNav: NavItem[] = [
   { to: '/profiles', label: 'Children' },
@@ -261,6 +263,7 @@ export default function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/kids" element={<KidsSignIn />} />
             <Route path="/profiles" element={<Profiles />} />
+            <Route path="/my-avatar" element={<MyAvatar />} />
             <Route path="/signers" element={<MeetSigners />} />
             <Route path="/signers/:signerId/sessions/:sessionId" element={<Flashcards />} />
             <Route path="/review" element={parent ? <Review /> : <Login />} />

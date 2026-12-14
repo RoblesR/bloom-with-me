@@ -97,8 +97,9 @@ function MediaInner({ view, speed, onEnded }: { view: PanelView & { canAdd?: boo
   if (view.kind === 'word-missing') return (
     <div className="letter-card" role="img" aria-label={`${view.signLanguage} sign clip needed for ${view.word}`} data-testid="word-missing">
       <span className="badge">{view.signLanguage === 'ASL' ? 'sign clip needed' : `${view.signLanguage} clip not yet recorded`}</span>
-      <AvatarSoon word={view.word} size={88} />
+      <AvatarSoon word={view.word} avatarId={view.avatarId} size={88} />
       <p style={{ margin: 0 }} data-testid="sign-coming-soon">Sign video coming soon.{view.canAdd && <> <Link to="/signs">Add a recorded clip</Link></>}</p>
+      {view.avatarId && <Link className="small-print" to="/my-avatar" data-testid="change-avatar-link">Change who signs</Link>}
     </div>
   )
   if (view.kind === 'speech') return <p className="phrase-text" aria-live="assertive" lang={view.lang}>🔊 {view.text}</p>
@@ -127,7 +128,8 @@ const wordPictureCard = (word: string) => ({ label: word.toLowerCase(), pictogra
 export const AUTO_NEXT_MS = 1800
 
 export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLabel, autoNext, ...opts }: WordLoopViewProps) {
-  const loop = useWordLoop(word, { ...opts, praiseFirst: opts.praiseFirst ?? autoNext, onLetterTraced: (l, i) => { opts.onLetterTraced?.(l, i); if (i >= word.replace(/[^A-Za-z]/g, '').length - 1 && loadSettings().celebrateAnimations !== false) setCheerCount((n) => n + 1) } })
+  const { child: signChild } = useCurrentChild()
+  const loop = useWordLoop(word, { ...opts, childId: opts.childId ?? signChild?.id, praiseFirst: opts.praiseFirst ?? autoNext, onLetterTraced: (l, i) => { opts.onLetterTraced?.(l, i); if (i >= word.replace(/[^A-Za-z]/g, '').length - 1 && loadSettings().celebrateAnimations !== false) setCheerCount((n) => n + 1) } })
   const { state, view } = loop
   const { langs, active } = useLanguages()
   const [celebrating, setCelebrating] = useState(false)

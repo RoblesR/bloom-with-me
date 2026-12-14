@@ -7,10 +7,16 @@ import type { SignClip, SignManifest } from './types'
 import { DEFAULT_SIGN_LANGUAGE, isSignLanguage, type SignLanguageCode } from '../i18n/languages'
 
 /** Anything that can turn a gloss into a real recorded clip in one sign language. */
+/** Playback preferences for one student. */
+export interface ResolveOptions {
+  /** The student's chosen avatar: when several avatar clips could play, this avatar's clip is picked first. Never overrides a real clip. */
+  avatarId?: string | null
+}
+
 export interface SignSource {
   readonly id: string
   /** Only clips in `signLanguage` (default ASL) are returned: never a clip from another sign language. */
-  resolve(gloss: string, signLanguage?: SignLanguageCode): Promise<SignClip | null>
+  resolve(gloss: string, signLanguage?: SignLanguageCode, opts?: ResolveOptions): Promise<SignClip | null>
   list(): Promise<SignClip[]>
 }
 
@@ -39,10 +45,10 @@ export class ManifestSignSource implements SignSource {
       this.byGloss.set(k, [...(this.byGloss.get(k) ?? []), c])
     }
   }
-  async resolve(gloss: string, signLanguage?: SignLanguageCode) {
+  async resolve(gloss: string, signLanguage?: SignLanguageCode, opts?: ResolveOptions) {
     const id = parseClipId(gloss, signLanguage)
     const all = this.byGloss.get(clipId(id.signLanguage, id.gloss)) ?? []
-    return pickBestClip(all)
+    return pickBestClip(all, opts?.avatarId)
   }
   async list() { return [...this.manifest.clips] }
 }
@@ -127,9 +133,10 @@ export const avatarManifestSource = () => new ManifestSignSource(AVATAR_MANIFEST
  * Fallback order for one gloss: 1) a playable real recording (verified, licensed), 2) a playable avatar-performed clip
  * (one of the four built-in avatars, made from Ricardo's own hand clip), 3) any other verified clip (the policy will
  * still refuse it), 4) anything else. Real recordings always win over avatar clips.
+ * Among playable avatar clips, the one by `preferAvatarId` (the student's chosen avatar) comes first.
  */
-export function pickBestClip(clips: SignClip[]): SignClip | null {
-  const rank = (c: SignClip) => { const ok = refusalReason(c) === null; return ok && !c.avatar ? 0 : ok ? 1 : c.verified ? 2 : 3 }
+export function pickBestClip(clips: SignClip[], preferAvatarId?: string | null): SignClip | null {
+  const rank = (c: SignClip) => { const ok = refusalReason(c) === null; return ok && !c.avatar ? 0 : ok ? (preferAvatarId && c.avatar?.avatarId === preferAvatarId ? 1 : 1.5) : c.verified ? 2 : 3 }
   let best: SignClip | null = null
   for (const c of clips) if (!best || rank(c) < rank(best)) best = c
   return best
@@ -140,7 +147,7 @@ export class CompositeSignSource implements SignSource {
   readonly id = 'composite'
   sources: SignSource[]
   constructor(sources: SignSource[]) { this.sources = sources }
-  async resolve(gloss: string, signLanguage?: SignLanguageCode) {
+  async resolve(gloss: string, signLanguage?: SignLanguageCode, opts?: ResolveOptions) {
     const id = parseClipId(gloss, signLanguage)
     // A family's own override comes first: its recording replaces the library clip, and "hidden" removes it for this family only.
     for (const s of this.sources) {
@@ -148,9 +155,9 @@ export class CompositeSignSource implements SignSource {
       const o = await s.resolve(id.gloss, id.signLanguage)
       if (o) return isHiddenByFamily(o) ? null : o
     }
-    const found = ((await Promise.all(this.sources.filter((s) => s.id !== 'family-overrides').map((s) => s.resolve(id.gloss, id.signLanguage)))).filter(Boolean) as SignClip[])
+    const found = ((await Promise.all(this.sources.filter((s) => s.id !== 'family-overrides').map((s) => s.resolve(id.gloss, id.signLanguage, opts)))).filter(Boolean) as SignClip[])
       .filter((c) => clipSignLanguage(c) === id.signLanguage) // belt and braces: never cross sign languages
-    return pickBestClip(found)
+    return pickBestClip(found, opts?.avatarId)
   }
   async list() { return (await Promise.all(this.sources.map((s) => s.list()))).flat() }
 }
@@ -202,13 +209,13 @@ export interface SignPlan {
 }
 
 /** Phrase -> gloss -> real clips, with honest fingerspelling fallback. Never fabricates a sign. */
-export async function planSigns(phrase: string, source: SignSource = defaultSignSource(), signLanguage: SignLanguageCode = DEFAULT_SIGN_LANGUAGE): Promise<SignPlan> {
+export async function planSigns(phrase: string, source: SignSource = defaultSignSource(), signLanguage: SignLanguageCode = DEFAULT_SIGN_LANGUAGE, opts?: ResolveOptions): Promise<SignPlan> {
   const gloss = toGloss(phrase)
   const items: PlaybackItem[] = []
   const missing: string[] = []
   const refused: SignPlan['refused'] = []
   const playable = async (g: string) => {
-    const raw = await source.resolve(g, signLanguage)
+    const raw = await source.resolve(g, signLanguage, opts)
     const c = raw && clipSignLanguage(raw) === signLanguage ? raw : null
     if (c && !isPlayable(c)) refused.push({ gloss: normalizeGloss(g), reason: refusalReason(c)! })
     return isPlayable(c) ? c : null
@@ -230,10 +237,10 @@ export async function planSigns(phrase: string, source: SignSource = defaultSign
 }
 
 /** Fingerspell a word letter by letter (used by tracing). Missing letter clips are reported, never faked. */
-export async function planFingerspell(word: string, source: SignSource = defaultSignSource(), signLanguage: SignLanguageCode = DEFAULT_SIGN_LANGUAGE): Promise<SignPlan> {
+export async function planFingerspell(word: string, source: SignSource = defaultSignSource(), signLanguage: SignLanguageCode = DEFAULT_SIGN_LANGUAGE, opts?: ResolveOptions): Promise<SignPlan> {
   const refused: SignPlan['refused'] = []
   const letters = await Promise.all(fingerspellLetters(word).map(async (letter) => {
-    const raw = await source.resolve(`FS-${letter}`, signLanguage)
+    const raw = await source.resolve(`FS-${letter}`, signLanguage, opts)
     const c = raw && clipSignLanguage(raw) === signLanguage ? raw : null
     if (c && !isPlayable(c)) refused.push({ gloss: `FS-${letter}`, reason: refusalReason(c)! })
     return { letter, clip: isPlayable(c) ? c : null }
