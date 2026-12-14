@@ -85,6 +85,62 @@
         "avatarId": "bloom-boy-cartoon",
         "sourceClip": "ricardo-hand-clips/05-W.mp4"
       }
+    },
+    {
+      "gloss": "FS-L",
+      "videoUrl": "/avatar-clips/L-bloom-boy-cartoon.mp4",
+      "signer": "Bloom Boy",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-boy-cartoon",
+        "sourceClip": "ricardo-hand-clips/21-L.mp4"
+      }
+    },
+    {
+      "gloss": "FS-D",
+      "videoUrl": "/avatar-clips/D-bloom-boy-cartoon.mp4",
+      "signer": "Bloom Boy",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-boy-cartoon",
+        "sourceClip": "ricardo-hand-clips/12-D.mp4"
+      }
+    },
+    {
+      "gloss": "FS-F",
+      "videoUrl": "/avatar-clips/F-bloom-boy-cartoon.mp4",
+      "signer": "Bloom Boy",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-boy-cartoon",
+        "sourceClip": "ricardo-hand-clips/14-F.mp4"
+      }
+    },
+    {
+      "gloss": "FS-C",
+      "videoUrl": "/avatar-clips/C-bloom-boy-cartoon.mp4",
+      "signer": "Bloom Boy",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-boy-cartoon",
+        "sourceClip": "ricardo-hand-clips/11-C.mp4"
+      }
     }
   ],
   "wanted": []
