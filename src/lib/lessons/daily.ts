@@ -4,6 +4,7 @@ import { listCustomWords, type CustomWord } from './customWords'
 import { getNumbersMax, numbersPool } from './numbers'
 import { ABC_PAIRS, abcPairLabel } from './abc'
 import { sharedWords } from '../shared/sharedCards'
+import { isLibraryOnlyWord } from '../shared/libraryWords'
 
 /** The subjects a teacher can choose. All use the same day-set / auto-advance / readiness flow. */
 export type Subject = 'words' | 'numbers' | 'abc'
@@ -51,7 +52,7 @@ export function poolWords(custom: CustomWord[] = [], shared: string[] = []): str
 }
 export async function loadPool(subject: Subject = 'words'): Promise<string[]> {
   if (subject === 'abc') return [...ABC_PAIRS]
-  return subject === 'numbers' ? numbersPool(await getNumbersMax()) : poolWords(await listCustomWords(), sharedWords())
+  return subject === 'numbers' ? numbersPool(await getNumbersMax()) : poolWords(await listCustomWords(), sharedWords().filter((w) => !isLibraryOnlyWord(w)))
 }
 
 export function dayKey(d = new Date()): string {

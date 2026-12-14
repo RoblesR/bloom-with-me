@@ -57,7 +57,9 @@ export interface SharedCardsBackend {
   media(path: string): Promise<Blob | null>
 }
 
-export const cleanSharedWord = (s: string) => s.toUpperCase().replace(/[^A-Z ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24)
+/** The shared_cards.word column allows up to 24 letters (a database check). */
+export const MAX_SHARED_WORD = 24
+export const cleanSharedWord = (s: string) => s.toUpperCase().replace(/[^A-Z ]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_SHARED_WORD)
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z]/g, '')
 
 /** Why a card cannot be saved/published yet (null = fine). A definition is required before Publish. */

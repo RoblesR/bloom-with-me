@@ -63,8 +63,10 @@ const title = (w: string) => w.charAt(0) + w.slice(1).toLowerCase()
 /** Cards for one subgroup: the shared library's cards for it, then the starter cards, minus any the family already has saved. */
 export function foodItemsFor(group: FoodGroupId, savedTexts: string[] = [], shared: SharedFoodLike[] = []): FoodItem[] {
   const have = new Set(savedTexts.map(same))
+  // A shared card for a starter card (Water, Hot dog...) keeps the starter's own picture until it has a photo.
+  const starterPictogram = (text: string): PictogramId => FOOD_ITEMS.find((f) => same(f.text) === same(text))?.pictogram ?? 'food'
   const fromShared = shared.filter((c) => c.category === group && !have.has(same(c.word)))
-    .map((c) => ({ id: `shared:${c.id}`, text: title(c.word), group, pictogram: 'food' as PictogramId }))
+    .map((c) => ({ id: `shared:${c.id}`, text: title(c.word), group, pictogram: starterPictogram(c.word) }))
   const taken = new Set([...have, ...fromShared.map((f) => same(f.text))])
   return [...fromShared, ...FOOD_ITEMS.filter((f) => f.group === group && !taken.has(same(f.text)))]
 }

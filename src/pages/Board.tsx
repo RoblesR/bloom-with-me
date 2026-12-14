@@ -11,6 +11,7 @@ import { mainSubject } from '../lib/board/subject'
 import { useAppMode } from '../lib/mode/appMode'
 import { FOOD_GROUPS, foodGroupOf, foodItemsFor, isFoodGroup, type FoodGroupId } from '../lib/board/foodGroups'
 import { useSharedCards } from '../lib/shared/sharedCards'
+import { isLibraryOnlyWord } from '../lib/shared/libraryWords'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { ConfusionDetector, logConfusion } from '../lib/confusion/confusion'
 import { planOutput } from '../lib/board/plan'
@@ -110,7 +111,8 @@ export function Board() {
 
   const shared = useSharedCards().filter((c) => c.published)
   const sharedFood = shared.filter((c) => isFoodGroup(c.category))
-  const sharedOther = shared.filter((c) => !isFoodGroup(c.category))
+  // A built-in non-Food card (dog, one, a starter phrase...) saved in the library only adds media to the card that already exists; it is not a second card.
+  const sharedOther = shared.filter((c) => !isFoodGroup(c.category) && !isLibraryOnlyWord(c.word))
   /** A saved card whose word is a shared Food card goes to that card's subgroup. */
   const sharedFoodWord = (text: string) => { const c = sharedFood.find((x) => x.word === text.trim().toUpperCase()); return c ? c.category as FoodGroupId : undefined }
   const pictureId = (text: string) => mainSubject(text, sex)?.pictogram ?? pictogramFor(text, sex)

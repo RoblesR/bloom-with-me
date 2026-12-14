@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSession } from '../lib/auth/Session'
 import { isCreator } from '../lib/board/creator'
 import { compressImage } from '../lib/board/compressImage'
@@ -14,6 +14,7 @@ import {
   type SharedCard, type SharedCardFiles, type SharedCardInput, type SharedCategory,
 } from '../lib/shared/sharedCards'
 import { foodGroupOf } from '../lib/board/foodGroups'
+import { LIBRARY_GROUPS, mergeLibrary, type LibraryEntry, type LibraryGroupId } from '../lib/shared/library'
 
 /** Only the Bloom creator account sees shared-library controls (the database refuses everyone else anyway). */
 export function useIsCreator() { return isCreator(useSession().parent) }
@@ -135,16 +136,41 @@ export function SharedCardDialog({ draft, onClose }: { draft: Draft; onClose: ()
   )
 }
 
-/** Creator page: every shared card with edit, publish/unpublish and delete. */
+/** Build the dialog draft for a card: an existing shared_cards row, or a built-in card that has no row yet (saving creates the row). */
+export function draftForEntry(e: LibraryEntry): Draft {
+  if (e.row) { const c = e.row; return { existing: c, input: { id: c.id, word: c.word, es: c.es, definition: c.definition, category: c.category, published: c.published, signSigner: c.signSigner, signLicense: c.signLicense, signVerified: c.signVerified }, files: {} } }
+  return { input: { word: e.word, es: e.es, definition: e.definition, category: e.category, published: true }, files: {} }
+}
+
+type MediaFilter = 'all' | 'no-photo' | 'no-clip' | 'has-media'
+
+/** Creator page: the WHOLE card library (built-in cards and shared_cards rows) with search and filters. Every card opens the same Edit dialog (photo + clip). Rows also get publish/unpublish and delete. */
 export function SharedLibraryPage() {
   const creator = useIsCreator()
   const cards = useSharedCards()
   const [draft, setDraft] = useState<Draft | null>(null)
   const [error, setError] = useState('')
+  const [search, setSearch] = useState('')
+  const [group, setGroup] = useState<'all' | LibraryGroupId>('all')
+  const [media, setMedia] = useState<MediaFilter>('all')
   useEffect(() => { void refreshSharedCards() }, [])
+  const entries = useMemo(() => mergeLibrary(cards), [cards])
   if (!creator) return <div className="card"><h1>Shared cards</h1><p>Only the Bloom creator can manage the shared library.</p></div>
   const be = getSharedCardsBackend()
   const act = async (fn: () => Promise<void>) => { try { await fn(); await refreshSharedCards(); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'That did not work.') } }
+  const q = search.trim().toLowerCase()
+  const shown = entries.filter((e) => {
+    if (group !== 'all' && e.group !== group) return false
+    if (q && !(e.display.toLowerCase().includes(q) || e.word.toLowerCase().includes(q) || (e.es ?? '').toLowerCase().includes(q))) return false
+    const hasPhoto = !!e.row?.photoPath, hasClip = !!e.row?.animationPath
+    if (media === 'no-photo') return !hasPhoto
+    if (media === 'no-clip') return !hasClip
+    if (media === 'has-media') return hasPhoto || hasClip
+    return true
+  })
+  const countIn = (g: LibraryGroupId) => entries.filter((e) => e.group === g).length
+  const withPhoto = entries.filter((e) => e.row?.photoPath).length
+  const withClip = entries.filter((e) => e.row?.animationPath).length
   return (
     <div className="stack" data-testid="shared-library">
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
@@ -152,20 +178,51 @@ export function SharedLibraryPage() {
         <button type="button" className="btn" disabled={!be} onClick={() => setDraft({ input: { word: '', definition: '', category: 'fruits', published: true }, files: {} })}>＋ New shared card</button>
       </div>
       {!be && <p className="notice">Sign in to the cloud to manage shared cards.</p>}
+      <p className="muted" style={{ margin: 0 }} data-testid="library-summary">{entries.length} cards in the library · {withPhoto} with a photo · {withClip} with a video clip. Every card can get a photo and a clip: tap Edit.</p>
+      <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-end' }} role="search">
+        <label>Search<input type="search" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search cards" placeholder="water, dog, seven…" /></label>
+        <label>Group
+          <select value={group} onChange={(e) => setGroup(e.target.value as 'all' | LibraryGroupId)} aria-label="Show group">
+            <option value="all">All groups ({entries.length})</option>
+            {LIBRARY_GROUPS.filter((g) => countIn(g.id) > 0).map((g) => <option key={g.id} value={g.id}>{g.label} ({countIn(g.id)})</option>)}
+          </select>
+        </label>
+        <label>Show
+          <select value={media} onChange={(e) => setMedia(e.target.value as MediaFilter)} aria-label="Show cards">
+            <option value="all">All cards</option><option value="no-photo">Missing a photo</option><option value="no-clip">Missing a video clip</option><option value="has-media">Has a photo or clip</option>
+          </select>
+        </label>
+      </div>
       {error && <p role="alert">{error}</p>}
-      <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>
-        {[...cards].sort((a, b) => a.word.localeCompare(b.word)).map((c) => (
-          <li key={c.id} className="card row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }} data-testid="shared-row">
-            <span><strong>{c.word.toLowerCase()}</strong>{c.es ? ` · ${c.es}` : ''} · {SHARED_CATEGORIES.find((x) => x.id === c.category)?.label} · <span className="badge">{c.published ? 'Published' : 'Draft'}</span></span>
-            <MediaChecks photo={!!c.photoPath} clip={!!c.animationPath} />
-            <span className="row" style={{ gap: '.3rem' }}>
-              <button type="button" className="btn small secondary" onClick={() => setDraft({ existing: c, input: { id: c.id, word: c.word, es: c.es, definition: c.definition, category: c.category, published: c.published, signSigner: c.signSigner, signLicense: c.signLicense, signVerified: c.signVerified }, files: {} })}>Edit<span className="sr-only"> {c.word}</span></button>
-              <button type="button" className="btn small secondary" onClick={() => act(() => be!.setPublished(c.id, !c.published))}>{c.published ? 'Unpublish' : 'Publish'}<span className="sr-only"> {c.word}</span></button>
-              <button type="button" className="btn small secondary" onClick={() => { if (window.confirm(`Delete the shared card “${c.word.toLowerCase()}” for every family?`)) void act(() => be!.remove(c.id)) }}>Delete<span className="sr-only"> {c.word}</span></button>
-            </span>
-          </li>
-        ))}
-      </ul>
+      {shown.length === 0 && <p className="muted" data-testid="library-empty">No cards match.</p>}
+      {LIBRARY_GROUPS.filter((g) => shown.some((e) => e.group === g.id)).map((g) => (
+        <section key={g.id} className="stack" aria-label={g.label} data-testid={'library-group-' + g.id} style={{ gap: '.5rem' }}>
+          <h2 style={{ margin: 0 }}>{g.label} <span className="muted">({shown.filter((e) => e.group === g.id).length})</span></h2>
+          <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+            {shown.filter((e) => e.group === g.id).map((e) => {
+              const c = e.row
+              const edit = <button type="button" className="btn small secondary" onClick={() => setDraft(draftForEntry(e))}>Edit<span className="sr-only"> {e.display}</span></button>
+              if (!c) return (
+                <li key={e.word + e.display} className="card row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }} data-testid="library-row" data-blocked={e.blocked ? 'true' : undefined}>
+                  <span><strong>{e.display}</strong>{e.es ? ` · ${e.es}` : ''} · <span className="badge">{e.blocked ? 'Needs a database change' : 'Built-in · no photo or clip yet'}</span>{e.blocked && <span className="muted small-print" style={{ display: 'block' }}>{e.blocked}</span>}</span>
+                  {!e.blocked && <span className="row" style={{ gap: '.3rem' }}>{edit}</span>}
+                </li>
+              )
+              return (
+                <li key={c.id} className="card row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }} data-testid="shared-row">
+                  <span><strong>{e.display}</strong>{c.es ? ` · ${c.es}` : ''} · {SHARED_CATEGORIES.find((x) => x.id === c.category)?.label} · <span className="badge">{c.published ? 'Published' : 'Draft'}</span></span>
+                  <MediaChecks photo={!!c.photoPath} clip={!!c.animationPath} />
+                  <span className="row" style={{ gap: '.3rem' }}>
+                    {edit}
+                    <button type="button" className="btn small secondary" onClick={() => act(() => be!.setPublished(c.id, !c.published))}>{c.published ? 'Unpublish' : 'Publish'}<span className="sr-only"> {c.word}</span></button>
+                    <button type="button" className="btn small secondary" onClick={() => { if (window.confirm(`Delete the shared card “${c.word.toLowerCase()}” for every family?`)) void act(() => be!.remove(c.id)) }}>Delete<span className="sr-only"> {c.word}</span></button>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
       {draft && <SharedCardDialog draft={draft} onClose={() => setDraft(null)} />}
     </div>
   )
