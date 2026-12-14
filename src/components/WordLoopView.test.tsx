@@ -7,6 +7,7 @@ import { LETTER_CARD_MS } from '../lib/sign/steps'
 import { WORD_MISSING_HOLD_MS } from '../lib/wordloop/useWordLoop'
 import type { SignSource } from '../lib/sign/signSource'
 import type { SignClip } from '../lib/sign/types'
+import { traceLetter, finishLetterSign, traceWordLetters } from '../test/traceLetter'
 
 // Tracing itself is covered by the tracer tests; here a button stands in for "letter traced".
 vi.mock('./WordTraceLine', () => ({
@@ -44,37 +45,39 @@ async function mount(word: string, extra: { speed?: number; onComplete?: (w: str
 }
 async function traceWord(letters: string) {
   for (const l of letters) {
-    expect(stage()).not.toContainElement(document.querySelector('video')) // no fingerspelling while tracing
+    expect(stage()).not.toContainElement(document.querySelector('video')) // no sign while a letter is being traced
     expect(spoken).toEqual([])
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: `trace ${l}` })); await vi.advanceTimersByTimeAsync(0) })
+    await traceLetter(l) // tracing the letter, then its sign plays and finishes
   }
 }
 
 describe('WordLoopView (real sign panel)', () => {
-  it('APPLE with missing clips: trace all, then A(clip) P(clip) P(clip) L(card) E(card), praise, "sign clip needed", "Apple"', async () => {
+  it('APPLE with missing clips: each letter sign right after that letter is traced: A(clip) P(clip) P(clip) L(card) E(card); then praise, "sign clip needed", "Apple"', async () => {
     const done = vi.fn()
     const next = vi.fn()
     await mount('APPLE', { onComplete: done, onNext: next })
-    await traceWord('APPLE')
     const seen: string[] = []
-    // A, P, P: verified letter clips; each waits for its "ended" event
-    for (const [i, l] of [[0, 'A'], [1, 'P'], [2, 'P']] as const) {
+    const trace = async (l: string) => { await act(async () => { fireEvent.click(screen.getByRole('button', { name: `trace ${l}` })); await vi.advanceTimersByTimeAsync(0) }); await tick(0) }
+    // A, P, P: verified letter clips play right after that letter is traced, and each waits for its "ended" event
+    for (const l of ['A', 'P', 'P']) {      expect(stage()).not.toContainElement(document.querySelector('video')) // nothing plays before the trace is finished
+      await trace(l)
       const v = screen.getByTestId('letter-clip') as HTMLVideoElement
       expect(v.getAttribute('src')).toContain(`FS-${l}`)
       expect(current()).toBe(l)
-      expect(document.querySelectorAll('.word-progress span')[i]).toHaveAttribute('aria-current', 'true')
       await tick(5000) // no ended event yet: still on this letter (under the timeout)
       expect(screen.getByTestId('letter-clip').getAttribute('src')).toContain(`FS-${l}`)
       seen.push(`clip ${l}`)
       await act(async () => { fireEvent.ended(screen.getByTestId('letter-clip')); await vi.advanceTimersByTimeAsync(300) })
+      await finishLetterSign()
     }
-    // L, E: no clip -> labeled letter card for LETTER_CARD_MS
+    // L, E: no clip -> labeled letter card right after that letter is traced
     for (const l of ['L', 'E']) {
+      await trace(l)
       expect(stage()).toHaveTextContent('letter clip needed')
       expect(screen.getByRole('img', { name: `Fingerspell letter ${l}. Letter clip needed.` })).toBeInTheDocument()
       expect(current()).toBe(l)
       seen.push(`card ${l}`)
-      await tick(LETTER_CARD_MS + 300)
+      await finishLetterSign()
     }
     expect(spoken).toEqual(['You just spelled apple, great job!'])
     expect(screen.queryByTestId('word-missing')).toBeNull() // the sign waits for praise to finish
@@ -124,14 +127,15 @@ describe('WordLoopView (real sign panel)', () => {
 
   it('slow mode: letter cards are held twice as long and clips play at 0.5x', async () => {
     await mount('PE', { speed: 0.5 })
-    await traceWord('PE')
+    await traceLetter('P', { finishSign: false }) // P's sign plays right after P is traced
     expect((screen.getByTestId('letter-clip') as HTMLVideoElement).playbackRate).toBe(0.5)
     await act(async () => { fireEvent.ended(screen.getByTestId('letter-clip')); await vi.advanceTimersByTimeAsync(600) })
-    expect(current()).toBe('E')
-    await tick(LETTER_CARD_MS) // normal speed would be done by now
-    expect(current()).toBe('E')
+    expect(current()).toBe('E') // next letter to trace
+    await traceLetter('E', { finishSign: false }) // E's letter card (no clip) shows right after E is traced
+    expect(stage()).toHaveTextContent('letter clip needed')
+    await tick(2 * LETTER_CARD_MS - 100) // twice as long at 0.5x: not done yet
     expect(spoken).toEqual([])
-    await tick(LETTER_CARD_MS + 100)
+    await tick(400)
     expect(spoken).toEqual(['You just spelled pe, great job!'])
   })
 
@@ -192,8 +196,7 @@ describe('lesson title and celebration', () => {
     await mount('DOG')
     const art = () => screen.getByTestId('word-card-art')
     expect(art()).not.toHaveClass('is-celebrating')
-    await traceWord('DOG')
-    await tick(3 * (LETTER_CARD_MS + 300))
+    await traceWord('DOG') // each letter's sign played right after its trace; praise follows
     expect(spoken[0]).toMatch(/great job/i)
     expect(art()).toHaveClass('is-celebrating')
     await tick(1600)

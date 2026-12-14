@@ -5,6 +5,7 @@ import { Trace, TRACE_WORDS, nextTraceWord } from './Trace'
 import { Layout } from '../components/Layout'
 import { MemoryStore, setStore } from '../lib/storage/store'
 import { chooseNextSet } from '../lib/lessons/daily'
+import { finishLetterSign } from '../test/traceLetter'
 
 vi.mock('../components/WordTraceLine', () => ({
   WordTraceLine: ({ letters, index, onComplete }: { letters: string[]; index: number; onComplete: () => void }) =>
@@ -29,6 +30,7 @@ async function traceCurrentWord() {
     const b = screen.queryByRole('button', { name: /^trace [A-Za-z]$/ })
     if (!b) break
     await act(async () => { fireEvent.click(b); await vi.advanceTimersByTimeAsync(0) })
+    await finishLetterSign() // that letter's sign plays right after its trace
   }
 }
 const shownWord = () => screen.getByRole('article').getAttribute('aria-label')

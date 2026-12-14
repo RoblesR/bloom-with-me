@@ -11,6 +11,7 @@ import type { ChildProfile } from '../lib/profile/types'
 import type { SignSource } from '../lib/sign/signSource'
 import type { SignClip } from '../lib/sign/types'
 import { LETTER_CARD_MS } from '../lib/sign/steps'
+import { traceLetter, finishLetterSign } from '../test/traceLetter'
 
 // Tracing itself is covered by the tracer tests; here a button stands in for "letter traced".
 vi.mock('./WordTraceLine', () => ({
@@ -67,11 +68,15 @@ describe('the sign square beside the word card (WordLoopView: Trace & sign, Home
   it('after tracing, the fingerspelled letter clips still play in that square, then a verified word clip plays', async () => {
     const dog: SignSource = { id: 'dog', resolve: async (g) => (g === 'DOG' ? clip('DOG') : ['FS-D', 'FS-O', 'FS-G'].includes(g) ? clip(g, { kind: 'fingerspell' }) : null), list: async () => [] }
     const stage = await mount('DOG', null, dog)
-    for (const l of 'DOG') await act(async () => { fireEvent.click(screen.getByRole('button', { name: `trace ${l}` })); await vi.advanceTimersByTimeAsync(0) })
-    await tick()
-    expect(stage.querySelector('video[data-testid="letter-clip"]')).not.toBeNull()
-    expect(within(stage).queryByTestId('avatar-soon')).toBeNull()
-    for (let i = 0; i < 3; i++) { await act(async () => { const v = stage.querySelector('video'); if (v) fireEvent.ended(v); await vi.advanceTimersByTimeAsync(0) }); await tick(LETTER_CARD_MS + 300) }
+    // Before any trace: the avatar stands in, no clip.
+    expect(within(stage).getByTestId('avatar-soon')).toBeInTheDocument()
+    for (const l of 'DOG') {
+      await traceLetter(l, { finishSign: false })
+      // right after this letter is traced, its sign clip plays in the square
+      expect(stage.querySelector('video[data-testid="letter-clip"]')?.getAttribute('src')).toBe(`https://cdn.example/FS-${l}.mp4`)
+      expect(within(stage).queryByTestId('avatar-soon')).toBeNull()
+      await finishLetterSign()
+    }
     await tick(3 * (LETTER_CARD_MS + 300))
     await act(async () => { const f = pendingSpeech; pendingSpeech = null; f?.(); await vi.advanceTimersByTimeAsync(0) })
     await tick()

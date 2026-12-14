@@ -97,6 +97,11 @@ export interface WordLoopOptions {
    * The app uses LETTER_HOLD_MS (3 seconds); default here is 0 (no hold). The last letter goes straight on to the word flow.
    */
   letterHoldMs?: number
+  /**
+   * Ricardo: each letter's sign plays right after that letter's trace is finished (never before), as the response to it.
+   * Then the end-of-word fingerspelling pass is skipped on the first run (Replay still fingerspells the whole word).
+   */
+  signEachLetter?: boolean
   /** Override SIGN_LANGUAGE_FOLLOWS_SPOKEN (tests, or a future settings toggle). */
   signLanguageFollowsSpoken?: boolean
   onChange?: (s: LoopState) => void
@@ -160,6 +165,7 @@ export class WordLoop {
       texts: opts.texts ?? ENGLISH_TEXTS,
       announceLetters: opts.announceLetters ?? false,
       letterHoldMs: opts.letterHoldMs ?? 0,
+      signEachLetter: opts.signEachLetter ?? false,
       signLanguageFollowsSpoken: opts.signLanguageFollowsSpoken ?? SIGN_LANGUAGE_FOLLOWS_SPOKEN,
       onChange: opts.onChange,
       onComplete: opts.onComplete,
@@ -180,15 +186,18 @@ export class WordLoop {
     const advance = () => {
       const traced = this.s.traced + 1
       this.set({ traced, index: traced, announcing: false })
-      if (traced >= this.s.letters.length) return this.play(this.langsNow())
+      if (traced >= this.s.letters.length) return this.play(this.langsNow(), this.o.signEachLetter)
     }
     const last = this.s.traced + 1 >= this.s.letters.length
     const hold = last ? 0 : this.o.letterHoldMs
-    if (!this.o.announceLetters && hold <= 0) return advance()
-    // Input waits (announcing) while the letter is said and while it stays on screen finished; Skip / Trace again cancel it.
+    const signNow = this.o.signEachLetter
+    if (!signNow && !this.o.announceLetters && hold <= 0) return advance()
+    // Input waits (announcing) while the letter is said, while its sign plays, and while it stays on screen finished; Skip / Trace again cancel it.
     return (async () => {
       if (this.o.announceLetters) { if (!(await this.announce(letter))) return }
       else this.set({ announcing: true })
+      // The letter's own sign, right after its trace (and its spoken name) is done.
+      if (signNow && !(await this.showLetterSign(letter, this.s.traced))) return
       if (hold > 0) {
         const r = this.begin()
         try { await r.beat(hold) } catch (e) { if (e instanceof Cancelled) return; throw e }
@@ -196,6 +205,20 @@ export class WordLoop {
       }
       advance()
     })()
+  }
+
+  /** Play the sign for one just-traced letter. Resolves false if cancelled. */
+  private async showLetterSign(letter: string, index: number): Promise<boolean> {
+    const r = this.begin()
+    const lang = this.langsNow()[0]
+    try {
+      await r.step(this.o.letterTimeoutMs, (ctx) => this.deps.fingerspellLetter(letter, index, ctx, lang))
+      if (this.run === r.ctl) this.run = null
+      return true
+    } catch (e) {
+      if (!(e instanceof Cancelled)) throw e
+      return false
+    }
   }
 
   /** Say a traced letter in each language that's on (L1 then L2). Resolves false if cancelled. */
@@ -263,7 +286,7 @@ export class WordLoop {
     return { ctl, speed, live, step, beat }
   }
 
-  private async play(langs: string[]) {
+  private async play(langs: string[], skipFingerspell = false) {
     const r = this.begin()
     const { pauseMs } = this.o
     const short = Math.min(pauseMs, 250)
@@ -287,7 +310,9 @@ export class WordLoop {
         await r.beat(pauseMs)
       }
       // 2-3. normally fingerspell then praise; in the daily-set flow the celebration (praise) comes first, then the signer
-      if (this.o.praiseFirst) { await praiseStep(); await fingerStep() } else { await fingerStep(); await praiseStep() }
+      // Letters already signed one by one while tracing: no second fingerspelling pass.
+      if (skipFingerspell) await praiseStep()
+      else if (this.o.praiseFirst) { await praiseStep(); await fingerStep() } else { await fingerStep(); await praiseStep() }
       // 4. the word sign: ASL once (flag off), or each spoken language's sign language (flag on)
       for (let k = 0; k < signLangs.length; k++) {
         if (k > 0) await r.beat(short)

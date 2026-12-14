@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { WordLoopView } from './WordLoopView'
 import { Layout } from './Layout'
 import { LETTER_CARD_MS } from '../lib/sign/steps'
+import { finishLetterSign } from '../test/traceLetter'
 import { WORD_MISSING_HOLD_MS } from '../lib/wordloop/useWordLoop'
 import { resetLanguageStore, setLanguages } from '../lib/i18n/langPrefs'
 import type { SignSource } from '../lib/sign/signSource'
@@ -55,17 +56,18 @@ describe('WordLoopView, English + Spanish', () => {
       await finishSpeech()
       expect(spoken.slice(-1)).toEqual([`es:${es}`])
       await finishSpeech()
+      await tick(0)
+      // 2. that letter's ASL sign plays right after its trace (and its names) are done: C (card), A (ASL clip), T (card). No LSM.
+      expect(badge()).toBe('ASL')
+      if (l === 'A') {
+        expect(screen.getByTestId('letter-clip').getAttribute('src')).toContain('ASL-FS-A')
+        await act(async () => { fireEvent.ended(screen.getByTestId('letter-clip')); await vi.advanceTimersByTimeAsync(300) })
+      } else expect(screen.getByRole('img', { name: `Fingerspell letter ${l}. Letter clip needed.` })).toBeInTheDocument()
+      await finishLetterSign()
     }
-    expect(spoken).toEqual(['en:C', 'es:ce', 'en:A', 'es:a', 'en:T', 'es:te'])
-    expect(document.querySelector('video')).toBeNull() // nothing fingerspelled while tracing
-    spoken = []
-
-    // 2. fingerspell in ASL only: C (card), A (ASL clip), T (card). No LSM pass or LSM placeholder.
-    expect(badge()).toBe('ASL'); expect(screen.getByRole('img', { name: 'Fingerspell letter C. Letter clip needed.' })).toBeInTheDocument()
-    await tick(LETTER_CARD_MS + 300)
-    expect(badge()).toBe('ASL'); expect(screen.getByTestId('letter-clip').getAttribute('src')).toContain('ASL-FS-A')
-    await act(async () => { fireEvent.ended(screen.getByTestId('letter-clip')); await vi.advanceTimersByTimeAsync(300) })
-    await tick(LETTER_CARD_MS + 300) // T card, then praise starts (pauseMs is 0)
+    expect(spoken).toEqual(['en:C', 'es:ce', 'en:A', 'es:a', 'en:T', 'es:te', 'en:You just spelled cat, great job!'])
+    spoken = ['en:You just spelled cat, great job!']
+    // letters were signed one by one while tracing: no second fingerspelling pass
     expect(screen.queryByText(/LSM/)).toBeNull()
     expect(spoken).toEqual(['en:You just spelled cat, great job!'])
 
@@ -108,12 +110,13 @@ describe('WordLoopView, English + Spanish', () => {
   it('one language: letters, praise and word in that language only; signs are ASL, with no LSM placeholder', async () => {
     setLanguages(['es'])
     await mount('AT')
-    for (const l of ['A', 'T']) { await act(async () => { fireEvent.click(screen.getByRole('button', { name: `trace ${l}` })); await vi.advanceTimersByTimeAsync(0) }); await finishSpeech() }
-    expect(spoken).toEqual(['es:a', 'es:te'])
-    expect(badge()).toBe('ASL')
-    expect(screen.getByTestId('letter-clip').getAttribute('src')).toContain('ASL-FS-A')
-    await act(async () => { fireEvent.ended(screen.getByTestId('letter-clip')); await vi.advanceTimersByTimeAsync(300) })
-    await tick(LETTER_CARD_MS + 300)
+    for (const l of ['A', 'T']) {
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: `trace ${l}` })); await vi.advanceTimersByTimeAsync(0) }); await finishSpeech(); await tick(0)
+      expect(badge()).toBe('ASL') // that letter's ASL sign right after its trace
+      if (l === 'A') expect(screen.getByTestId('letter-clip').getAttribute('src')).toContain('ASL-FS-A')
+      await finishLetterSign()
+    }
+    expect(spoken).toEqual(['es:a', 'es:te', 'es:¡Muy bien, lo deletreaste, buen trabajo!'])
     await finishSpeech()
     // AT has no ASL word clip: the usual ASL "sign clip needed" state, not an LSM placeholder
     expect(screen.getByTestId('word-missing')).toHaveTextContent(/sign clip needed/i)

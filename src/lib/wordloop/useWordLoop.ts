@@ -20,6 +20,8 @@ export type PanelView =
   /** `avatarId`: the student's chosen avatar, shown as the still picture ("Sign coming soon"). */
   | { kind: 'word-missing'; word: string; signLanguage: SignLanguageCode; avatarId?: string }
   | { kind: 'speech'; text: string; lang: string }
+  /** Between letters while tracing: back to the avatar stand-in ("Sign coming soon"). */
+  | { kind: 'between' }
 
 export const WORD_MISSING_HOLD_MS = 1800
 /** After a real signer clip finishes, hold so the child can take it in before anything advances. */
@@ -137,6 +139,8 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
           setView({ kind: 'letter', index, letter, clip, signLanguage: sl })
           if (clip && clip.kind !== 'diagram') { await untilEnded(ctx.signal) }
           else await hold(LETTER_CARD_MS / ctx.speed, ctx.signal)
+          // Signed while tracing (right after this letter's trace): show the avatar stand-in again until the next letter is traced.
+          if (!ctx.signal.aborted && loop.current?.state.phase === 'trace') setView({ kind: 'between' })
         },
         playWordSign: async (w, ctx, lang) => {
           const sl = signLang(lang)
@@ -170,6 +174,7 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
         praiseFirst: optsRef.current.praiseFirst,
         announceLetters: optsRef.current.announceLetters ?? settings.announceLetters,
         letterHoldMs: optsRef.current.letterHoldMs ?? letterHold.ms,
+        signEachLetter: true,
         onChange: (s) => { if (alive) setState(s) },
         onComplete: (w, run) => optsRef.current.onComplete?.(w, run),
       })

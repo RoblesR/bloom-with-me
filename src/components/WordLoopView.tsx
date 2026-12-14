@@ -73,7 +73,7 @@ function MediaInner({ view, speed, onEnded, avatarId, word }: { view: PanelView 
   if (view.kind === 'letter') {
     const { clip, letter } = view
     if (clip && clip.kind !== 'diagram') return (
-      <video key={`l${view.index}`} ref={ref} src={clip.videoUrl} autoPlay muted playsInline data-testid="letter-clip"
+      <video key={`l${view.index}`} ref={ref} src={clip.videoUrl} autoPlay muted playsInline data-testid="letter-clip" className={clip.avatar ? 'avatar-hand-zoom' : undefined}
         onLoadedMetadata={(e) => { e.currentTarget.playbackRate = speed; if (clip.startSec != null) e.currentTarget.currentTime = clip.startSec }}
         onTimeUpdate={(e) => { if (clip.endSec != null && e.currentTarget.currentTime >= clip.endSec) { e.currentTarget.pause(); onEnded() } }}
         onEnded={onEnded} onError={onEnded} aria-label={`Fingerspelling ${letter}, by ${clip.signer}`} />
@@ -91,7 +91,7 @@ function MediaInner({ view, speed, onEnded, avatarId, word }: { view: PanelView 
     )
   }
   if (view.kind === 'word') return (
-    <video key={`w${view.part}-${view.clip.videoUrl}`} ref={ref} src={view.clip.videoUrl} autoPlay muted playsInline data-testid="word-clip"
+    <video key={`w${view.part}-${view.clip.videoUrl}`} ref={ref} src={view.clip.videoUrl} autoPlay muted playsInline data-testid="word-clip" className={view.clip.avatar ? 'avatar-hand-zoom' : undefined}
       onLoadedMetadata={(e) => { e.currentTarget.playbackRate = speed; if (view.clip.startSec != null) e.currentTarget.currentTime = view.clip.startSec }}
       onTimeUpdate={(e) => { if (view.clip.endSec != null && e.currentTarget.currentTime >= view.clip.endSec) { e.currentTarget.pause(); onEnded() } }}
       onEnded={onEnded} onError={onEnded} aria-label={view.clip.avatar ? `Sign, performed by ${view.clip.signer}` : `Sign, by ${view.clip.signer}`} />

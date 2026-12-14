@@ -913,3 +913,31 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
   .topbar-reveal { display: none !important; }
   .topbar.is-away { transform: none; }
 }
+/* Landscape tablets: the sign square is a short, wide strip, so show the whole avatar (contain) instead of cropping to the eyes. */
+@media (orientation: landscape) and (min-height: 501px) {
+  .wordloop .sign-stage > .avatar-soon-fill img { object-fit: contain; object-position: 50% 50%; }
+}
+/* While the avatar stands in, Skip floats over the square's corner so the avatar gets the square's full height. */
+.wordloop .sign-panel:has(.avatar-soon-fill) { position: relative; }
+.wordloop .sign-panel:has(.avatar-soon-fill) .skip-next { position: absolute; right: .35rem; bottom: .3rem; z-index: 3; }
+.wordloop .sign-panel:has(.avatar-soon-fill) .avatar-soon-fill .badge { bottom: .35rem; right: auto; left: .4rem; }
+/* Trace & sign / Homework / flashcards: the kid's avatar fills the sign square beside the word card (no small circle). */
+.wordloop .sign-stage > .avatar-soon-fill { position: relative; display: block; padding: 0; width: 100%; height: 100%; }
+.wordloop .sign-stage > .avatar-soon-fill img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; background: transparent; object-fit: cover; object-position: 50% 30%; }
+.wordloop .sign-stage > .avatar-soon-fill .badge { position: absolute; z-index: 1; font-size: .75rem; padding: .1rem .5rem; opacity: .92; }
+@media (orientation: landscape) and (min-height: 501px) {
+  .wordloop .sign-stage > .avatar-soon-fill img { object-fit: contain; object-position: 50% 50%; }
+}
+/* Avatar-performed signs in the square beside the word card: zoom in so the hand fills most of the square (CSS only, clips unchanged). */
+.wordloop .sign-stage video.avatar-hand-zoom { object-fit: cover; object-position: 50% 32%; background: transparent; }
+/* Landscape tablets: the square is a short, wide strip; show the whole hand close-up (contain) rather than a cropped band. */
+@media (orientation: landscape) and (min-height: 501px) {
+  .wordloop .sign-stage video.avatar-hand-zoom { object-fit: contain; }
+}
+/* The letter/word clip wrapper fills the sign square, so the clip is sized to the square (not taller than it). */
+.wordloop .sign-stage > .stack:has(> video) { width: 100%; height: 100%; min-height: 0; position: relative; }
+.wordloop .sign-stage > .stack:has(> video) > video { flex: 1 1 auto; min-height: 0; width: 100%; height: 100%; }
+.wordloop .sign-stage > .stack:has(> video) > .sl-badge { position: absolute; top: .3rem; left: .3rem; z-index: 2; }
+/* Skip floats over the sign square's corner at all times, so a playing sign gets the square's full height too. */
+.wordloop .sign-panel { position: relative; }
+.wordloop .sign-panel .skip-next { position: absolute; right: .35rem; bottom: .3rem; z-index: 3; }

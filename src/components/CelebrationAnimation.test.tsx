@@ -7,6 +7,7 @@ import { MemoryStore, setStore } from '../lib/storage/store'
 import { saveCardAnimation, setCardLocked } from '../lib/board/cardMedia'
 import { SessionContext, type SessionValue } from '../lib/auth/Session'
 import type { SignSource } from '../lib/sign/signSource'
+import { traceLetter } from '../test/traceLetter'
 
 vi.mock('./WordTraceLine', () => ({
   WordTraceLine: ({ letters, index, onComplete }: { letters: string[]; index: number; onComplete: () => void }) =>
@@ -47,7 +48,7 @@ describe('celebration animation after tracing', () => {
   it('when the whole word has been traced, the celebration pops up with the animation and the neon word below it', async () => {
     await saveCardAnimation(wordAnimationKeys('APPLE')[0], gif())
     await mount()
-    for (const l of 'APPLE') await act(async () => { fireEvent.click(screen.getByRole('button', { name: `trace ${l}` })); await vi.advanceTimersByTimeAsync(0) })
+    for (const l of 'APPLE') await traceLetter(l)
     for (let i = 0; i < 150 && !screen.queryByTestId('celebration-overlay'); i++) await tick(100)
     const overlay = screen.getByTestId('celebration-overlay')
     expect(overlay.querySelector('.celebration-media')).not.toBeNull()

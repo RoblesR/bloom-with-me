@@ -7,6 +7,7 @@ import { SessionContext, type SessionValue } from '../lib/auth/Session'
 import { MemoryStore, setStore } from '../lib/storage/store'
 import { setClipBackend, type ClipAccess, type ClipFlush } from '../lib/sign/clipAccess'
 import { getLocalClip, saveLocalClip, type SignSource } from '../lib/sign/signSource'
+import { traceLetter } from '../test/traceLetter'
 
 // Tracing is covered by the tracer tests. This stub records the retry signal and lets a button stand in for "letter traced".
 const traced = vi.fn()
@@ -224,7 +225,9 @@ describe('Try this letter again', () => {
   it('is a big button outside the tracing area that resets only the current letter', async () => {
     mount(session({ parent: null }))
     fireEvent.click(await screen.findByRole('button', { name: 'trace A' }))
+    await waitFor(() => expect(screen.getByTestId('trace-stub').dataset.index).toBe('1'), { timeout: 4000 }) // after A's sign
     fireEvent.click(await screen.findByRole('button', { name: 'trace P' }))
+    await waitFor(() => expect(screen.getByTestId('trace-stub').dataset.index).toBe('2'), { timeout: 4000 }) // after P's sign
     const stub = await screen.findByTestId('trace-stub')
     expect(stub.dataset.index).toBe('2')
     const retry = screen.getByRole('button', { name: 'Try the letter P again' })

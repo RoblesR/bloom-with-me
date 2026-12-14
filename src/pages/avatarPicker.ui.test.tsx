@@ -14,6 +14,7 @@ import type { ChildProfile } from '../lib/profile/types'
 import type { UnlockableAvatar } from '../lib/sign/avatarUnlocks'
 import { LETTER_CARD_MS } from '../lib/sign/steps'
 import type { SignSource } from '../lib/sign/signSource'
+import { traceLetter } from '../test/traceLetter'
 
 // Tracing itself is covered by the tracer tests; here a button stands in for "letter traced".
 vi.mock('../components/WordTraceLine', () => ({
@@ -97,7 +98,7 @@ describe('WordLoopView uses the student\'s avatar when the sign clip is missing'
         <Layout nav={[]}><WordLoopView word="AB" source={source} childId={opts.childId} pauseMs={0} speak={speak} speed={1} languages={() => ['en']} announceLetters={false} /></Layout>
       </CurrentChildContext.Provider></MemoryRouter>)
     await tick(0)
-    for (const l of 'AB') await act(async () => { fireEvent.click(screen.getByRole('button', { name: `trace ${l}` })); await vi.advanceTimersByTimeAsync(0) })
+    for (const l of 'AB') await traceLetter(l)
     for (let i = 0; i < 2; i++) await tick(LETTER_CARD_MS + 300) // the A and B letter cards (no clips)
     await act(async () => { const f = pending; pending = null; f?.(); await vi.advanceTimersByTimeAsync(0) })
     await tick(0)

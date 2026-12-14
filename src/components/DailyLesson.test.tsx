@@ -12,6 +12,7 @@ import { chooseNextSet, getDailyCount, getDaySet, MASTERY_TARGET } from '../lib/
 import { recordTracing } from '../lib/progress/tracing'
 import type { SignSource } from '../lib/sign/signSource'
 import type { SignClip } from '../lib/sign/types'
+import { finishLetterSign } from '../test/traceLetter'
 
 vi.mock('./WordTraceLine', () => ({
   WordTraceLine: ({ letters, index, onComplete }: { letters: string[]; index: number; onComplete: () => void }) =>
@@ -39,6 +40,7 @@ async function traceCurrentWord() {
     const b = screen.queryByRole('button', { name: /^trace [A-Z]$/ })
     if (!b) break
     await act(async () => { fireEvent.click(b); await vi.advanceTimersByTimeAsync(0) })
+    await finishLetterSign() // that letter's sign plays right after its trace
   }
 }
 const untilProgress = async (text: string, maxMs = 90000) => {

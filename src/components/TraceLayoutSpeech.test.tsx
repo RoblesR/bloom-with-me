@@ -7,6 +7,7 @@ import { MemoryStore, setStore } from '../lib/storage/store'
 import { saveCardAnimation } from '../lib/board/cardMedia'
 import { SessionContext, type SessionValue } from '../lib/auth/Session'
 import type { SignSource } from '../lib/sign/signSource'
+import { traceLetter } from '../test/traceLetter'
 
 vi.mock('./WordTraceLine', () => ({
   WordTraceLine: ({ letters, index, onComplete }: { letters: string[]; index: number; onComplete: () => void }) =>
@@ -32,7 +33,7 @@ function mount(word: string, speak: (t: string) => void, session: Partial<Sessio
 async function traceAll(word: string) {
   for (const l of word) {
     const btn = screen.queryByRole('button', { name: `trace ${l}` })
-    if (btn) await act(async () => { fireEvent.click(btn); await vi.advanceTimersByTimeAsync(0) })
+    if (btn) await traceLetter(l)
   }
 }
 

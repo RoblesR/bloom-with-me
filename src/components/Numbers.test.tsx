@@ -14,6 +14,7 @@ import { NUMBER_ES, NUMBER_WORDS, getNumbersMax, numberOfWord, setNumbersMax } f
 import { recordTracing } from '../lib/progress/tracing'
 import { translate } from '../lib/i18n/translations'
 import { builtInDefinition } from '../lib/cards/definitions'
+import { finishLetterSign } from '../test/traceLetter'
 
 vi.mock('./WordTraceLine', () => ({
   WordTraceLine: ({ letters, index, onComplete }: { letters: string[]; index: number; onComplete: () => void }) =>
@@ -92,7 +93,8 @@ describe('Numbers & Counting: the flow is the shared daily flow', () => {
     await tick(0)
     expect(screen.getByTestId('daily-progress')).toHaveTextContent('1 / 2')
     expect(screen.getByTestId('number-picture')).toHaveAttribute('data-count', '1')
-    const trace = async () => { for (let i = 0; i < 30; i++) { const b = screen.queryByRole('button', { name: /^trace [A-Z]$/ }); if (!b) break; await act(async () => { fireEvent.click(b); await vi.advanceTimersByTimeAsync(0) }) } }
+    const trace = async () => { for (let i = 0; i < 30; i++) { const b = screen.queryByRole('button', { name: /^trace [A-Z]$/ }); if (!b) break; await act(async () => { fireEvent.click(b); await vi.advanceTimersByTimeAsync(0) })
+      await finishLetterSign() } }
     await trace()
     for (let t = 0; t < 90000 && screen.getByTestId('daily-progress').textContent !== '2 / 2'; t += 500) await tick(500)
     expect(screen.getByTestId('daily-progress')).toHaveTextContent('2 / 2')
