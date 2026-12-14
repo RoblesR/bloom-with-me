@@ -48,11 +48,20 @@ export function looksLikePrintedCard(px: Px): boolean {
   return left > 0.85 && right > 0.85 && top > 0.85 && band > 0.85 && text > 0.02
 }
 
-const cache = new WeakMap<Blob, Promise<Blob>>()
+const cache = new WeakMap<Blob, Promise<FrontPhoto>>()
+
+export interface FrontPhoto {
+  blob: Blob
+  /** True when the picture was a printed card picture (it carries its own neon word), so the app's own word text on the front is not needed. */
+  printed: boolean
+}
 
 async function decode(blob: Blob): Promise<ImageBitmap | HTMLImageElement | null> {
   try {
-    if (typeof createImageBitmap === 'function') return await createImageBitmap(blob)
+    if (typeof createImageBitmap === 'function') {
+      const bmp = await Promise.race([createImageBitmap(blob), new Promise<null>((res) => setTimeout(() => res(null), 8000))])
+      if (bmp) return bmp
+    }
   } catch { /* fall through */ }
   if (typeof Image === 'undefined' || typeof URL.createObjectURL !== 'function') return null
   return new Promise((resolve) => {
@@ -60,40 +69,43 @@ async function decode(blob: Blob): Promise<ImageBitmap | HTMLImageElement | null
     const img = new Image()
     img.onload = () => { URL.revokeObjectURL(url); resolve(img) }
     img.onerror = () => { URL.revokeObjectURL(url); resolve(null) }
+    setTimeout(() => { URL.revokeObjectURL(url); resolve(null) }, 8000) // never hang the card on a picture that won't load
     img.src = url
   })
 }
 
-async function cut(blob: Blob): Promise<Blob> {
-  if (typeof document === 'undefined') return blob
+async function cut(blob: Blob): Promise<FrontPhoto> {
+  const plain: FrontPhoto = { blob, printed: false }
+  if (typeof document === 'undefined') return plain
   const img = await decode(blob)
-  if (!img) return blob
+  if (!img) return plain
   const w = 'naturalWidth' in img ? img.naturalWidth : img.width
   const h = 'naturalHeight' in img ? img.naturalHeight : img.height
-  if (!w || !h) return blob
+  if (!w || !h) return plain
   const c = document.createElement('canvas')
   c.width = w; c.height = h
   const ctx = c.getContext('2d', { willReadFrequently: true } as CanvasRenderingContext2DSettings)
-  if (!ctx) return blob
+  if (!ctx) return plain
   ctx.drawImage(img, 0, 0)
   let px: ImageData
-  try { px = ctx.getImageData(0, 0, w, h) } catch { return blob }
-  if (!looksLikePrintedCard(px)) return blob
+  try { px = ctx.getImageData(0, 0, w, h) } catch { return plain }
+  if (!looksLikePrintedCard(px)) return plain
   const { x0, x1, y0, y1 } = CARD_PHOTO_CROP
   const sx = Math.round(x0 * w), sy = Math.round(y0 * h), sw = Math.round((x1 - x0) * w), sh = Math.round((y1 - y0) * h)
   const out = document.createElement('canvas')
   out.width = sw; out.height = sh
   const o = out.getContext('2d')
-  if (!o) return blob
+  if (!o) return plain
   o.drawImage(c, sx, sy, sw, sh, 0, 0, sw, sh)
   const type = blob.type === 'image/png' ? 'image/png' : 'image/webp'
   const made = await new Promise<Blob | null>((res) => out.toBlob(res, type, 0.9))
-  return made ?? blob
+  return made ? { blob: made, printed: true } : plain
 }
 
-/** The photo to show on a card front: a printed card picture is cut down to its photo; any other picture is returned as is. */
-export function frontPhoto(blob: Blob): Promise<Blob> {
+/** The photo to show on a card front: a printed card picture is cut down to its photo; any other picture is returned as is. Also says whether it was a printed card picture. */
+export function frontPhotoInfo(blob: Blob): Promise<FrontPhoto> {
   let p = cache.get(blob)
-  if (!p) { p = cut(blob).catch(() => blob); cache.set(blob, p) }
+  if (!p) { p = cut(blob).catch((): FrontPhoto => ({ blob, printed: false })); cache.set(blob, p) }
   return p
 }
+export async function frontPhoto(blob: Blob): Promise<Blob> { return (await frontPhotoInfo(blob)).blob }

@@ -872,3 +872,11 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
   position: relative; z-index: 1;
   object-fit: contain !important;
 }
+
+/* Printed card pictures (shared produce photos that already carry their neon word): the app's own word text on the FRONT is
+   hidden so the word shows once, as the neon word in the photo. The text stays in the page for screen readers (clipped, not
+   removed). Only fronts whose photo was detected as a printed card picture; every other card keeps its word text. Back untouched. */
+.flip-front-bleed:has(.printed-card-photo) > .phrase-btn > .phrase-label,
+.flip-front-bleed:has(.printed-card-photo) > .word-card > .word-progress {
+  position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; background: none;
+}

@@ -5,17 +5,20 @@ import { getPhoto } from '../lib/board/photos'
 import type { PictureCard } from '../lib/board/plan'
 import { PlaceBadge } from './PlaceBadge'
 import { onSharedChange, sharedMediaFor, sharedVersion } from '../lib/shared/sharedCards'
-import { frontPhoto } from '../lib/shared/cardPhoto'
+import { frontPhotoInfo } from '../lib/shared/cardPhoto'
 
 /** Shows the parent's own photo for a card when one exists, otherwise the original pictogram. */
 export function PhotoOrPictogram({ card, size = 180, decorative = false }: { card: PictureCard; size?: number; decorative?: boolean }) {
   const [url, setUrl] = useState<string | null>(null)
+  // The shared photo is a printed card picture that already has its neon word: the card front then hides the app's own word text.
+  const [printed, setPrinted] = useState(false)
   const version = useSyncExternalStore(onCardMediaChange, mediaVersion, mediaVersion)
   const sv = useSyncExternalStore(onSharedChange, sharedVersion, sharedVersion)
   useEffect(() => {
     let alive = true
     let made: string | null = null
-    getPhoto(card.photoKey).then(async (b) => (b ?? (card.legacyPhotoKey ? await getPhoto(card.legacyPhotoKey) : undefined))).then(async (b) => b ?? (await sharedMediaFor(card.label, 'photo').then((sb) => (sb ? frontPhoto(sb) : null))) ?? undefined).then((b) => {
+    setPrinted(false)
+    getPhoto(card.photoKey).then(async (b) => (b ?? (card.legacyPhotoKey ? await getPhoto(card.legacyPhotoKey) : undefined))).then(async (b) => b ?? (await sharedMediaFor(card.label, 'photo').then((sb) => (sb ? frontPhotoInfo(sb) : null)).then((info) => { if (alive) setPrinted(!!info?.printed); return info?.blob })) ?? undefined).then((b) => {
       if (!alive) return
       made = b ? URL.createObjectURL(b) : null
       setUrl(made)
@@ -24,7 +27,7 @@ export function PhotoOrPictogram({ card, size = 180, decorative = false }: { car
   }, [card.photoKey, card.legacyPhotoKey, card.label, version, sv])
 
   return (
-    <div className="stack" style={{ alignItems: 'center', gap: '.5rem' }}>
+    <div className={`stack${printed && url ? ' printed-card-photo' : ''}`} style={{ alignItems: 'center', gap: '.5rem' }}>
       {url ? (
         <>
           {/* Card front only (CSS): a soft blurred copy of the same photo fills the card behind the photo, so the photo can be shown whole. */}

@@ -34,3 +34,10 @@ describe('printed card pictures (photo + definition printed on it)', () => {
     expect(CARD_PHOTO_CROP.x1).toBeLessThan(1)
   })
 })
+
+describe('crop keeps the whole neon word', () => {
+  it('starts at the top edge of the photo area (the neon word sits inside the photo, just under its top edge) and ends above the definition', () => {
+    expect(CARD_PHOTO_CROP.y0).toBeLessThanOrEqual(60 / 1440)
+    expect(CARD_PHOTO_CROP.y1).toBeLessThan(0.75)
+  })
+})

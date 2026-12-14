@@ -49,4 +49,26 @@ describe('shared produce card: the front shows the photo and the word, the defin
     for (const [, body] of bg) { expect(body).toMatch(/object-fit:\s*cover/); expect(body).toMatch(/blur/) }
     for (const [sel] of [...fg, ...bg]) expect(sel).not.toMatch(/flip-back/)
   })
+  it('CSS: a front whose photo is a printed card picture hides the app word text visually but keeps it for screen readers; other fronts and the back are untouched', async () => {
+    const css = (await import('node:fs')).readFileSync('src/index.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, sel, body]) => [sel.trim(), body] as const)
+    const hide = rules.filter(([sel]) => /printed-card-photo/.test(sel))
+    expect(hide.length).toBe(1)
+    const [sel, body] = hide[0]
+    expect(sel).toMatch(/\.flip-front-bleed:has\(\.printed-card-photo\) > \.phrase-btn > \.phrase-label/)
+    expect(sel).toMatch(/\.flip-front-bleed:has\(\.printed-card-photo\) > \.word-card > \.word-progress/)
+    expect(sel).not.toMatch(/flip-back/)
+    expect(body).toMatch(/clip:\s*rect\(0 0 0 0\)/) // visually hidden, still readable by screen readers
+    expect(body).not.toMatch(/display:\s*none/)
+  })
+
+  it('a shared photo that is NOT a printed card picture keeps the app word text on the front', async () => {
+    const value: SessionValue = { parent: null, setParent: () => {}, isAdmin: false, signOut: async () => {} }
+    render(<MemoryRouter><SessionContext.Provider value={value}><Board /></SessionContext.Provider></MemoryRouter>)
+    const flip = await screen.findByRole('button', { name: 'Flip the apple card' })
+    const card = flip.closest('.flip-card') as HTMLElement
+    await waitFor(() => expect(card.querySelector('.flip-front')).not.toBeNull())
+    expect(card.querySelector('.printed-card-photo')).toBeNull()
+    expect(card.querySelector('.phrase-label')).toHaveTextContent('Apple')
+  })
 })

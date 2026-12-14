@@ -1,5 +1,5 @@
 import { onSharedChange, sharedMediaFor, sharedVersion } from '../lib/shared/sharedCards'
-import { frontPhoto } from '../lib/shared/cardPhoto'
+import { frontPhotoInfo } from '../lib/shared/cardPhoto'
 import { numberOfWord } from '../lib/lessons/numbers'
 import { NumberPicture } from './NumberPicture'
 import { useEffect, useState, useSyncExternalStore } from 'react'
@@ -76,20 +76,23 @@ export function WordPicture({ word, size = 160 }: { word: string; size?: number 
   const version = useSyncExternalStore(onCardMediaChange, mediaVersion, mediaVersion)
   const sv = useSyncExternalStore(onSharedChange, sharedVersion, sharedVersion)
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  // Shared photo is a printed card picture with its own neon word: the word card front then hides the app's letter text.
+  const [printed, setPrinted] = useState(false)
   useEffect(() => {
     let alive = true
     let made: string | null = null
+    setPrinted(false)
     ;(async () => {
       for (const k of wordPictureKeys(word)) {
         const b = await getPhoto(k)
         if (b) { made = URL.createObjectURL(b); break }
       }
-      if (!made) { const sb = await sharedMediaFor(word, 'photo'); if (sb) made = URL.createObjectURL(await frontPhoto(sb)) }
+      if (!made) { const sb = await sharedMediaFor(word, 'photo'); if (sb) { const info = await frontPhotoInfo(sb); made = URL.createObjectURL(info.blob); if (alive) setPrinted(info.printed) } }
       if (alive) setPhotoUrl(made)
     })()
     return () => { alive = false; if (made) URL.revokeObjectURL(made) }
   }, [word, version, sv])
-  if (photoUrl) return <><img className="card-photo-bg" src={photoUrl} alt="" aria-hidden="true" /><img className="card-photo-fg" src={photoUrl} alt={label} width={size} height={size} style={{ objectFit: 'cover', borderRadius: 18 }} data-testid="word-photo" /></>
+  if (photoUrl) return <><img className="card-photo-bg" src={photoUrl} alt="" aria-hidden="true" /><img className="card-photo-fg" src={photoUrl} alt={label} width={size} height={size} style={{ objectFit: 'cover', borderRadius: 18 }} data-testid="word-photo" />{printed && <span className="printed-card-photo" hidden aria-hidden="true" />}</>
   const num = numberOfWord(word)
   if (num) return <NumberPicture n={num} size={size} label={label} />
   const key = word.toUpperCase().replace(/[^A-Z]/g, '')
