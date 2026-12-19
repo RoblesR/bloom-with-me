@@ -118,6 +118,24 @@ export function sharedMedia(card: SharedCard, kind: SharedMediaKind): Promise<Bl
 }
 export const sharedMediaFor = (text: string, kind: SharedMediaKind) => { const c = sharedCardFor(text); return c ? sharedMedia(c, kind) : Promise.resolve(null) }
 
+/**
+ * The published shared card a phrase is about: the card with the same word, or else the shared card whose word appears in the
+ * phrase ("I want grapes" -> GRAPES, "I want dragon fruit" -> DRAGON FRUIT; the longest match wins). Lets a spoken or typed
+ * sentence show the fruit/produce picture on the main picture, the same card used for practice.
+ */
+export function sharedCardInText(text: string): SharedCard | undefined {
+  const exact = sharedCardFor(text)
+  if (exact) return exact
+  const hay = ` ${text.toUpperCase().replace(/[^A-Z]+/g, ' ').trim()} `
+  let best: SharedCard | undefined
+  for (const c of publishedSharedCards()) {
+    const w = c.word.toUpperCase().replace(/[^A-Z]+/g, ' ').trim()
+    if (w && hay.includes(` ${w} `) && (!best || w.length > best.word.toUpperCase().replace(/[^A-Z]+/g, ' ').trim().length)) best = c
+  }
+  return best
+}
+export const sharedMediaInText = (text: string, kind: SharedMediaKind) => { const c = sharedCardInText(text); return c ? sharedMedia(c, kind) : Promise.resolve(null) }
+
 // ───────── in-memory backend (demo without Supabase, and tests) ─────────
 /** Mirrors the database rules: only `isCreator()` may write; others read published cards only. */
 export class LocalSharedCards implements SharedCardsBackend {

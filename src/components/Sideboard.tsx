@@ -6,7 +6,6 @@ import { useT } from '../lib/i18n/ui'
 import { listPhrases, rankPhrases, type SavedPhrase } from '../lib/phrases/phrases'
 import { canManageBoard } from '../lib/board/boardAccess'
 import { TextToAssignment } from './TextToAssignment'
-import { useAppMode } from '../lib/mode/appMode'
 
 const ROWS = [
   ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
@@ -21,8 +20,8 @@ const ROWS = [
  */
 export function Sideboard({ onSubmit, onTyping }: { onSubmit: (text: string) => void; onTyping?: () => void }) {
   const { parent, isAdmin, isStaff, isTeacher, isSigner } = useSession()
-  const school = useAppMode() === 'school'
-  const teacherTools = school && canManageBoard({ signedIn: !!parent, isAdmin, isStaff, isTeacher, isSigner })
+  // Both modes (Homework = at home doing the teacher's assignments, School) keep the grown-up assignment tools.
+  const teacherTools = canManageBoard({ signedIn: !!parent, isAdmin, isStaff, isTeacher, isSigner })
   const t = useT()
   const label = t(talkLabel({ signedIn: !!parent, isAdmin, isStaff, isTeacher }))
   const [open, setOpen] = useState(false)

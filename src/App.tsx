@@ -64,14 +64,14 @@ const adminNav: NavItem[] = [
   { to: '/admin/signers', label: 'Signers admin' },
 ]
 
-/** Home mode has no tracing, homework or classroom pages; this stands in for them (a grown-up can switch to School mode in the header). */
+/** Stands in for pages a mode hides (see SCHOOL_ONLY_PATHS; none are hidden since the switch became Homework | School). */
 function SchoolOnly({ children }: { children: React.ReactNode }) {
   const mode = useAppMode()
   if (mode === 'school') return <>{children}</>
   return (
     <div className="card stack" role="status" data-testid="school-only">
       <h1>This is for School mode</h1>
-      <p>Tracing, homework and classroom tools are in School mode. A grown-up can switch with the Home | School switch at the top.</p>
+      <p>Tracing, homework and classroom tools are in School mode. A grown-up can switch with the Homework | School switch at the top.</p>
       <Link className="btn" to="/board">Open the talk board</Link>
     </div>
   )

@@ -1,11 +1,9 @@
 import { Link } from 'react-router-dom'
 import site from '../lib/og/site.json'
 import { useT } from '../lib/i18n/ui'
-import { useAppMode } from '../lib/mode/appMode'
 
 export function Home() {
   const t = useT()
-  const mode = useAppMode()
   return (
     <div className="stack">
       <section className="card" aria-labelledby="home-title">
@@ -18,7 +16,7 @@ export function Home() {
         </div>
         <div className="row">
           <Link className="btn secondary" to="/board">{t('Open the talk board')}</Link>
-          {mode === 'school' && <Link className="btn secondary" to="/trace">{t('Trace and sign')}</Link>}
+          <Link className="btn secondary" to="/trace">{t('Trace and sign')}</Link>
         </div>
       </section>
       <footer className="card" aria-labelledby="home-bloom">

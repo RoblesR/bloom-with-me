@@ -2,9 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { TopBarTools } from '../components/TopBar'
 import { InkRegion } from '../components/InkRegion'
-import { Pictogram } from '../components/Pictogram'
 import { SignPanel } from '../components/SignPanel'
 import { WordLoopView } from '../components/WordLoopView'
+import { WordPicture } from '../components/WordPicture'
+import { useProduceWords, type ProduceWord } from '../lib/lessons/produce'
 import { useInkPointer } from '../lib/ui/useInkPointer'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { recordTracing } from '../lib/progress/tracing'
@@ -14,7 +15,7 @@ import { sayPhrase } from '../lib/i18n/say'
 import { detectLanguage, getLanguages, setActiveLanguage, useLanguages } from '../lib/i18n/langPrefs'
 import { signLanguageOf } from '../lib/i18n/languages'
 import { loadSettings } from '../lib/settings'
-import type { PictogramId } from '../lib/board/concepts'
+import { pictogramFor, type PictogramId } from '../lib/board/concepts'
 import {
   CARD_LIBRARY, FRAMES, clearFamilyWeek, fillFrame, getProgress, getWeekPlan,
   lessonTitleOf, markCardDone, getCurrentSet, advanceCurrentSet, MAX_SET, moveCard, saveFamilyWeek, saveOrgWeek,
@@ -41,7 +42,7 @@ const CRAYONS = [
   { name: 'Black', value: '#222222' },
 ] as const
 
-type Mode = 'plan' | 'edit' | 'lesson' | 'word' | 'sentence' | 'draw' | 'daily'
+type Mode = 'plan' | 'edit' | 'lesson' | 'word' | 'sentence' | 'draw' | 'daily' | 'produce'
 type InkPt = { x: number; y: number }
 type InkStroke = { color: string; size: number; pts: InkPt[] }
 
@@ -190,6 +191,8 @@ export function Homework() {
   const [card, setCard] = useState<LessonCard | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [newWord, setNewWord] = useState(false)
+  const [produceIndex, setProduceIndex] = useState(0)
+  const produce = useProduceWords()
 
   const load = async (w = week) => {
     const p = await getWeekPlan(w)
@@ -240,7 +243,7 @@ export function Homework() {
           {subject.cards.map((c) => (
             <button key={c.id} type="button" role="listitem" className={`picture-choice ${done.includes(c.id) ? 'on' : ''}`}
               onClick={() => { setCard(c); setMode('word') }}>
-              {c.photo ? <img src={c.photo} alt="" style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 12 }} /> : <Pictogram id={c.pictogram} size={80} label="" />}
+              {c.photo ? <img src={c.photo} alt="" style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 12 }} /> : <WordPicture word={c.word} size={80} />}
               <span>{c.word.toLowerCase()}</span>
               {done.includes(c.id) && <span className="sr-only">done</span>}
             </button>
@@ -265,6 +268,25 @@ export function Homework() {
 
   if (mode === 'daily') {
     return <DailyLesson subject={dailySubject} onBack={() => setMode('plan')} />
+  }
+
+  if (mode === 'produce' && produce.length) {
+    const i = Math.min(produceIndex, produce.length - 1)
+    const w = produce[i].word
+    const nextW = produce[i + 1]?.word
+    return (
+      <div className="stack">
+        <TopBarTools>
+          <button type="button" className="btn small secondary" onClick={() => setMode('plan')}>Weekly plan</button>
+        </TopBarTools>
+        <WordLoopView key={`produce-${w}`} word={w} lessonTitle="Fruits and vegetables"
+          autoNext praiseFirst={false}
+          onLetterTraced={(l) => recordTracing(child?.id, 'letter', l)}
+          onComplete={(done, run) => { if (run === 1) recordTracing(child?.id, 'word', done) }}
+          nextLabel={nextW ? 'Next word' : 'Back to the fruits and vegetables'}
+          onNext={() => { if (nextW) setProduceIndex(i + 1); else setMode('plan') }} />
+      </div>
+    )
   }
 
   return (
@@ -305,6 +327,7 @@ export function Homework() {
       <DailySetPanel canAdjust={canUnlock} onStart={() => { setDailySubject('words'); setMode('daily') }} />
       <DailySetPanel subject="numbers" canAdjust={canUnlock} onStart={() => { setDailySubject('numbers'); setMode('daily') }} />
       <DailySetPanel subject="abc" canAdjust={canUnlock} onStart={() => { setDailySubject('abc'); setMode('daily') }} />
+      <ProducePanel produce={produce} onStart={(i) => { setProduceIndex(i); setMode('produce') }} />
       {canUnlock && (
         <div className="row"><button type="button" className="btn small secondary" onClick={() => setNewWord(true)}>＋ New word for students</button></div>
       )}
@@ -325,7 +348,7 @@ export function Homework() {
                   {s.cards.slice(0, 6).map((c) => (
                     c.photo
                       ? <img key={c.id} src={c.photo} alt="" width={40} height={40} style={{ borderRadius: 8, objectFit: 'cover' }} />
-                      : <Pictogram key={c.id} id={c.pictogram} size={40} label="" />
+                      : <WordPicture key={c.id} word={c.word} size={40} />
                   ))}
                 </div>
               </button>
@@ -333,6 +356,54 @@ export function Homework() {
           })}
         </div>
       )}
+    </div>
+  )
+}
+
+/** Fruits and vegetables with their shared produce pictures: tap one to practice saying, tracing and fingerspelling it. */
+function ProducePanel({ produce, onStart }: { produce: { word: string; group: 'fruits' | 'vegetables' }[]; onStart: (index: number) => void }) {
+  if (!produce.length) return null
+  return (
+    <section className="card stack" aria-label="Fruits and vegetables" data-testid="produce-panel">
+      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', alignItems: 'center' }}>
+        <h2 style={{ margin: 0 }}>Fruits and vegetables</h2>
+        <button type="button" className="btn" onClick={() => onStart(0)} data-testid="start-produce">Practice fruits and vegetables</button>
+      </div>
+      <p className="muted small-print" style={{ margin: 0 }}>Tap a picture to practice saying it, tracing it and spelling it in sign language.</p>
+      {(['fruits', 'vegetables'] as const).map((g) => {
+        const items = produce.map((p, i) => ({ ...p, i })).filter((p) => p.group === g)
+        if (!items.length) return null
+        return (
+          <div key={g} className="stack">
+            <h3 style={{ margin: 0 }}>{g === 'fruits' ? 'Fruits' : 'Vegetables'}</h3>
+            <div className="lesson-cards" role="list" aria-label={g === 'fruits' ? 'Fruits' : 'Vegetables'}>
+              {items.map((p) => (
+                <button key={p.word} type="button" role="listitem" aria-label={p.word.toLowerCase()} className="picture-choice" onClick={() => onStart(p.i)}>
+                  <WordPicture word={p.word} size={80} />
+                  <span>{p.word.toLowerCase()}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
+/** Week editor (Food subject): add any fruit or vegetable, with its shared produce picture, to the week's assignment. */
+function ProduceAdd({ produce, onAdd }: { produce: ProduceWord[]; onAdd: (c: LessonCard) => void }) {
+  if (!produce.length) return null
+  return (
+    <div className="stack" data-testid="produce-add">
+      <p className="muted small-print" style={{ margin: 0 }}>Add a fruit or vegetable:</p>
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        {produce.map((p) => (
+          <button key={p.word} type="button" className="btn small secondary" onClick={() => onAdd({ id: uid('card_'), word: p.word, pictogram: pictogramFor(p.word, null, 'food') })}>
+            Add {p.word.toLowerCase()}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
@@ -379,7 +450,7 @@ function SentenceCard({ subject, card, onBack }: { subject: LessonSubject; card:
       <article className="lesson-sentence" data-testid="lesson-sentence">
         <span className={`word-card-art${celebrating ? ' is-celebrating' : ''}`} data-testid="word-card-art">
           <span className="celebrate-petals" aria-hidden="true" />
-          {card.photo ? <img src={card.photo} alt="" style={{ width: 200, height: 200, objectFit: 'cover', borderRadius: 24 }} /> : <Pictogram id={card.pictogram} size={200} label={card.word.toLowerCase()} />}
+          {card.photo ? <img src={card.photo} alt="" style={{ width: 200, height: 200, objectFit: 'cover', borderRadius: 24 }} /> : <WordPicture word={card.word} size={200} />}
         </span>
         <p className="phrase-text">{sentence}</p>
         <SignPanel text={sentence} nonce={nonce} signLanguages={signLanguages} />
@@ -430,7 +501,7 @@ function WeekEditor({ plan, isAdmin, onChange, onCancel, onSaved }: {
           <ul className="edit-cards">
             {s.cards.map((c) => (
               <li key={c.id} className="row" style={{ flexWrap: 'wrap' }}>
-                {c.photo ? <img src={c.photo} alt="" width={48} height={48} style={{ borderRadius: 8, objectFit: 'cover' }} /> : <Pictogram id={c.pictogram} size={48} label="" />}
+                {c.photo ? <img src={c.photo} alt="" width={48} height={48} style={{ borderRadius: 8, objectFit: 'cover' }} /> : <WordPicture word={c.word} size={48} />}
                 <label>
                   <span className="sr-only">Word</span>
                   <input value={c.word} onChange={(e) => setSubject(i, { ...s, cards: s.cards.map((x) => x.id === c.id ? { ...x, word: e.target.value.toUpperCase().replace(/[^A-Z ]/g, '') } : x) })} aria-label="Word" size={10} />
@@ -449,6 +520,7 @@ function WeekEditor({ plan, isAdmin, onChange, onCancel, onSaved }: {
 }
 
 function AddCard({ subject, onAdd }: { subject: LessonSubject; onAdd: (c: LessonCard) => void }) {
+  const produce = useProduceWords()
   const [word, setWord] = useState('')
   const [pic, setPic] = useState<PictogramId>(CARD_LIBRARY[subject.kind][0]?.pictogram ?? 'talk')
   const unused = CARD_LIBRARY[subject.kind].filter((c) => !subject.cards.some((x) => x.word === c.word))
@@ -467,6 +539,7 @@ function AddCard({ subject, onAdd }: { subject: LessonSubject; onAdd: (c: Lesson
   }
   return (
     <div className="stack">
+      {subject.kind === 'food' && <ProduceAdd produce={produce.filter((p) => !subject.cards.some((x) => x.word === p.word))} onAdd={onAdd} />}
       {unused.length > 0 && (
         <div className="row" style={{ flexWrap: 'wrap' }}>
           {unused.map((c) => (
