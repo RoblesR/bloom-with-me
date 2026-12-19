@@ -43,6 +43,11 @@ export function ClassroomDashboard({ backend = defaultBackend }: { backend?: Cla
 
   return (
     <div className="stack">
+      <section className="card stack" aria-labelledby="weekly-assignments-h" data-testid="classroom-weekly">
+        <h2 id="weekly-assignments-h" style={{ margin: 0 }}>📅 Weekly assignments</h2>
+        <p className="muted" style={{ margin: 0 }}>Plan what students practice each day, Monday–Friday or Monday–Thursday. Use the same assignment all week, or repeat the week if it was not learned yet.</p>
+        <div className="row"><Link className="btn" to="/homework?weekly=1">Open weekly assignments</Link></div>
+      </section>
       <h1>Classroom</h1>
       {backend.mode === 'demo' && <p className="notice">Demo mode: classrooms, students and logs stay on this device. With Supabase, only accounts listed as teachers can open this page.</p>}
       {error && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 700 }}>{error}</p>}

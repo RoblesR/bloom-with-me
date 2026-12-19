@@ -26,6 +26,8 @@ import { DailyLesson, DailySetPanel } from '../components/DailyLesson'
 import type { Subject } from '../lib/lessons/daily'
 import { CustomWordDialog } from '../components/CustomWordDialog'
 import { canManageBoard } from '../lib/board/boardAccess'
+import { AssignmentPractice, TodaysAssignmentPanel, WeeklyAssignmentsBuilder } from '../components/WeeklyAssignments'
+import type { AssignmentItem } from '../lib/lessons/weeklyAssignments'
 
 const CRAYONS = [
   { name: 'Red', value: '#E23C3C' },
@@ -42,7 +44,7 @@ const CRAYONS = [
   { name: 'Black', value: '#222222' },
 ] as const
 
-type Mode = 'plan' | 'edit' | 'lesson' | 'word' | 'sentence' | 'draw' | 'daily' | 'produce'
+type Mode = 'plan' | 'edit' | 'lesson' | 'word' | 'sentence' | 'draw' | 'daily' | 'produce' | 'weekly' | 'assignment'
 type InkPt = { x: number; y: number }
 type InkStroke = { color: string; size: number; pts: InkPt[] }
 
@@ -193,6 +195,10 @@ export function Homework() {
   const [newWord, setNewWord] = useState(false)
   const [produceIndex, setProduceIndex] = useState(0)
   const produce = useProduceWords()
+  // Teacher weekly assignments: the builder opens from ?weekly=1 (Classroom page link) for grown-ups who manage the board.
+  const [assignment, setAssignment] = useState<{ items: AssignmentItem[]; title: string } | null>(null)
+  // ?weekly=1 (link from the Classroom page) opens the builder. Read from the URL directly so Homework still renders outside a Router (tests).
+  const [wantsWeekly, setWantsWeekly] = useState(() => { try { return new URLSearchParams(window.location.search).get('weekly') === '1' } catch { return false } })
 
   const load = async (w = week) => {
     const p = await getWeekPlan(w)
@@ -289,6 +295,20 @@ export function Homework() {
     )
   }
 
+  const closeWeekly = () => {
+    setMode('plan')
+    if (wantsWeekly) {
+      setWantsWeekly(false)
+      try { const u = new URL(window.location.href); u.searchParams.delete('weekly'); window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash) } catch { /* ignore */ }
+    }
+  }
+  if ((mode === 'weekly' || wantsWeekly) && canUnlock) {
+    return <WeeklyAssignmentsBuilder onBack={closeWeekly} />
+  }
+  if (mode === 'assignment' && assignment) {
+    return <AssignmentPractice items={assignment.items} title={assignment.title} onBack={() => { setAssignment(null); setMode('plan') }} />
+  }
+
   return (
     <div className="stack">
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
@@ -303,8 +323,11 @@ export function Homework() {
       {parent && canUnlock && (
         <div className="row" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="button" className="btn small" onClick={() => setMode('edit')}>Edit this week</button>
+          <button type="button" className="btn small secondary" onClick={() => setMode('weekly')} data-testid="open-weekly">📅 Weekly assignments</button>
         </div>
       )}
+      <TodaysAssignmentPanel onPractice={(items, title) => { setAssignment({ items, title }); setMode('assignment') }}
+        onOpenWeek={canUnlock ? () => setMode('weekly') : undefined} />
       {parent && canUnlock && !child && <p className="muted small-print">Choose a child (Children page) to see and change which set they are on.</p>}
       {child && current !== null && (
         <div className="row" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
