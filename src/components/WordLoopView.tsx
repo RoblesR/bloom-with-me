@@ -47,12 +47,13 @@ export function lessonHeading(_word: string, lessonTitle?: string): string {
 
 function Media(props: { view: PanelView & { canAdd?: boolean }; speed: number; onEnded: () => void; avatarId?: string; word?: string; phase?: string }) {
   const { view, avatarId, word } = props
-  if ((view.kind === 'letter' || view.kind === 'word') && 'clip' in view && view.clip && view.clip.kind !== 'diagram' && view.clip.avatar) {
+  if ((view.kind === 'letter' || view.kind === 'word') && 'clip' in view && view.clip && view.clip.kind !== 'diagram' && view.clip.avatar && !view.clip.avatar.showsHead) {
     // Avatar-performed sign: the hand clip plus the avatar's face, so the head stays visible while the hand signs.
     return <div className="stack avatar-sign-stack"><AvatarFace avatarId={avatarId ?? DEFAULT_AVATAR_ID} word={word} /><div className="avatar-sign-hand"><SlBadge sl={view.signLanguage} /><MediaInner {...props} /></div></div>
   }
   if (view.kind === 'letter' || view.kind === 'word' || view.kind === 'word-missing') {
-    return <div className="stack" style={{ gap: '.4rem', alignItems: 'center' }}><SlBadge sl={view.signLanguage} /><MediaInner {...props} /></div>
+    const showsHead = (view.kind === 'letter' || view.kind === 'word') && 'clip' in view && !!view.clip && view.clip.kind !== 'diagram' && !!view.clip.avatar?.showsHead
+    return <div className={showsHead ? 'stack avatar-shows-head' : 'stack'} style={{ gap: '.4rem', alignItems: 'center' }}><SlBadge sl={view.signLanguage} /><MediaInner {...props} /></div>
   }
   return <MediaInner {...props} />
 }

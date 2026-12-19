@@ -6,6 +6,8 @@ export interface AvatarProvenance {
   avatarId: string
   /** Ricardo Robles's own filmed hand clip this avatar video was made from (file name, path or URL). */
   sourceClip: string
+  /** true when the clip already shows the avatar's head/face (e.g. the boy's sideways D). The sign square then skips the added face circle, so the face is not shown twice. */
+  showsHead?: boolean
 }
 
 /** One recorded sign clip: a real person signing one gloss, or (only for the four built-in avatars) an avatar-performed copy of Ricardo's own hand clip. */

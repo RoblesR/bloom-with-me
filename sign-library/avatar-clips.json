@@ -111,7 +111,8 @@
       "kind": "fingerspell",
       "avatar": {
         "avatarId": "bloom-boy-cartoon",
-        "sourceClip": "ricardo-hand-clips/12-D.mp4"
+        "sourceClip": "ricardo-hand-clips/12-D.mp4",
+        "showsHead": true
       }
     },
     {

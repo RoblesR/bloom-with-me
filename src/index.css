@@ -112,7 +112,7 @@ main {
 }
 
 /* Phones and short landscape: one compact scrolling row, 44px taps, bar stays short. */
-@media (max-height: 500px) {
+@media (max-width: 768px), (max-height: 500px), (orientation: landscape) {
   :root { --dead-zone: 12px; }
   .topbar { gap: 0; padding: calc(.12rem + env(safe-area-inset-top, 0px)) calc(.35rem + env(safe-area-inset-right, 0px)) .12rem calc(.35rem + env(safe-area-inset-left, 0px)); }
   .topbar-inner {
@@ -992,46 +992,26 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
 /* Hand in the lower part: show the whole hand (contain), anchored to the top so it meets the face. */
 .wordloop .sign-stage .avatar-sign-hand video.avatar-hand-zoom { object-fit: contain; object-position: 50% 0%; background: transparent; }
 
-/* Landscape (tablets and phones): the portrait reference look. The word card and the avatar/sign card are one big side-by-side
-   group filling the height, and the tracing paper is the column beside them. Card art keeps its shape; nothing scrolls. */
+/* Landscape (tablets and phones): the word card (left) and the avatar/sign card (right) sit side by side on top,
+   and the tracing paper is underneath them, full width. Card art keeps its shape; nothing scrolls. */
 @media (orientation: landscape) {
   main:has(.wordloop) { max-width: none; }
-  .wordloop { --wl-h: calc(100dvh - var(--bar-h) - var(--dead-zone) - 1.25rem - env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: min(60%, calc(var(--wl-h) * 1.4)) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); column-gap: .9rem; }
+  .wordloop { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 46%) minmax(0, 1fr); row-gap: .5rem; }
   .wordloop > .wordloop-top { grid-column: 1; grid-row: 1; display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; flex: none; max-height: none; min-height: 0; height: 100%; width: 100%; }
   .wordloop > .wordloop-top > * { min-width: 0; min-height: 0; height: 100%; }
   .wordloop > .wordloop-top > .sign-panel { display: flex; flex-direction: column; }
   .wordloop > .wordloop-top > .sign-panel > .sign-stage-wrap { flex: 1 1 auto; min-height: 0; height: 100%; }
-  .wordloop > .trace-section { grid-column: 2; grid-row: 1; flex: none; min-height: 0; min-width: 0; height: 100%; }
+  .wordloop > .trace-section { grid-column: 1; grid-row: 2; flex: none; min-height: 0; min-width: 0; height: 100%; }
   .wordloop .trace-section-bar { gap: .4rem; }
-  .wordloop .word-trace { justify-content: flex-start; }
-  .wordloop .trace-section-bar .retry-letter { margin-left: 0; }
-  .wordloop .flip-front-bleed > .word-card > .word-card-art > svg { width: 100% !important; height: auto !important; max-width: 100% !important; max-height: 100% !important; aspect-ratio: 1 / 1; flex: 0 0 auto; align-self: center; }
+  /* Wide, short cards: fit the whole picture inside the card height, centred, instead of cropping its top and bottom. */
+  .wordloop .flip-front-bleed > .word-card > .word-card-art { justify-content: center; }
+  .wordloop .flip-front-bleed > .word-card > .word-card-art > svg { width: auto !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important; aspect-ratio: 1 / 1; flex: 0 0 auto; align-self: center; }
   .wordloop .flip-front-bleed > .word-card > .word-card-art > img.card-photo-fg, .wordloop .flip-front-bleed > .word-card > .word-card-art > img:not([class]) { object-fit: contain !important; }
 }
-/* Phone landscape: keep the trace label and the retry button reachable in the narrow trace column. */
+/* Phone landscape: tighter gaps between the two cards. */
 @media (orientation: landscape) and (max-height: 500px) {
   .wordloop > .wordloop-top { gap: .4rem; }
-  .wordloop { column-gap: .5rem; }
-  .wordloop .trace-section-bar { justify-content: flex-start; }
-  .wordloop .trace-section-bar > :not(.retry-letter) { display: none; }
-  .wordloop .trace-section-bar .retry-letter { min-height: 44px; font-size: .95rem; padding: 0 .7rem; }
-}
-
-/* Phone portrait: the full expanded top bar, wrapped into neat rows (no More button or popup). */
-@media (orientation: portrait) and (max-width: 768px) {
-  .topbar { padding-left: calc(.6rem + env(safe-area-inset-left, 0px)); padding-right: calc(.6rem + env(safe-area-inset-right, 0px)); }
-  .topbar-inner { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
-  .topbar-inner > .brand { flex: 0 0 auto; order: 0; }
-  .topbar-inner > .brand .brand-name { font-size: 1.2rem; }
-  .topbar-inner > .app-nav { flex: 1 1 100%; order: 2; min-width: 0; justify-content: flex-start; gap: .25rem; }
-  .topbar-inner > .topbar-account { flex: 1 1 100%; order: 3; margin-left: 0; justify-content: flex-start; flex-wrap: wrap; }
-  .topbar-inner > .topbar-break { order: 4; }
-  .topbar-inner > .topbar-tools { flex: 1 1 100%; order: 5; }
-  .topbar-inner > .topbar-end { flex: 1 1 100%; order: 6; margin-left: 0; justify-content: flex-start; flex-wrap: wrap; }
-  .topbar .nav-link { min-height: 44px; padding: .35rem .6rem; }
-  .topbar .nav-desktop-only { display: inline-flex; }
-  .topbar-more-btn, .topbar-more-panel { display: none !important; }
-  .topbar-tools .row, .topbar-tools { flex-wrap: wrap; }
+  .wordloop { row-gap: .3rem; }
 }
 
 /* Phone landscape with a camera cutout: keep every top-bar label clear of the language controls (no sticky overlap). */
@@ -1058,3 +1038,13 @@ html { background-color: var(--cream); }
   .topbar-tools { flex: 0 1 auto; min-width: 0; overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none; }
   .topbar-tools > * { flex: 0 0 auto; }
 }
+
+/* Portrait (phone and tablet): restore the 5a1a977 layout. The compact top bar (phones) is restored above; tablet portrait
+   keeps its 5a1a977 bar. Avatar card framing as at 5a1a977. */
+@media (orientation: portrait) {
+  .wordloop .sign-stage > .avatar-soon-fill img { object-fit: cover; object-position: 50% 30%; }
+}
+
+/* Avatar clips that already show the head (manifest avatar.showsHead, e.g. the boy's sideways D): no added face circle,
+   and the whole clip is shown (contain) at every size, so the head is never cropped by the hand close-up zoom. */
+.wordloop .sign-stage > .stack.avatar-shows-head video.avatar-hand-zoom { object-fit: contain; object-position: 50% 50%; background: transparent; }
