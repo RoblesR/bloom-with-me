@@ -6,8 +6,8 @@ import { CompositeSignSource, ManifestSignSource, isPlayable, planFingerspell, p
 import { toSteps } from './steps'
 import type { SignClip, SignManifest } from './types'
 
-const LIVE = ['A', 'B', 'I', 'S', 'V', 'W', 'L', 'D', 'F', 'C', 'H', 'O', 'Y', 'E', 'P', 'G', 'J', 'K', 'Q', 'R', 'U', 'X', 'Z', 'T']
-const SRC: Record<string, string> = { A: '09', B: '10', I: '18', S: '01', V: '04', W: '05', L: '21', D: '12', F: '14', C: '11', H: '17', O: '23', Y: '07', E: '13', P: 'clip-0155', G: '15', J: '20', K: '03', Q: '26', R: '27', U: '31', X: '06', Z: '08', T: '29' }
+const LIVE = ['A', 'B', 'I', 'S', 'V', 'W', 'L', 'D', 'F', 'C', 'H', 'O', 'Y', 'E', 'P', 'G', 'J', 'K', 'Q', 'R', 'U', 'X', 'Z', 'T', 'M', 'N']
+const SRC: Record<string, string> = { A: '09', B: '10', I: '18', S: '01', V: '04', W: '05', L: '21', D: '12', F: '14', C: '11', H: '17', O: '23', Y: '07', E: '13', P: 'clip-0155', G: '15', J: '20', K: '03', Q: '26', R: '27', U: '31', X: '06', Z: '08', T: '29', M: '22', N: '24' }
 const boy = () => AVATAR_MANIFEST.clips.filter((c) => c.avatar?.avatarId === 'bloom-boy-cartoon')
 const avatarSource = () => new CompositeSignSource([new ManifestSignSource({ version: 1, clips: [], wanted: [] }, 'real'), new ManifestSignSource(AVATAR_MANIFEST, 'avatar')])
 const videoGlosses = (steps: ReturnType<typeof toSteps>) => steps.filter((s) => s.kind === 'video').map((s) => (s as { clip: SignClip }).clip.gloss)
@@ -32,16 +32,16 @@ describe('shipped cartoon-boy avatar letter clips', () => {
       expect(c.avatar?.sourceClip).toBe('ricardo-hand-clips/' + SRC[l] + '-' + l + '.mp4')
       expect(c.signer).toBe('Bloom Boy')
     }
-    // M and N are still being redone (tucked-thumb peek), so they are not shipped yet.
-    for (const l of ['M', 'N']) expect(boy().some((c) => c.gloss === 'FS-' + l), l).toBe(false)
-    for (const l of ['G', 'J', 'K', 'Q', 'R', 'U', 'X', 'Z', 'D', 'T']) {
+    // All 26 letters are shipped, including M and N redone from Ricardo's new Dec 19 videos.
+    expect(new Set(boy().map((c) => c.gloss)).size).toBe(26)
+    for (const l of ['G', 'J', 'K', 'Q', 'R', 'U', 'X', 'Z', 'D', 'T', 'M', 'N']) {
       expect(boy().find((c) => c.gloss === 'FS-' + l)!.avatar?.showsHead, l).toBe(true)
     }
   })
   it('fingerspelling a word plays the avatar clip for each live letter and a letter card for the rest', async () => {
     const plan = await planFingerspell('abim', avatarSource(), 'ASL', { avatarId: 'bloom-boy-cartoon' })
-    expect(videoGlosses(toSteps(plan.items))).toEqual(['FS-A', 'FS-B', 'FS-I'])
-    expect(plan.missing).toEqual(['FS-M'])
+    expect(videoGlosses(toSteps(plan.items))).toEqual(['FS-A', 'FS-B', 'FS-I', 'FS-M'])
+    expect(plan.missing).toEqual([])
   })
   it('a single letter typed as a word (sign player) also gets the avatar letter clip', async () => {
     for (const l of LIVE) {
