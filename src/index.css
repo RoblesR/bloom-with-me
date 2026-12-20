@@ -1048,3 +1048,20 @@ html { background-color: var(--cream); }
 /* Avatar clips that already show the head (manifest avatar.showsHead, e.g. the boy's sideways D): no added face circle,
    and the whole clip is shown (contain) at every size, so the head is never cropped by the hand close-up zoom. */
 .wordloop .sign-stage > .stack.avatar-shows-head video.avatar-hand-zoom { object-fit: contain; object-position: 50% 50%; background: transparent; }
+/* Creator preview on My signer (admins only): avatar list, clip buttons and an inline player. Works in portrait and landscape. */
+.creator-preview { border-top: 2px dashed var(--gold); padding-top: .8rem; }
+[data-testid="my-avatar-creator"] .creator-preview { border-top: 0; padding-top: 0; }
+.creator-badge { background: var(--forest); color: var(--cream); }
+.creator-avatar-grid { flex-wrap: wrap; gap: .5rem; }
+.creator-preview .avatar-option { min-width: 120px; align-items: center; }
+.creator-preview .avatar-option img { border-radius: 50%; object-fit: cover; background: var(--gold); }
+.creator-preview .avatar-option.is-chosen { border-color: var(--forest); box-shadow: 0 0 0 3px var(--gold); }
+.creator-preview .badge.is-soon { opacity: .7; }
+.creator-clip-grid { display: flex; flex-wrap: wrap; gap: .4rem; }
+.creator-clip-btn { min-width: 48px; min-height: 48px; padding: .3rem .6rem; font: 700 1.2rem 'Fredoka', system-ui; border: 2px solid var(--gold); border-radius: 12px; background: var(--cream); color: var(--forest); cursor: pointer; }
+.creator-clip-btn.is-chosen { border-color: var(--forest); box-shadow: 0 0 0 3px var(--gold); }
+.creator-player { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
+.creator-player video { width: min(100%, 420px); max-height: 70vh; aspect-ratio: 1 / 1; object-fit: contain; background: #000; border-radius: 14px; }
+@media (orientation: landscape) and (min-width: 700px) {
+  .creator-player video { max-height: 60vh; }
+}
