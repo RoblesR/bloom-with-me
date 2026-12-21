@@ -6,12 +6,12 @@ describe('built-in card pictures', () => {
     expect(builtinPhotoUrl('DOG')).toBe('/cards/dog-card.webp')
     expect(builtinPhotoUrl('dog')).toBe('/cards/dog-card.webp')
     expect(builtinPhotoUrl('CAT')).toBeUndefined()
-    expect(builtinPhotoUrl('HOT DOG')).toBeUndefined()
+    expect(builtinPhotoUrl('HOT DOG')).toBe('/cards/hot-dog-card.webp')
   })
-  it('a Talk board sentence about a dog gets the DOG picture, but hot dog does not', () => {
+  it('a Talk board sentence about a dog gets the DOG picture; hot dog gets the HOT DOG picture', () => {
     expect(builtinPhotoInText('I see a dog')).toBe('/cards/dog-card.webp')
-    expect(builtinPhotoInText('I want a hot dog')).toBeUndefined()
-    expect(builtinPhotoInText('hot dogs')).toBeUndefined()
+    expect(builtinPhotoInText('I want a hot dog')).toBe('/cards/hot-dog-card.webp')
+    expect(builtinPhotoInText('hot dogs')).toBe('/cards/hot-dog-card.webp')
     expect(builtinPhotoInText('I want apple')).toBeUndefined()
   })
 
@@ -50,5 +50,43 @@ describe('built-in card pictures', () => {
     expect(builtinPhotoInText('watermelon')).toBeUndefined()
     expect(builtinPhotoInText('I want watermelon')).toBeUndefined()
     expect(builtinPhotoInText('Do you want some watermelon?')).toBeUndefined()
+  })
+
+  it('the 10 food cards have built-in cartoon pictures, with plurals and short names', () => {
+    const food: [string[], string][] = [
+      [['SANDWICH', 'sandwich', 'sandwiches'], 'sandwich'],
+      [['SOUP', 'soup', 'soups'], 'soup'],
+      [['RICE', 'rice'], 'rice'],
+      [['EGGS', 'eggs', 'egg'], 'eggs'],
+      [['HOT DOG', 'hot dog', 'hot dogs', 'hotdog'], 'hot-dog'],
+      [['FRENCH FRIES', 'french fries', 'fries', 'french fry'], 'french-fries'],
+      [['PIZZA', 'pizza', 'pizzas'], 'pizza'],
+      [['CHICKEN NUGGETS', 'chicken nuggets', 'nuggets', 'nugget', 'chicken nugget'], 'chicken-nuggets'],
+      [['HAMBURGER', 'hamburger', 'burgers', 'burger', 'cheeseburger'], 'hamburger'],
+      [['TACO', 'taco', 'tacos'], 'taco'],
+    ]
+    for (const [names, slug] of food) for (const n of names) expect(builtinPhotoUrl(n)).toBe('/cards/' + slug + '-card.webp')
+    // HOT DOG is food; DOG is still the puppy.
+    expect(builtinPhotoUrl('DOG')).toBe('/cards/dog-card.webp')
+    expect(builtinPhotoUrl('dog')).toBe('/cards/dog-card.webp')
+    expect(builtinPhotoUrl('eggplant')).toBeUndefined()
+    expect(builtinPhotoUrl('chicken')).toBeUndefined()
+  })
+  it('Talk board sentences about the food cards get their picture; hot dog never gets the DOG picture', () => {
+    expect(builtinPhotoInText('I want a sandwich')).toBe('/cards/sandwich-card.webp')
+    expect(builtinPhotoInText('I want soup')).toBe('/cards/soup-card.webp')
+    expect(builtinPhotoInText('I want rice')).toBe('/cards/rice-card.webp')
+    expect(builtinPhotoInText('I want eggs')).toBe('/cards/eggs-card.webp')
+    expect(builtinPhotoInText('Can I have a hot dog?')).toBe('/cards/hot-dog-card.webp')
+    expect(builtinPhotoInText('I want two hot dogs')).toBe('/cards/hot-dog-card.webp')
+    expect(builtinPhotoInText('I want french fries')).toBe('/cards/french-fries-card.webp')
+    expect(builtinPhotoInText('I want fries')).toBe('/cards/french-fries-card.webp')
+    expect(builtinPhotoInText('I want pizza')).toBe('/cards/pizza-card.webp')
+    expect(builtinPhotoInText('I want chicken nuggets')).toBe('/cards/chicken-nuggets-card.webp')
+    expect(builtinPhotoInText('I want a hamburger')).toBe('/cards/hamburger-card.webp')
+    expect(builtinPhotoInText('I want a burger')).toBe('/cards/hamburger-card.webp')
+    expect(builtinPhotoInText('I want tacos')).toBe('/cards/taco-card.webp')
+    expect(builtinPhotoInText('I see a dog')).toBe('/cards/dog-card.webp')
+    expect(builtinPhotoInText('I want apple')).toBeUndefined()
   })
 })
