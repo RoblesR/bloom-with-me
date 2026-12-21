@@ -37,19 +37,19 @@ describe('built-in card pictures', () => {
     expect(builtinPhotoInText('I see a dog')).toBe('/cards/dog-card.webp')
   })
 
-  it('WATER has the built-in clear water bottle picture; watermelon does not', () => {
+  it('WATER has the built-in clear water bottle picture; watermelon gets its own watermelon picture', () => {
     expect(builtinPhotoUrl('WATER')).toBe('/cards/water-card.webp')
     expect(builtinPhotoUrl('water')).toBe('/cards/water-card.webp')
-    expect(builtinPhotoUrl('WATERMELON')).toBeUndefined()
-    expect(builtinPhotoUrl('watermelon')).toBeUndefined()
+    expect(builtinPhotoUrl('WATERMELON')).toBe('/cards/watermelon-card.webp')
+    expect(builtinPhotoUrl('watermelon')).toBe('/cards/watermelon-card.webp')
     expect(builtinPhotoUrl('DOG')).toBe('/cards/dog-card.webp')
   })
-  it('Talk board sentences about water get the WATER picture, but watermelon does not', () => {
+  it('Talk board sentences about water get the WATER picture; watermelon gets the WATERMELON picture', () => {
     expect(builtinPhotoInText('Do you want some water?')).toBe('/cards/water-card.webp')
     expect(builtinPhotoInText('I want water')).toBe('/cards/water-card.webp')
-    expect(builtinPhotoInText('watermelon')).toBeUndefined()
-    expect(builtinPhotoInText('I want watermelon')).toBeUndefined()
-    expect(builtinPhotoInText('Do you want some watermelon?')).toBeUndefined()
+    expect(builtinPhotoInText('watermelon')).toBe('/cards/watermelon-card.webp')
+    expect(builtinPhotoInText('I want watermelon')).toBe('/cards/watermelon-card.webp')
+    expect(builtinPhotoInText('Do you want some watermelon?')).toBe('/cards/watermelon-card.webp')
   })
 
   it('the 10 food cards have built-in cartoon pictures, with plurals and short names', () => {
@@ -146,5 +146,42 @@ describe('LA Zoo built-in flashcards (Animals, Birds, Reptiles & Amphibians)', (
     expect(builtinPhotoUrl('CHIMPANZEE')).not.toBe(builtinPhotoUrl('ORANGUTAN'))
     expect(builtinPhotoInText('I like frogurt')).toBeUndefined()
     expect(builtinPhotoInText('A beagle puppy')).toBeUndefined()
+  })
+})
+
+describe('fruit built-in flashcards (theater stage)', () => {
+  const FRUIT_CASES: [string, string, string][] = [
+    ['APRICOT', 'apricots', '/cards/apricot-card.webp'],
+    ['CHERRY', 'cherries', '/cards/cherry-card.webp'],
+    ['KIWI', 'kiwis', '/cards/kiwi-card.webp'],
+    ['MELON', 'melons', '/cards/melon-card.webp'],
+    ['PEACH', 'peaches', '/cards/peach-card.webp'],
+    ['PLUM', 'plums', '/cards/plum-card.webp'],
+    ['RASPBERRY', 'raspberries', '/cards/raspberry-card.webp'],
+    ['STRAWBERRY', 'strawberries', '/cards/strawberry-card.webp'],
+    ['TANGERINE', 'tangerines', '/cards/tangerine-card.webp'],
+    ['WATERMELON', 'watermelons', '/cards/watermelon-card.webp'],
+  ]
+
+  it('matches all 10 fruit cards by exact word, plural, and inside a sentence', () => {
+    for (const [word, plural, expected] of FRUIT_CASES) {
+      expect(builtinPhotoUrl(word), word).toBe(expected)
+      expect(builtinPhotoUrl(word.toLowerCase()), word).toBe(expected)
+      expect(builtinPhotoUrl(plural), plural).toBe(expected)
+      expect(builtinPhotoInText(`I want a ${word.toLowerCase()}`), word).toBe(expected)
+      expect(builtinPhotoInText(`I like ${plural}`), plural).toBe(expected)
+    }
+  })
+
+  it('keeps MELON, WATER and WATERMELON separate', () => {
+    expect(builtinPhotoUrl('WATERMELON')).toBe('/cards/watermelon-card.webp')
+    expect(builtinPhotoUrl('watermelons')).toBe('/cards/watermelon-card.webp')
+    expect(builtinPhotoUrl('MELON')).toBe('/cards/melon-card.webp')
+    expect(builtinPhotoUrl('WATER')).toBe('/cards/water-card.webp')
+    expect(builtinPhotoInText('I want watermelon')).toBe('/cards/watermelon-card.webp')
+    expect(builtinPhotoInText('I want two watermelons')).toBe('/cards/watermelon-card.webp')
+    expect(builtinPhotoInText('I want a melon')).toBe('/cards/melon-card.webp')
+    expect(builtinPhotoInText('I want water')).toBe('/cards/water-card.webp')
+    expect(builtinPhotoInText('cantaloupe')).toBeUndefined()
   })
 })

@@ -25,6 +25,12 @@
  * LA ZOO ANIMALS, BIRDS, AND REPTILES & AMPHIBIANS (Dec 21, 2026): 19 matching 3D-animated cartoon flashcards in the same
  * clean warm cream card layout as DOG, with gorilla, monkey (with curling tail), chimpanzee (no tail), and orangutan as
  * distinct cards.
+ *
+ * FRUITS (Dec 21, 2026): apricot, cherry, kiwi, melon, peach, plum, raspberry, strawberry, tangerine and watermelon, each a
+ * smiling 3D-animated cartoon fruit character with white gloves and sneakers on the same theater stage as BLUEBERRY and
+ * GRAPES, in the same printed-card layout, per Ricardo. Plurals (apricots, cherries, kiwis, melons, peaches, plums,
+ * raspberries, strawberries, tangerines, watermelons) find the same picture. MELON and WATER never take WATERMELON: only
+ * whole words match, so WATERMELON and WATERMELONS get the watermelon picture.
  */
 const DOG = '/cards/dog-card.webp'
 const BLUEBERRY = '/cards/blueberry-card.webp'
@@ -69,6 +75,18 @@ const KOMODO_DRAGON = '/cards/komodo-dragon-card.webp'
 const SNAKE = '/cards/snake-card.webp'
 const GECKO = '/cards/gecko-card.webp'
 const FROG = '/cards/frog-card.webp'
+
+// Fruits (theater stage)
+const APRICOT = '/cards/apricot-card.webp'
+const CHERRY = '/cards/cherry-card.webp'
+const KIWI = '/cards/kiwi-card.webp'
+const MELON = '/cards/melon-card.webp'
+const PEACH = '/cards/peach-card.webp'
+const PLUM = '/cards/plum-card.webp'
+const RASPBERRY = '/cards/raspberry-card.webp'
+const STRAWBERRY = '/cards/strawberry-card.webp'
+const TANGERINE = '/cards/tangerine-card.webp'
+const WATERMELON = '/cards/watermelon-card.webp'
 
 export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   DOG,
@@ -148,6 +166,26 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   GECKOS: GECKO,
   FROG,
   FROGS: FROG,
+  APRICOT,
+  APRICOTS: APRICOT,
+  CHERRY,
+  CHERRIES: CHERRY,
+  KIWI,
+  KIWIS: KIWI,
+  MELON,
+  MELONS: MELON,
+  PEACH,
+  PEACHES: PEACH,
+  PLUM,
+  PLUMS: PLUM,
+  RASPBERRY,
+  RASPBERRIES: RASPBERRY,
+  STRAWBERRY,
+  STRAWBERRIES: STRAWBERRY,
+  TANGERINE,
+  TANGERINES: TANGERINE,
+  WATERMELON,
+  WATERMELONS: WATERMELON,
 }
 
 /**
