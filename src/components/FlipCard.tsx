@@ -5,6 +5,7 @@ import { useCardAnimation, neonLetters, prefersReducedMotion } from './Celebrati
 import { wordAnimationKeys } from './CelebrationAnimation'
 import { isGrownUpMode, requestEdit } from '../lib/board/boardAccess'
 import { onSharedChange, sharedDefinition, sharedVersion } from '../lib/shared/sharedCards'
+import { readDefinitionAloud, tokenizeDefinition, type ReadAloudHandle } from '../lib/cards/definitionSpeech'
 
 const SWIPE_PX = 40
 /** Cards shorter than this get the compact back layout (content to the right of the ↻ Flip button). */
@@ -49,6 +50,19 @@ export function FlipCard({ text, children, className = '' }: { text: string; chi
     return () => ro.disconnect()
   }, [])
   const flip = () => setFlipped((f) => !f)
+  // Read the definition aloud (English, kid rate) when the card turns to its back; light up each word as it is said.
+  const [spokenWord, setSpokenWord] = useState<number | null>(null)
+  const reading = useRef<ReadAloudHandle | null>(null)
+  const readAloud = () => { reading.current?.cancel(); setSpokenWord(null); reading.current = readDefinitionAloud(def, setSpokenWord) }
+  const readRef = useRef(readAloud)
+  readRef.current = readAloud
+  useEffect(() => {
+    if (!flipped) { reading.current?.cancel(); reading.current = null; setSpokenWord(null); return }
+    // A saved definition can load just after the flip: wait a beat so only the final text is read.
+    const t = setTimeout(() => readRef.current(), 150)
+    return () => { clearTimeout(t); reading.current?.cancel(); reading.current = null }
+  }, [flipped, text, def])
+  useEffect(() => () => { reading.current?.cancel(); reading.current = null }, [])
   return (
     <div ref={cardRef} className={`flip-card ${className}${short ? ' flip-short' : ''}`} data-testid="flip-card" data-flipped={flipped}
       onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY }; swiped.current = false }}
@@ -63,7 +77,13 @@ export function FlipCard({ text, children, className = '' }: { text: string; chi
         <div className="flip-face flip-front flip-front-bleed" aria-hidden={flipped}>{children}</div>
         <div className="flip-face flip-back" aria-hidden={!flipped} data-testid="flip-back">
           <FlipBackMedia text={text} active={flipped} />
-          <p className="flip-definition">{def}</p>
+          <DefinitionText def={def} spokenWord={spokenWord} />
+          <button type="button" className="flip-hear-btn" data-testid="flip-hear" aria-label={`Hear the ${text.toLowerCase()} definition`}
+            tabIndex={flipped ? 0 : -1}
+            onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); readAloud() }}>
+            <span aria-hidden="true">🔊</span> Hear it
+          </button>
         </div>
       </div>
       <button type="button" className="flip-btn" aria-label={`Flip the ${text.toLowerCase()} card`} aria-pressed={flipped}
@@ -71,6 +91,21 @@ export function FlipCard({ text, children, className = '' }: { text: string; chi
         <span aria-hidden="true">↻</span> Flip
       </button>
     </div>
+  )
+}
+
+/** The definition on the back, one span per word so the word being read aloud can light up. */
+function DefinitionText({ def, spokenWord }: { def: string; spokenWord: number | null }) {
+  const tokens = tokenizeDefinition(def)
+  const wordNo = tokens.map((_, i) => tokens.slice(0, i + 1).filter((t) => t.word).length - 1)
+  return (
+    <p className="flip-definition">
+      <span>
+        {tokens.map((t, i) => t.word
+          ? <span key={i} className={`flip-word${spokenWord === wordNo[i] ? ' is-spoken' : ''}`} data-testid="flip-word">{t.text}</span>
+          : <span key={i}>{t.text}</span>)}
+      </span>
+    </p>
   )
 }
 
