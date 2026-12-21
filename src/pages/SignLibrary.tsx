@@ -6,11 +6,23 @@ import { SIGN_LANGUAGES, type SignLanguageCode } from '../lib/i18n/languages'
 import { normalizeGloss } from '../lib/sign/gloss'
 import type { SignClip } from '../lib/sign/types'
 
+/** What a grown-up types or picks, as the stored sign id: a single letter "A" means the fingerspelled letter FS-A. */
+export function uploadGloss(input: string): string {
+  const g = normalizeGloss(input)
+  return /^[A-ZÑ]$/.test(g) ? 'FS-' + g : g
+}
+
+/** Stored sign id shown in plain words: FS-A -> A, THANK-YOU -> THANK YOU. */
+export function friendlyGloss(g: string): string {
+  return g.startsWith('FS-') ? g.slice(3) : g.replace(/-/g, ' ')
+}
+
 /** Parent/admin page: upload a recorded clip for a gloss (stored on this device) and see coverage. */
 export function SignLibrary() {
   const [local, setLocal] = useState<StoredClip[]>([])
   const [all, setAll] = useState<SignClip[]>([])
   const [gloss, setGloss] = useState('')
+  const [picked, setPicked] = useState('')
   const [signLanguage, setSignLanguage] = useState<SignLanguageCode>('ASL')
   const [coverLang, setCoverLang] = useState<SignLanguageCode>('ASL')
   const [signer, setSigner] = useState('')
@@ -56,23 +68,30 @@ export function SignLibrary() {
       </p>
       <section className="card stack" aria-labelledby="up-h">
         <h2 id="up-h">Upload a clip</h2>
-        <form className="stack" onSubmit={async (e) => {
+        <form className="stack upload-form" onSubmit={async (e) => {
           e.preventDefault()
           if (!file || !gloss.trim() || !signer.trim() || !consent) return
-          await guard((unlocker) => saveLocalClip({ gloss, signLanguage, blob: file, signer, license, source: 'Uploaded on this device', verified, kind: gloss.toUpperCase().startsWith('FS-') ? 'fingerspell' : 'word' }, { unlocker }), [clipStorageKey(gloss, signLanguage)])
-          setMsg((m) => m || `Saved and locked ${clipId(signLanguage, gloss)}. Only the Bloom admin can change it now.`)
-          setGloss(''); setFile(null); setVerified(false); setConsent(false)
+          const savedGloss = uploadGloss(gloss)
+          await guard((unlocker) => saveLocalClip({ gloss: savedGloss, signLanguage, blob: file, signer, license, source: 'Uploaded on this device', verified, kind: savedGloss.startsWith('FS-') ? 'fingerspell' : 'word' }, { unlocker }), [clipStorageKey(savedGloss, signLanguage)])
+          setMsg((m) => m || `Saved and locked ${clipId(signLanguage, savedGloss)}. Only the Bloom admin can change it now.`)
+          setGloss(''); setPicked(''); setFile(null); setVerified(false); setConsent(false)
           refresh()
         }}>
-          <div className="row">
+          <div className="upload-fields">
             <label>Sign language
               <select value={signLanguage} onChange={(e) => setSignLanguage(e.target.value as SignLanguageCode)}>
                 {(Object.keys(SIGN_LANGUAGES) as SignLanguageCode[]).map((sl) => <option key={sl} value={sl}>{sl}: {SIGN_LANGUAGES[sl]}</option>)}
               </select>
             </label>
-            <label>Sign (gloss), e.g. HUNGRY or FS-A
-              <input value={gloss} onChange={(e) => setGloss(e.target.value)} list="wanted-glosses" required />
-              <datalist id="wanted-glosses">{wanted.map((g) => <option key={g} value={g} />)}</datalist>
+            <label>Word or letter
+              <input value={gloss} onChange={(e) => { setGloss(e.target.value); setPicked('') }} placeholder="e.g. HUNGRY or A" autoCapitalize="characters" required />
+            </label>
+            <label>Or pick a word or letter from the list
+              <select value={picked} onChange={(e) => { setPicked(e.target.value); if (e.target.value) setGloss(friendlyGloss(e.target.value)) }}>
+                <option value="">Choose from the list…</option>
+                <optgroup label="Words">{wanted.filter((g) => !g.startsWith('FS-')).map((g) => <option key={g} value={g}>{friendlyGloss(g)}</option>)}</optgroup>
+                <optgroup label="Letters">{wanted.filter((g) => g.startsWith('FS-')).map((g) => <option key={g} value={g}>{friendlyGloss(g)}</option>)}</optgroup>
+              </select>
             </label>
             <label>Signer name<input value={signer} onChange={(e) => setSigner(e.target.value)} required /></label>
             <label>License / release<input value={license} onChange={(e) => setLicense(e.target.value)} required /></label>

@@ -1073,3 +1073,13 @@ html { background-color: var(--cream); }
 /* Short cards: smaller Hear it button, and keep the definition clear of both bottom buttons. */
 .flip-card.flip-short .flip-hear-btn { right: .2rem; bottom: .2rem; min-height: 26px; padding: 0 .4rem; font-size: .7rem; border-width: 1.5px; }
 .flip-card.flip-short .flip-back { padding-bottom: 1.9rem; }
+
+/* Sign library "Upload a clip": every bar (dropdowns, inputs, file, Save) is the same full width as the card's inside,
+   stacked, so nothing (e.g. the long "ASL: American Sign Language" / LSM option text) can push past the card. */
+.upload-fields { display: flex; flex-direction: column; gap: 1rem; width: 100%; min-width: 0; }
+.upload-fields > label, form.upload-form > label { width: 100%; min-width: 0; max-width: 100%; }
+.upload-fields select, .upload-fields input,
+form.upload-form input[type="file"], form.upload-form > .btn {
+  width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
+}
+.upload-fields select { text-overflow: ellipsis; }
