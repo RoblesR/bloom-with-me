@@ -4,21 +4,49 @@
  *
  * DOG: Ricardo's fawn French bulldog puppy in her pink ruffled dress (Dec 21, 2026), turned into a cute 3D-animated cartoon sitting upright and facing forward, on a clean cream card in the
  * same printed-card layout as the produce cards (neon word on top, definition below). The front crop is done by frontPhotoInfo.
+ *
+ * BLUEBERRY, GRAPES, CARROT, CALABAZA: cute 3D-animated cartoon characters made from Ricardo's produce photos (Dec 21, 2026),
+ * on the same theater-stage scene as the other produce cards, in the same printed-card layout. Plurals (and a few other names
+ * for the calabaza) find the same picture.
  */
+const DOG = '/cards/dog-card.webp'
+const BLUEBERRY = '/cards/blueberry-card.webp'
+const GRAPES = '/cards/grapes-card.webp'
+const CARROT = '/cards/carrot-card.webp'
+const CALABAZA = '/cards/calabaza-card.webp'
+
 export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
-  DOG: '/cards/dog-card.webp',
+  DOG,
+  BLUEBERRY,
+  BLUEBERRIES: BLUEBERRY,
+  GRAPE: GRAPES,
+  GRAPES,
+  CARROT,
+  CARROTS: CARROT,
+  CALABAZA,
+  CALABAZAS: CALABAZA,
+}
+
+/**
+ * Other names that find a built-in picture only when the whole card or phrase is exactly that word, never inside a sentence,
+ * so "acorn squash" or a ZUCCHINI card keeps its own picture.
+ */
+const EXACT_ONLY_ALIASES: Record<string, string> = {
+  SQUASH: CALABAZA,
+  ZUCCHINI: CALABAZA,
 }
 
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z]/g, '')
 
-/** The built-in picture for a card whose word is exactly this text ("DOG", "dog"). */
+/** The built-in picture for a card whose word is exactly this text ("DOG", "dog", "blueberries"). */
 export function builtinPhotoUrl(text: string): string | undefined {
-  return BUILTIN_CARD_PHOTOS[norm(text)]
+  const key = norm(text)
+  return BUILTIN_CARD_PHOTOS[key] ?? EXACT_ONLY_ALIASES[key]
 }
 
 /**
  * The built-in picture a phrase is about: the card with the same word, or else the built-in picture whose word appears in the
- * phrase ("I see a dog" -> DOG). "Hot dog" is food, not the animal, so it never picks the DOG picture.
+ * phrase ("I see a dog" -> DOG, "I want grapes" -> GRAPES). "Hot dog" is food, not the animal, so it never picks the DOG picture.
  */
 export function builtinPhotoInText(text: string): string | undefined {
   const exact = builtinPhotoUrl(text)

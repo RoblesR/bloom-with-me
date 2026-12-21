@@ -92,6 +92,7 @@ export const WORDS: Record<string, Tr> = {
   tangerine: { es: 'mandarina', zh: '橘子' },
   watermelon: { es: 'sandía', zh: '西瓜' },
   carrot: { es: 'zanahoria', zh: '胡萝卜' },
+  calabaza: { es: 'calabaza', zh: '绿皮西葫芦' },
   broccoli: { es: 'brócoli', zh: '西兰花' },
   restaurant: { es: 'restaurante', zh: '餐厅' },
   park: { es: 'parque', zh: '公园' },

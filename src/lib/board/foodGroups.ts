@@ -23,7 +23,7 @@ const CANDY = ['candy', 'candies', 'chocolate', 'gummy', 'gummies', 'gummy bears
 const FAST = ['pizza', 'fries', 'french fries', 'burger', 'burgers', 'hamburger', 'cheeseburger', 'nugget', 'nuggets', 'chicken nuggets', 'hot dog', 'hot dogs', 'taco', 'tacos', "mcdonald's", 'mcdonalds', 'burger king', "wendy's", 'wendys', 'taco bell', 'fast food', 'fried', 'chips', 'soda', 'milkshake', 'restaurant']
 const FRUIT = [...FRUIT_WORDS.map((f) => f.toLowerCase()), 'grape', 'berry', 'berries', 'fruit', 'fruits', 'strawberries', 'cherries', 'peaches', 'pears', 'apples', 'bananas', 'oranges', 'lemons']
 const HOME = ['hungry', 'eat', 'eating', 'food', 'snack', 'snacks', 'lunch', 'dinner', 'breakfast', 'meal', 'sandwich', 'thirsty', 'water', 'drink', 'juice', 'milk', 'soup', 'rice', 'egg', 'eggs', 'bread', 'cheese', 'chicken', 'pasta', 'cereal', 'yogurt']
-const VEG = ['carrot', 'carrots', 'broccoli', 'vegetable', 'vegetables', 'veggies', 'beans', 'green beans', 'salad', 'corn', 'peas', 'potato', 'potatoes', 'tomato', 'tomatoes', 'cucumber', 'lettuce', 'pepper', 'peppers', 'bell pepper', 'spinach', 'celery', 'onion', 'zucchini', 'cauliflower']
+const VEG = ['carrot', 'carrots', 'broccoli', 'vegetable', 'vegetables', 'veggies', 'beans', 'green beans', 'salad', 'corn', 'peas', 'potato', 'potatoes', 'tomato', 'tomatoes', 'cucumber', 'lettuce', 'pepper', 'peppers', 'bell pepper', 'spinach', 'celery', 'onion', 'zucchini', 'calabaza', 'cauliflower']
 
 /** Which Food subgroup a card belongs to, or null when the card is not about food. */
 export function foodGroupOf(text: string): FoodGroupId | null {
@@ -50,7 +50,7 @@ export const FOOD_ITEMS: FoodItem[] = [
   item('home', 'Water', 'drink'), item('home', 'Juice', 'drink'), item('home', 'Milk', 'drink'),
   ...FRUIT_WORDS.map((w) => item('fruits', w.charAt(0) + w.slice(1).toLowerCase(), fruitPicture(w))),
   item('vegetables', 'Carrot', 'carrot'), item('vegetables', 'Broccoli', 'broccoli'), item('vegetables', 'Corn'), item('vegetables', 'Peas'), item('vegetables', 'Potato'),
-  item('vegetables', 'Tomato'), item('vegetables', 'Cucumber'), item('vegetables', 'Lettuce'), item('vegetables', 'Bell pepper'), item('vegetables', 'Green beans'),
+  item('vegetables', 'Tomato'), item('vegetables', 'Cucumber'), item('vegetables', 'Calabaza'), item('vegetables', 'Lettuce'), item('vegetables', 'Bell pepper'), item('vegetables', 'Green beans'),
   item('candy', 'Candy'), item('candy', 'Chocolate'), item('candy', 'Cookie'), item('candy', 'Ice cream'), item('candy', 'Lollipop'), item('candy', 'Gummy bears'),
 ]
 

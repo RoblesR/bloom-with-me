@@ -9,10 +9,15 @@ import { publishedSharedCards, useSharedCards, type SharedCard } from '../shared
  */
 export interface ProduceWord { word: string; group: 'fruits' | 'vegetables' }
 
+/** Vegetables with a built-in card picture (public/cards/), listed even when no shared cards are loaded. */
+export const BUILTIN_VEGETABLES = ['CARROT', 'CALABAZA'] as const
+
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z]/g, '')
 
 export function produceWords(shared: readonly SharedCard[] = publishedSharedCards()): ProduceWord[] {
   const out: ProduceWord[] = FRUIT_WORDS.map((w) => ({ word: w, group: 'fruits' as const }))
+  // Vegetables shipped with the app (their pictures are built in, so they show signed out too).
+  for (const w of BUILTIN_VEGETABLES) out.push({ word: w, group: 'vegetables' })
   const seen = new Set(out.map((p) => norm(p.word)))
   const produce = shared.filter((c) => c.published && (c.category === 'fruits' || c.category === 'vegetables'))
   for (const group of ['fruits', 'vegetables'] as const) {

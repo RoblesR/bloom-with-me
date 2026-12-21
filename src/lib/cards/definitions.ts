@@ -32,6 +32,7 @@ export const DEFINITIONS: Record<string, string> = {
   WATERMELON: 'A big, green fruit that is red and juicy inside, with black seeds.',
   CARROT: 'A long, orange vegetable that grows under the ground. Rabbits like carrots.',
   BROCCOLI: 'A green vegetable that looks like a tiny tree.',
+  CALABAZA: 'A long, green squash that we slice and cook in soups, stews, and stir-fries.',
   DOG: 'A furry pet that barks and wags its tail.',
   CAT: 'A furry pet that purrs and says meow.',
   BIRD: 'An animal with feathers and wings. Most birds can fly.',
