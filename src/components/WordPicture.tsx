@@ -8,6 +8,7 @@ import { getPhoto } from '../lib/board/photos'
 import { mediaVersion, onCardMediaChange } from '../lib/board/cardMedia'
 import { phrasePhotoKey, photoKey } from '../lib/board/plan'
 import { pictogramFor } from '../lib/board/concepts'
+import { builtinPhotoBlob, builtinPhotoUrl } from '../lib/cards/builtinPhotos'
 
 const F = '#1E4A32', S = '#6E8F62', C = '#B84332', G = '#C8922A', W = '#FFFDF8'
 const stroke = { stroke: F, strokeWidth: 5, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
@@ -88,6 +89,8 @@ export function WordPicture({ word, size = 160 }: { word: string; size?: number 
         if (b) { made = URL.createObjectURL(b); break }
       }
       if (!made) { const sb = await sharedMediaFor(word, 'photo'); if (sb) { const info = await frontPhotoInfo(sb); made = URL.createObjectURL(info.blob); if (alive) setPrinted(info.printed) } }
+      // A built-in picture shipped with the app (DOG: Ricardo's Frenchie puppy). Works signed out too.
+      if (!made) { const url = builtinPhotoUrl(word); const bb = url ? await builtinPhotoBlob(url) : null; if (bb) { const info = await frontPhotoInfo(bb); made = URL.createObjectURL(info.blob); if (alive) setPrinted(info.printed) } }
       if (alive) setPhotoUrl(made)
     })()
     return () => { alive = false; if (made) URL.revokeObjectURL(made) }

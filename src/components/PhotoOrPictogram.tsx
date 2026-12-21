@@ -6,6 +6,7 @@ import type { PictureCard } from '../lib/board/plan'
 import { PlaceBadge } from './PlaceBadge'
 import { onSharedChange, sharedMediaInText, sharedVersion } from '../lib/shared/sharedCards'
 import { frontPhotoInfo } from '../lib/shared/cardPhoto'
+import { builtinPhotoBlob, builtinPhotoInText } from '../lib/cards/builtinPhotos'
 
 /** Shows the parent's own photo for a card when one exists, otherwise the original pictogram. */
 export function PhotoOrPictogram({ card, size = 180, decorative = false }: { card: PictureCard; size?: number; decorative?: boolean }) {
@@ -18,7 +19,16 @@ export function PhotoOrPictogram({ card, size = 180, decorative = false }: { car
     let alive = true
     let made: string | null = null
     setPrinted(false)
-    getPhoto(card.photoKey).then(async (b) => (b ?? (card.legacyPhotoKey ? await getPhoto(card.legacyPhotoKey) : undefined))).then(async (b) => b ?? (await sharedMediaInText(card.label, 'photo').then((sb) => (sb ? frontPhotoInfo(sb) : null)).then((info) => { if (alive) setPrinted(!!info?.printed); return info?.blob })) ?? undefined).then((b) => {
+    getPhoto(card.photoKey).then(async (b) => (b ?? (card.legacyPhotoKey ? await getPhoto(card.legacyPhotoKey) : undefined))).then(async (b) => b ?? (await sharedMediaInText(card.label, 'photo').then((sb) => (sb ? frontPhotoInfo(sb) : null)).then((info) => { if (alive) setPrinted(!!info?.printed); return info?.blob })) ?? undefined).then(async (b) => {
+        // A built-in picture shipped with the app (DOG: Ricardo's Frenchie puppy). Works signed out too.
+        if (b) return b
+        const url = builtinPhotoInText(card.label)
+        const bb = url ? await builtinPhotoBlob(url) : null
+        if (!bb) return undefined
+        const info = await frontPhotoInfo(bb)
+        if (alive) setPrinted(info.printed)
+        return info.blob
+      }).then((b) => {
       if (!alive) return
       made = b ? URL.createObjectURL(b) : null
       setUrl(made)
