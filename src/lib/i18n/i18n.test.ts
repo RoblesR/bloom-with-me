@@ -102,7 +102,7 @@ describe('what gets said, 1 vs 2 languages', () => {
     expect(Object.keys(PHRASES).length).toBeGreaterThanOrEqual(PRESET_PHRASES.length)
   })
   it('letters: Spanish letter names; English and Chinese use the letter', () => {
-    expect('BVWHY'.split('').map((l) => STRINGS.es.letter(l))).toEqual(['be', 'uve', 'uve doble', 'hache', 'i griega'])
+    expect('BVWHY'.split('').map((l) => STRINGS.es.letter(l))).toEqual(['be', 've', 'doble u', 'hache', 'i griega'])
     for (const l of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') { expect(STRINGS.es.letter(l)).toBeTruthy(); expect(STRINGS.zh.letter(l)).toBe(l); expect(STRINGS.en.letter(l)).toBe(l) }
   })
   it('praise in every language names the word the child spelled', () => {
@@ -190,7 +190,7 @@ describe('Spanish speech on the tablet (English first, then Spanish)', () => {
 
   it('every Spanish letter name is the one Ricardo listed', () => {
     const names = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((l) => STRINGS.es.letter(l))
-    expect(names).toEqual(['a', 'be', 'ce', 'de', 'e', 'efe', 'ge', 'hache', 'i', 'jota', 'ka', 'ele', 'eme', 'ene', 'o', 'pe', 'cu', 'erre', 'ese', 'te', 'u', 'uve', 'uve doble', 'equis', 'i griega', 'zeta'])
+    expect(names).toEqual(['a', 'be', 'ce', 'de', 'e', 'efe', 'ge', 'hache', 'i', 'jota', 'ka', 'ele', 'eme', 'ene', 'o', 'pe', 'cu', 'erre', 'ese', 'te', 'u', 've', 'doble u', 'equis', 'i griega', 'zeta'])
   })
 
   it('the common word cards all have a Spanish word', () => {
