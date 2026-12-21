@@ -17,6 +17,10 @@
  * 3D-animated cartoon on the same clean warm cream card as WATER and DOG (Dec 21, 2026), per Ricardo. Plurals and short names
  * (egg, fries, nuggets, burger, tacos, sandwiches...) find the same picture. HOT DOG is food: "hot dog" and "hot dogs" find the
  * HOT DOG picture, never the DOG picture.
+ *
+ * JUICE, MILK: a sunny glass of orange juice with a red-and-white striped straw and an orange slice, and a plain white milk
+ * carton beside a glass of creamy milk, cute 3D-animated cartoons on the same clean warm cream card as WATER and DOG
+ * (Dec 21, 2026), per Ricardo. Only the whole words count, so MILKSHAKE keeps its own picture.
  */
 const DOG = '/cards/dog-card.webp'
 const BLUEBERRY = '/cards/blueberry-card.webp'
@@ -24,6 +28,8 @@ const GRAPES = '/cards/grapes-card.webp'
 const CARROT = '/cards/carrot-card.webp'
 const CALABAZA = '/cards/calabaza-card.webp'
 const WATER = '/cards/water-card.webp'
+const JUICE = '/cards/juice-card.webp'
+const MILK = '/cards/milk-card.webp'
 const SANDWICH = '/cards/sandwich-card.webp'
 const SOUP = '/cards/soup-card.webp'
 const RICE = '/cards/rice-card.webp'
@@ -46,6 +52,8 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   CALABAZA,
   CALABAZAS: CALABAZA,
   WATER,
+  JUICE,
+  MILK,
   SANDWICH,
   SANDWICHES: SANDWICH,
   SOUP,

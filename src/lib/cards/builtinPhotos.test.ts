@@ -89,4 +89,22 @@ describe('built-in card pictures', () => {
     expect(builtinPhotoInText('I see a dog')).toBe('/cards/dog-card.webp')
     expect(builtinPhotoInText('I want apple')).toBeUndefined()
   })
+
+  it('JUICE and MILK have built-in cartoon pictures', () => {
+    expect(builtinPhotoUrl('JUICE')).toBe('/cards/juice-card.webp')
+    expect(builtinPhotoUrl('juice')).toBe('/cards/juice-card.webp')
+    expect(builtinPhotoUrl('MILK')).toBe('/cards/milk-card.webp')
+    expect(builtinPhotoUrl('milk')).toBe('/cards/milk-card.webp')
+    expect(builtinPhotoUrl('milkshake')).toBeUndefined()
+    expect(builtinPhotoUrl('WATER')).toBe('/cards/water-card.webp')
+  })
+  it('Talk board sentences about juice and milk get their picture, but milkshake does not', () => {
+    expect(builtinPhotoInText('I want juice')).toBe('/cards/juice-card.webp')
+    expect(builtinPhotoInText('Can I have orange juice?')).toBe('/cards/juice-card.webp')
+    expect(builtinPhotoInText('I want milk')).toBe('/cards/milk-card.webp')
+    expect(builtinPhotoInText('Do you want some milk?')).toBe('/cards/milk-card.webp')
+    expect(builtinPhotoInText('milkshake')).toBeUndefined()
+    expect(builtinPhotoInText('I want a milkshake')).toBeUndefined()
+    expect(builtinPhotoInText('juicy')).toBeUndefined()
+  })
 })
