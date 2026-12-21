@@ -60,7 +60,7 @@ const parentNav: NavItem[] = [
   { to: '/family', label: "My child's progress" },
 ]
 const adminNav: NavItem[] = [
-  { to: '/signs', label: 'Sign library' },
+  { to: '/signs', label: 'Upload ASL clip' },
   { to: '/admin/signers', label: 'Signers admin' },
 ]
 

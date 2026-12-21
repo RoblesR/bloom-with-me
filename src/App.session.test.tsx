@@ -58,7 +58,7 @@ const ROLES = [
   ['parent', null],
   ['teacher', 'Classroom'],
   ['staff', 'Staff dashboard'],
-  ['admin', 'Sign library'],
+  ['admin', 'Upload ASL clip'],
   ['signer', null],
 ] as const
 
@@ -142,7 +142,7 @@ describe('Sign out is easy to find and ends everything on this device', () => {
     expect(localStorage.getItem('bloom:childId')).toBeNull()
     expect(localStorage.getItem('bloom:clip-resume')).toBeNull()
     expect(localStorage.getItem('bloom:login-kind')).toBeNull()
-    for (const gone of ['Sign library', 'Signers admin', 'Classroom', 'Staff dashboard', 'Children', 'Settings'] as const) {
+    for (const gone of ['Upload ASL clip', 'Signers admin', 'Classroom', 'Staff dashboard', 'Children', 'Settings'] as const) {
       expect(screen.queryByRole('link', { name: gone })).toBeNull()
     }
     expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
@@ -152,7 +152,7 @@ describe('Sign out is easy to find and ends everything on this device', () => {
   it('after signing out, an admin page asks for sign-in instead of showing admin content', async () => {
     h.state.role = 'admin'
     mount('/')
-    await screen.findByRole('link', { name: 'Sign library' })
+    await screen.findByRole('link', { name: 'Upload ASL clip' })
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     await screen.findByRole('link', { name: 'Grown-up sign in' })
     act(() => { /* an old tab's token event after sign-out must not resurrect anything */ h.state.listeners.forEach((l) => l(null)) })

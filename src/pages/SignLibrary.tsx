@@ -60,7 +60,7 @@ export function SignLibrary() {
 
   return (
     <div className="stack">
-      <h1>Sign library</h1>
+      <h1>Upload ASL clip</h1>
       <p>
         Every sign in Bloom With Me is a real person signing. Nothing here is generated or animated. A clip plays only
         once it has a license or release and a Deaf / native reviewer of its sign language (ASL, LSM, CSL) has marked it verified. Record a Deaf or fluent signer

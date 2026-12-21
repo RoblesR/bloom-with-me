@@ -17,7 +17,7 @@ const NAV: NavItem[] = [
   { to: '/review', label: 'Review' },
   { to: '/settings', label: 'Settings' },
   { to: '/classroom', label: 'Classroom' },
-  { to: '/signs', label: 'Sign library' },
+  { to: '/signs', label: 'Upload ASL clip' },
 ]
 
 function App({ right }: { right?: ReactNode } = {}) {
