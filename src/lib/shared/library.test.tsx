@@ -46,7 +46,7 @@ describe('the built-in library list', () => {
     // every hand-written definition belongs to some card (older spellings of "bell pepper" and "McDonald's" are aliases)
     for (const k of Object.keys(DEFINITIONS)) if (!['GREENBELLPEPPER', 'PEPPER', 'DOYOUWANTTOGOTOMCDONALDS'].includes(k)) expect(words, k).toContain(k)
     const g = (id: string) => cards.filter((c) => c.group === id).length
-    expect(g('numbers')).toBe(20); expect(g('letters')).toBe(26); expect(g('animals')).toBe(6); expect(g('places')).toBe(5)
+    expect(g('numbers')).toBe(20); expect(g('letters')).toBe(26); expect(g('animals')).toBe(14); expect(g('birds')).toBe(5); expect(g('reptiles')).toBe(6); expect(g('places')).toBe(5)
     expect(cards.find((c) => c.word === 'WATER')).toMatchObject({ group: 'drinks', category: 'home' })
   })
   it('every card that can be saved fits the shared_cards word rule; the ones over 24 letters are marked, not shortened', () => {
@@ -82,7 +82,7 @@ describe('/shared-cards lists every card and lets the creator attach media to a 
     expect(screen.queryByText('dog')).toBeNull()
     fireEvent.change(screen.getByLabelText('Search cards'), { target: { value: '' } })
     fireEvent.change(screen.getByLabelText('Show group'), { target: { value: 'animals' } })
-    expect(screen.getAllByRole('listitem')).toHaveLength(6)
+    expect(screen.getAllByRole('listitem')).toHaveLength(14)
     fireEvent.change(screen.getByLabelText('Show group'), { target: { value: 'all' } })
     fireEvent.change(screen.getByLabelText('Search cards'), { target: { value: 'zzzz' } })
     expect(screen.getByTestId('library-empty')).toBeInTheDocument()

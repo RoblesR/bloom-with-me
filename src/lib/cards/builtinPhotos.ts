@@ -21,6 +21,10 @@
  * JUICE, MILK: a sunny glass of orange juice with a red-and-white striped straw and an orange slice, and a plain white milk
  * carton beside a glass of creamy milk, cute 3D-animated cartoons on the same clean warm cream card as WATER and DOG
  * (Dec 21, 2026), per Ricardo. Only the whole words count, so MILKSHAKE keeps its own picture.
+ *
+ * LA ZOO ANIMALS, BIRDS, AND REPTILES & AMPHIBIANS (Dec 21, 2026): 19 matching 3D-animated cartoon flashcards in the same
+ * clean warm cream card layout as DOG, with gorilla, monkey (with curling tail), chimpanzee (no tail), and orangutan as
+ * distinct cards.
  */
 const DOG = '/cards/dog-card.webp'
 const BLUEBERRY = '/cards/blueberry-card.webp'
@@ -40,6 +44,31 @@ const PIZZA = '/cards/pizza-card.webp'
 const CHICKENNUGGETS = '/cards/chicken-nuggets-card.webp'
 const HAMBURGER = '/cards/hamburger-card.webp'
 const TACO = '/cards/taco-card.webp'
+
+// Los Angeles Zoo — Animals
+const GORILLA = '/cards/gorilla-card.webp'
+const TIGER = '/cards/tiger-card.webp'
+const JAGUAR = '/cards/jaguar-card.webp'
+const MONKEY = '/cards/monkey-card.webp'
+const CHIMPANZEE = '/cards/chimpanzee-card.webp'
+const ORANGUTAN = '/cards/orangutan-card.webp'
+const KANGAROO = '/cards/kangaroo-card.webp'
+const SLOTH = '/cards/sloth-card.webp'
+
+// Los Angeles Zoo — Birds
+const PENGUIN = '/cards/penguin-card.webp'
+const FLAMINGO = '/cards/flamingo-card.webp'
+const OSTRICH = '/cards/ostrich-card.webp'
+const PARROT = '/cards/parrot-card.webp'
+const EAGLE = '/cards/eagle-card.webp'
+
+// Los Angeles Zoo — Reptiles & Amphibians
+const ALLIGATOR = '/cards/alligator-card.webp'
+const TORTOISE = '/cards/tortoise-card.webp'
+const KOMODO_DRAGON = '/cards/komodo-dragon-card.webp'
+const SNAKE = '/cards/snake-card.webp'
+const GECKO = '/cards/gecko-card.webp'
+const FROG = '/cards/frog-card.webp'
 
 export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   DOG,
@@ -80,6 +109,45 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   CHEESEBURGER: HAMBURGER,
   TACO,
   TACOS: TACO,
+  GORILLA,
+  GORILLAS: GORILLA,
+  TIGER,
+  TIGERS: TIGER,
+  JAGUAR,
+  JAGUARS: JAGUAR,
+  MONKEY,
+  MONKEYS: MONKEY,
+  CHIMPANZEE,
+  CHIMPANZEES: CHIMPANZEE,
+  ORANGUTAN,
+  ORANGUTANS: ORANGUTAN,
+  KANGAROO,
+  KANGAROOS: KANGAROO,
+  SLOTH,
+  SLOTHS: SLOTH,
+  PENGUIN,
+  PENGUINS: PENGUIN,
+  FLAMINGO,
+  FLAMINGOS: FLAMINGO,
+  FLAMINGOES: FLAMINGO,
+  OSTRICH,
+  OSTRICHES: OSTRICH,
+  PARROT,
+  PARROTS: PARROT,
+  EAGLE,
+  EAGLES: EAGLE,
+  ALLIGATOR,
+  ALLIGATORS: ALLIGATOR,
+  TORTOISE,
+  TORTOISES: TORTOISE,
+  KOMODODRAGON: KOMODO_DRAGON,
+  KOMODODRAGONS: KOMODO_DRAGON,
+  SNAKE,
+  SNAKES: SNAKE,
+  GECKO,
+  GECKOS: GECKO,
+  FROG,
+  FROGS: FROG,
 }
 
 /**
@@ -89,30 +157,35 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
 const EXACT_ONLY_ALIASES: Record<string, string> = {
   SQUASH: CALABAZA,
   ZUCCHINI: CALABAZA,
+  CHIMP: CHIMPANZEE,
+  MACAW: PARROT,
+  GATOR: ALLIGATOR,
 }
 
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z]/g, '')
 
-/** The built-in picture for a card whose word is exactly this text ("DOG", "dog", "blueberries"). */
+/** The built-in picture for a card whose word is exactly this text ("DOG", "dog", "blueberries", "Komodo dragon"). */
 export function builtinPhotoUrl(text: string): string | undefined {
   const key = norm(text)
   return BUILTIN_CARD_PHOTOS[key] ?? EXACT_ONLY_ALIASES[key]
 }
 
 /**
- * The built-in picture a phrase is about: the card with the same word, or else the built-in picture whose word appears in the
- * phrase ("I see a dog" -> DOG, "I want grapes" -> GRAPES). "Hot dog" is food, not the animal, so it never picks the DOG picture.
- */
-/**
- * Words as they appear in a phrase, for built-in pictures whose card word has a space (HOT DOG, FRENCH FRIES, CHICKEN NUGGETS)
- * or a plural. Longer phrases are tried before the single-word keys, so "hot dog" finds HOT DOG and never DOG.
+ * Words as they appear in a phrase, for built-in pictures whose card word has a space (HOT DOG, FRENCH FRIES, CHICKEN NUGGETS,
+ * KOMODO DRAGON) or a plural. Longer phrases are tried before the single-word keys, so "hot dog" finds HOT DOG and never DOG.
  */
 const PHRASE_WORDS: [string, string][] = [
   ['HOT DOGS', HOTDOG], ['HOT DOG', HOTDOG],
   ['FRENCH FRIES', FRENCHFRIES], ['FRENCH FRY', FRENCHFRIES],
   ['CHICKEN NUGGETS', CHICKENNUGGETS], ['CHICKEN NUGGET', CHICKENNUGGETS],
+  ['KOMODO DRAGONS', KOMODO_DRAGON], ['KOMODO DRAGON', KOMODO_DRAGON],
 ]
 
+/**
+ * The built-in picture a phrase is about: the card with the same word, or else the built-in picture whose word appears in the
+ * phrase ("I see a dog" -> DOG, "I want grapes" -> GRAPES, "I see a Komodo dragon" -> KOMODO DRAGON). "Hot dog" is food, not
+ * the animal, so it picks HOT DOG and never DOG.
+ */
 export function builtinPhotoInText(text: string): string | undefined {
   const exact = builtinPhotoUrl(text)
   if (exact) return exact

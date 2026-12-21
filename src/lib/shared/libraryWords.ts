@@ -1,4 +1,5 @@
 import { CARD_LIBRARY } from '../lessons/lessons'
+import { ZOO_ANIMAL_WORDS } from '../lessons/zooAnimals'
 import { NUMBER_WORDS } from '../lessons/numbers'
 import { ABC_PAIRS } from '../lessons/abc'
 import { SEED_PHRASES } from '../phrases/phrases'
@@ -15,7 +16,7 @@ export const EVERYDAY_WORDS = ['MOM', 'DAD', 'HELP', 'YES', 'NO', 'PLAY'] as con
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z]/g, '')
 let cache: Set<string> | null = null
 const set = () => (cache ??= new Set<string>([
-  ...CARD_LIBRARY.animals.map((c) => c.word), ...CARD_LIBRARY.places.map((c) => c.word),
+  ...CARD_LIBRARY.animals.map((c) => c.word), ...ZOO_ANIMAL_WORDS, ...CARD_LIBRARY.places.map((c) => c.word),
   ...NUMBER_WORDS, ...ABC_PAIRS, ...SEED_PHRASES, ...EVERYDAY_WORDS,
 ].map(norm)))
 

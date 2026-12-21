@@ -108,3 +108,43 @@ describe('built-in card pictures', () => {
     expect(builtinPhotoInText('juicy')).toBeUndefined()
   })
 })
+
+describe('LA Zoo built-in flashcards (Animals, Birds, Reptiles & Amphibians)', () => {
+  const ZOO_CASES: [string, string, string][] = [
+    ['GORILLA', 'gorillas', '/cards/gorilla-card.webp'],
+    ['TIGER', 'tigers', '/cards/tiger-card.webp'],
+    ['JAGUAR', 'jaguars', '/cards/jaguar-card.webp'],
+    ['MONKEY', 'monkeys', '/cards/monkey-card.webp'],
+    ['CHIMPANZEE', 'chimpanzees', '/cards/chimpanzee-card.webp'],
+    ['ORANGUTAN', 'orangutans', '/cards/orangutan-card.webp'],
+    ['KANGAROO', 'kangaroos', '/cards/kangaroo-card.webp'],
+    ['SLOTH', 'sloths', '/cards/sloth-card.webp'],
+    ['PENGUIN', 'penguins', '/cards/penguin-card.webp'],
+    ['FLAMINGO', 'flamingos', '/cards/flamingo-card.webp'],
+    ['OSTRICH', 'ostriches', '/cards/ostrich-card.webp'],
+    ['PARROT', 'parrots', '/cards/parrot-card.webp'],
+    ['EAGLE', 'eagles', '/cards/eagle-card.webp'],
+    ['ALLIGATOR', 'alligators', '/cards/alligator-card.webp'],
+    ['TORTOISE', 'tortoises', '/cards/tortoise-card.webp'],
+    ['KOMODO DRAGON', 'komodo dragons', '/cards/komodo-dragon-card.webp'],
+    ['SNAKE', 'snakes', '/cards/snake-card.webp'],
+    ['GECKO', 'geckos', '/cards/gecko-card.webp'],
+    ['FROG', 'frogs', '/cards/frog-card.webp'],
+  ]
+
+  it('matches all 19 LA Zoo cards by exact word, plural, and inside a sentence', () => {
+    for (const [singular, plural, expected] of ZOO_CASES) {
+      expect(builtinPhotoUrl(singular), singular).toBe(expected)
+      expect(builtinPhotoUrl(plural), plural).toBe(expected)
+      expect(builtinPhotoInText(`I see a ${singular.toLowerCase()}!`), singular).toBe(expected)
+    }
+  })
+
+  it('keeps gorilla, monkey, chimpanzee, and orangutan distinct and avoids substring false matches', () => {
+    expect(builtinPhotoUrl('GORILLA')).not.toBe(builtinPhotoUrl('MONKEY'))
+    expect(builtinPhotoUrl('MONKEY')).not.toBe(builtinPhotoUrl('CHIMPANZEE'))
+    expect(builtinPhotoUrl('CHIMPANZEE')).not.toBe(builtinPhotoUrl('ORANGUTAN'))
+    expect(builtinPhotoInText('I like frogurt')).toBeUndefined()
+    expect(builtinPhotoInText('A beagle puppy')).toBeUndefined()
+  })
+})

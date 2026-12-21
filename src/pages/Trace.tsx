@@ -8,6 +8,7 @@ import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { recordTracing } from '../lib/progress/tracing'
 import { getDaySet } from '../lib/lessons/daily'
 import { useProduceWords } from '../lib/lessons/produce'
+import { ZOO_ANIMALS, ZOO_ANIMAL_WORDS, ZOO_GROUPS } from '../lib/lessons/zooAnimals'
 
 export const TRACE_WORDS = ['APPLE', 'WATER', 'MOM', 'DAD', 'DOG', 'CAT', 'HELP', 'YES', 'NO', 'PLAY']
 
@@ -16,8 +17,8 @@ export const TRACE_WORDS = ['APPLE', 'WATER', 'MOM', 'DAD', 'DOG', 'CAT', 'HELP'
  * (e.g. banana in today's fruits), otherwise the next one in the picker list, otherwise the next fruit or vegetable. A custom word, or the last word of
  * the list, has no next word (the finished screen stays).
  */
-export function nextTraceWord(word: string, daySet: readonly string[] = [], produce: readonly string[] = []): string | null {
-  const seq = [daySet, TRACE_WORDS, produce].find((s) => s.includes(word))
+export function nextTraceWord(word: string, daySet: readonly string[] = [], produce: readonly string[] = [], zoo: readonly string[] = []): string | null {
+  const seq = [daySet, TRACE_WORDS, produce, zoo].find((s) => s.includes(word))
   if (!seq) return null
   return seq[seq.indexOf(word) + 1] ?? null
 }
@@ -32,14 +33,14 @@ export function Trace() {
   const { child } = useCurrentChild()
   const settings = useMemo(loadSettings, [])
   const [params] = useSearchParams()
-  const [word, setWord] = useState(() => { const w = (params.get('word') ?? '').trim().toUpperCase(); return /^[A-Z]{1,24}$/.test(w) ? w : 'APPLE' })
+  const [word, setWord] = useState(() => { const w = (params.get('word') ?? '').trim().toUpperCase().replace(/\s+/g, ' '); return /^[A-Z ]{1,24}$/.test(w) ? w : 'APPLE' })
   const [custom, setCustom] = useState('')
   const [daySet, setDaySet] = useState<string[]>([])
   useEffect(() => { let alive = true; getDaySet(child?.id).then((d) => { if (alive) setDaySet(d.words) }).catch(() => {}); return () => { alive = false } }, [child?.id])
   const produce = useProduceWords()
   const produceList = produce.map((p) => p.word)
   const extra = produce.filter((p) => !TRACE_WORDS.includes(p.word))
-  const next = nextTraceWord(word, daySet, produceList)
+  const next = nextTraceWord(word, daySet, produceList, ZOO_ANIMAL_WORDS)
   const shownWord = (w: string) => (settings.traceCase === 'lower' ? w.toLowerCase() : w)
 
   return (
@@ -47,12 +48,17 @@ export function Trace() {
       <TopBarTools>
         <label className="row" style={{ flexDirection: 'row' }}>
           <span>Word</span>
-          <select value={TRACE_WORDS.includes(word) || extra.some((p) => p.word === word) ? word : ''} onChange={(e) => e.target.value && setWord(e.target.value)} aria-label="Pick a word">
-            {!TRACE_WORDS.includes(word) && !extra.some((p) => p.word === word) && <option value="">{shownWord(word)}</option>}
+          <select value={TRACE_WORDS.includes(word) || extra.some((p) => p.word === word) || ZOO_ANIMAL_WORDS.includes(word) ? word : ''} onChange={(e) => e.target.value && setWord(e.target.value)} aria-label="Pick a word">
+            {!TRACE_WORDS.includes(word) && !extra.some((p) => p.word === word) && !ZOO_ANIMAL_WORDS.includes(word) && <option value="">{shownWord(word)}</option>}
             {TRACE_WORDS.map((w) => <option key={w} value={w}>{shownWord(w)}</option>)}
             {(['fruits', 'vegetables'] as const).map((g) => extra.some((p) => p.group === g) && (
               <optgroup key={g} label={g === 'fruits' ? 'Fruits' : 'Vegetables'}>
                 {extra.filter((p) => p.group === g).map((p) => <option key={p.word} value={p.word}>{shownWord(p.word)}</option>)}
+              </optgroup>
+            ))}
+            {ZOO_GROUPS.map((g) => (
+              <optgroup key={g.id} label={g.label}>
+                {ZOO_ANIMALS.filter((a) => a.group === g.id).map((a) => <option key={a.word} value={a.word}>{shownWord(a.word)}</option>)}
               </optgroup>
             ))}
           </select>

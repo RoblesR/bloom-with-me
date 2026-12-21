@@ -6,6 +6,7 @@ import { SignPanel } from '../components/SignPanel'
 import { WordLoopView } from '../components/WordLoopView'
 import { WordPicture } from '../components/WordPicture'
 import { useProduceWords, type ProduceWord } from '../lib/lessons/produce'
+import { ZOO_ANIMALS, ZOO_GROUPS, type ZooAnimalWord } from '../lib/lessons/zooAnimals'
 import { useInkPointer } from '../lib/ui/useInkPointer'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { recordTracing } from '../lib/progress/tracing'
@@ -44,7 +45,7 @@ const CRAYONS = [
   { name: 'Black', value: '#222222' },
 ] as const
 
-type Mode = 'plan' | 'edit' | 'lesson' | 'word' | 'sentence' | 'draw' | 'daily' | 'produce' | 'weekly' | 'assignment'
+type Mode = 'plan' | 'edit' | 'lesson' | 'word' | 'sentence' | 'draw' | 'daily' | 'produce' | 'zoo' | 'weekly' | 'assignment'
 type InkPt = { x: number; y: number }
 type InkStroke = { color: string; size: number; pts: InkPt[] }
 
@@ -195,6 +196,7 @@ export function Homework() {
   const [newWord, setNewWord] = useState(false)
   const [produceIndex, setProduceIndex] = useState(0)
   const produce = useProduceWords()
+  const [zooIndex, setZooIndex] = useState(0)
   // Teacher weekly assignments: the builder opens from ?weekly=1 (Classroom page link) for grown-ups who manage the board.
   const [assignment, setAssignment] = useState<{ items: AssignmentItem[]; title: string } | null>(null)
   // ?weekly=1 (link from the Classroom page) opens the builder. Read from the URL directly so Homework still renders outside a Router (tests).
@@ -295,6 +297,27 @@ export function Homework() {
     )
   }
 
+  if (mode === 'zoo' && ZOO_ANIMALS.length) {
+    const i = Math.min(zooIndex, ZOO_ANIMALS.length - 1)
+    const item = ZOO_ANIMALS[i]
+    const w = item.word
+    const nextW = ZOO_ANIMALS[i + 1]?.word
+    const groupLabel = ZOO_GROUPS.find((g) => g.id === item.group)?.label ?? 'Animals'
+    return (
+      <div className="stack">
+        <TopBarTools>
+          <button type="button" className="btn small secondary" onClick={() => setMode('plan')}>Weekly plan</button>
+        </TopBarTools>
+        <WordLoopView key={`zoo-${w}`} word={w} lessonTitle={groupLabel}
+          autoNext praiseFirst={false}
+          onLetterTraced={(l) => recordTracing(child?.id, 'letter', l)}
+          onComplete={(done, run) => { if (run === 1) recordTracing(child?.id, 'word', done) }}
+          nextLabel={nextW ? 'Next animal' : 'Back to the animals'}
+          onNext={() => { if (nextW) setZooIndex(i + 1); else setMode('plan') }} />
+      </div>
+    )
+  }
+
   const closeWeekly = () => {
     setMode('plan')
     if (wantsWeekly) {
@@ -351,6 +374,7 @@ export function Homework() {
       <DailySetPanel subject="numbers" canAdjust={canUnlock} onStart={() => { setDailySubject('numbers'); setMode('daily') }} />
       <DailySetPanel subject="abc" canAdjust={canUnlock} onStart={() => { setDailySubject('abc'); setMode('daily') }} />
       <ProducePanel produce={produce} onStart={(i) => { setProduceIndex(i); setMode('produce') }} />
+      <ZooAnimalsPanel animals={ZOO_ANIMALS} onStart={(i) => { setZooIndex(i); setMode('zoo') }} />
       {canUnlock && (
         <div className="row"><button type="button" className="btn small secondary" onClick={() => setNewWord(true)}>＋ New word for students</button></div>
       )}
@@ -404,6 +428,37 @@ function ProducePanel({ produce, onStart }: { produce: { word: string; group: 'f
                 <button key={p.word} type="button" role="listitem" aria-label={p.word.toLowerCase()} className="picture-choice" onClick={() => onStart(p.i)}>
                   <WordPicture word={p.word} size={80} />
                   <span>{p.word.toLowerCase()}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
+/** Los Angeles Zoo animals, birds, and reptiles & amphibians: built-in 3D cartoon cards, available signed out too. */
+function ZooAnimalsPanel({ animals, onStart }: { animals: readonly ZooAnimalWord[]; onStart: (index: number) => void }) {
+  if (!animals.length) return null
+  return (
+    <section className="card stack" aria-label="Animals, Birds & Reptiles" data-testid="zoo-panel">
+      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', alignItems: 'center' }}>
+        <h2 style={{ margin: 0 }}>Animals, Birds &amp; Reptiles</h2>
+        <button type="button" className="btn" onClick={() => onStart(0)} data-testid="start-zoo">Practice zoo animals</button>
+      </div>
+      <p className="muted small-print" style={{ margin: 0 }}>Tap an animal to practice saying it, tracing it and spelling it in sign language.</p>
+      {ZOO_GROUPS.map((g) => {
+        const items = animals.map((a, i) => ({ ...a, i })).filter((a) => a.group === g.id)
+        if (!items.length) return null
+        return (
+          <div key={g.id} className="stack">
+            <h3 style={{ margin: 0 }}>{g.label}</h3>
+            <div className="lesson-cards" role="list" aria-label={g.label}>
+              {items.map((a) => (
+                <button key={a.word} type="button" role="listitem" aria-label={a.word.toLowerCase()} className="picture-choice" onClick={() => onStart(a.i)}>
+                  <WordPicture word={a.word} size={80} />
+                  <span>{a.word.toLowerCase()}</span>
                 </button>
               ))}
             </div>
