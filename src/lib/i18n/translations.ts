@@ -109,6 +109,7 @@ export const WORDS: Record<string, Tr> = {
   orangutan: { es: 'orangután', zh: '猩猩' },
   kangaroo: { es: 'canguro', zh: '袋鼠' },
   sloth: { es: 'perezoso', zh: '树懒' },
+  elephant: { es: 'elefante', zh: '大象' },
   penguin: { es: 'pingüino', zh: '企鹅' },
   flamingo: { es: 'flamenco', zh: '火烈鸟' },
   ostrich: { es: 'avestruz', zh: '鸵鸟' },

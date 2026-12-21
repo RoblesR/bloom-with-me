@@ -119,6 +119,7 @@ describe('LA Zoo built-in flashcards (Animals, Birds, Reptiles & Amphibians)', (
     ['ORANGUTAN', 'orangutans', '/cards/orangutan-card.webp'],
     ['KANGAROO', 'kangaroos', '/cards/kangaroo-card.webp'],
     ['SLOTH', 'sloths', '/cards/sloth-card.webp'],
+    ['ELEPHANT', 'elephants', '/cards/elephant-card.webp'],
     ['PENGUIN', 'penguins', '/cards/penguin-card.webp'],
     ['FLAMINGO', 'flamingos', '/cards/flamingo-card.webp'],
     ['OSTRICH', 'ostriches', '/cards/ostrich-card.webp'],

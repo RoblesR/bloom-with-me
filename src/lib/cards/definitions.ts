@@ -47,6 +47,7 @@ export const DEFINITIONS: Record<string, string> = {
   ORANGUTAN: 'A gentle ape with long, shaggy orange fur that lives in trees.',
   KANGAROO: 'A bouncy animal with strong back legs and a pouch for its baby.',
   SLOTH: 'A slow, sleepy animal that hangs from tree branches.',
+  ELEPHANT: 'A big gray animal with huge ears and a long trunk.',
   PENGUIN: 'A black-and-white bird that cannot fly but loves to swim.',
   FLAMINGO: 'A tall pink bird with long legs and a curved beak.',
   OSTRICH: 'The biggest bird in the world. It cannot fly, but it runs very fast.',

@@ -16,10 +16,10 @@ beforeEach(() => { localStorage.clear(); setStore(new MemoryStore()) })
 afterEach(() => { cleanup() })
 
 describe('LA Zoo flashcards sections', () => {
-  it('groups all 19 animals cleanly into Animals (8), Birds (5), and Reptiles & Amphibians (6)', () => {
+  it('groups all 20 zoo animals cleanly into Animals (9), Birds (5), and Reptiles & Amphibians (6)', () => {
     expect(ZOO_GROUPS.map((g) => g.label)).toEqual(['Animals', 'Birds', 'Reptiles & Amphibians'])
-    expect(ZOO_ANIMALS).toHaveLength(19)
-    expect(ZOO_ANIMALS.filter((a) => a.group === 'animals')).toHaveLength(8)
+    expect(ZOO_ANIMALS).toHaveLength(20)
+    expect(ZOO_ANIMALS.filter((a) => a.group === 'animals')).toHaveLength(9)
     expect(ZOO_ANIMALS.filter((a) => a.group === 'birds')).toHaveLength(5)
     expect(ZOO_ANIMALS.filter((a) => a.group === 'reptiles')).toHaveLength(6)
     for (const a of ZOO_ANIMALS) {
@@ -35,6 +35,7 @@ describe('LA Zoo flashcards sections', () => {
     expect(within(panel).getByRole('list', { name: 'Birds' })).toBeInTheDocument()
     expect(within(panel).getByRole('list', { name: 'Reptiles & Amphibians' })).toBeInTheDocument()
     expect(within(panel).getByRole('listitem', { name: 'gorilla' })).toBeInTheDocument()
+    expect(within(panel).getByRole('listitem', { name: 'elephant' })).toBeInTheDocument()
     expect(within(panel).getByRole('listitem', { name: 'penguin' })).toBeInTheDocument()
     expect(within(panel).getByRole('listitem', { name: 'komodo dragon' })).toBeInTheDocument()
   })

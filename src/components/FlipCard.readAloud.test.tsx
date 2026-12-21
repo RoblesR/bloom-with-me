@@ -103,3 +103,24 @@ describe('word-by-word highlight while the definition is read', () => {
     expect(wordIndexAtChar(toks, '“Hi,” said Jo.'.indexOf('said'))).toBe(1)
   })
 })
+
+describe('ELEPHANT card back reads its definition aloud', () => {
+  const ELEPHANT_DEF = 'A big gray animal with huge ears and a long trunk.'
+  const litE = () => screen.getAllByTestId('flip-word').filter((e) => e.classList.contains('is-spoken')).map((e) => e.textContent)
+  it('flipping ELEPHANT speaks its kid-friendly definition and highlights each word in turn', () => {
+    render(<FlipCard text="ELEPHANT"><p>front</p></FlipCard>)
+    expect(spoken.length).toBe(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Flip the elephant card' }))
+    settle()
+    expect(spoken.map((u) => u.text)).toEqual([ELEPHANT_DEF])
+    expect(spoken[0].lang).toMatch(/^en/)
+    expect(screen.getAllByTestId('flip-word').map((e) => e.textContent)).toEqual(['A', 'big', 'gray', 'animal', 'with', 'huge', 'ears', 'and', 'a', 'long', 'trunk.'])
+    const u = spoken[0]
+    for (const w of ['A', 'big', 'gray', 'animal', 'trunk.']) {
+      act(() => { u.onboundary?.({ name: 'word', charIndex: ELEPHANT_DEF.indexOf(w === 'A' ? 'A ' : ' ' + w) + (w === 'A' ? 0 : 1) }) })
+      expect(litE()).toEqual([w])
+    }
+    act(() => { u.onend?.() })
+    expect(litE()).toEqual([])
+  })
+})

@@ -60,6 +60,7 @@ const CHIMPANZEE = '/cards/chimpanzee-card.webp'
 const ORANGUTAN = '/cards/orangutan-card.webp'
 const KANGAROO = '/cards/kangaroo-card.webp'
 const SLOTH = '/cards/sloth-card.webp'
+const ELEPHANT = '/cards/elephant-card.webp'
 
 // Los Angeles Zoo — Birds
 const PENGUIN = '/cards/penguin-card.webp'
@@ -143,6 +144,8 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   KANGAROOS: KANGAROO,
   SLOTH,
   SLOTHS: SLOTH,
+  ELEPHANT,
+  ELEPHANTS: ELEPHANT,
   PENGUIN,
   PENGUINS: PENGUIN,
   FLAMINGO,
