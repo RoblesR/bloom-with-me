@@ -150,7 +150,7 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
   const [overlayOpen, setOverlayOpen] = useState(false)
   const onNextRef = useRef(onNext)
   onNextRef.current = onNext
-  // Say the word once when the celebration pop-up opens after the whole word is traced (uses the test speak hook if given).
+  // Say the word once when the in-card celebration starts after the whole word is traced (uses the test speak hook if given).
   const speakRef = useRef(opts.speak)
   speakRef.current = opts.speak
   const activeRef = useRef(active)
@@ -237,6 +237,7 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
             <span className="celebrate-petals" aria-hidden="true" />
             <WordPicture word={word} size={160} />
           </span>
+          <CelebrationOverlay keys={wordAnimationKeys(word)} word={word} trigger={cheerCount} speak={speakWord} onOpenChange={setOverlayOpen} />
           {editGate && grownUpAccount && (
             <GrownUpGate reason="To change this card" onCancel={() => { setEditGate(false); pendingEdit.current = null }} onPass={() => {
               setEditGate(false); setGrownUpMode(true)
@@ -307,7 +308,6 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
       {clipOpen && (canEditClips || canContribute) && (
         <SignClipDialog word={word} signLanguage={'signLanguage' in view ? view.signLanguage : signLanguageOf(isLangCode(state.lang) ? state.lang : active)} onClose={() => setClipOpen(false)} />
       )}
-      <CelebrationOverlay keys={wordAnimationKeys(word)} word={word} trigger={cheerCount} speak={speakWord} onOpenChange={setOverlayOpen} />
       {grownUpAccount && (
         <div className="word-controls-below-trace" data-testid="below-trace-controls">
           <CardPictureControls card={wordPictureCard(word)} showAnimation={false} />

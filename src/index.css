@@ -724,9 +724,66 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
 .phrase-pencil { position: absolute; top: .35rem; right: .35rem; z-index: 2; width: 40px; height: 40px; min-height: 40px; border-radius: 50%; border: 2px solid var(--forest); background: var(--white); font-size: 1.15rem; line-height: 1; display: grid; place-items: center; padding: 0; cursor: pointer; }
 .phrase-edit { border: 3px dashed var(--forest); border-radius: 16px; padding: .5rem; }
 
-/* Card celebration pop-up: full clip + neon letter-by-letter word. Tap anywhere to close. */
-.celebration-overlay { position: fixed; inset: 0; z-index: 80; background: rgba(10, 14, 30, .82); display: flex; align-items: center; justify-content: center; padding: 1rem; }
-.celebration-stage { display: flex; flex-direction: column; align-items: center; gap: .6rem; max-width: min(92vw, 720px); max-height: 92vh; }
+/* Card celebration: full clip + neon letter-by-letter word, inside the card. Tap it to close. */
+/* In-card celebration (per Ricardo): the saved clip (e.g. the dancing Apple) plays INSIDE its own card, clipped to the
+   card's rounded frame, so it never pops up over the page or covers the signer. */
+.card-celebration-incard {
+  position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: inherit; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem;
+  padding: .35rem; box-sizing: border-box;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 253, 248, .96) 0 55%, rgba(255, 244, 214, .96) 100%);
+  box-shadow: inset 0 0 0 3px rgba(200, 146, 42, .55), inset 0 0 22px rgba(255, 214, 92, .75);
+  animation: card-celebration-in .25s ease-out 1;
+}
+.card-celebration-stage { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; max-width: 100%; display: flex; align-items: center; justify-content: center; }
+.card-celebration-incard .celebration-video-wrap { height: 100%; max-width: 100%; align-items: center; }
+.card-celebration-incard .celebration-media {
+  display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 14px;
+  transform-origin: 50% 90%;
+  animation: card-dance 1.1s ease-in-out infinite;
+}
+/* The dancing clip fills the card; keep it from being stretched by the front-picture bleed rules. */
+.flip-front-bleed .card-celebration-incard .celebration-media { width: auto !important; height: auto !important; max-width: 100% !important; max-height: 100% !important; object-fit: contain !important; }
+.card-celebration-neon {
+  position: relative; z-index: 1; flex: 0 0 auto; justify-content: center; flex-wrap: wrap; max-width: 100%;
+  font-size: clamp(.9rem, 3.2vw, 1.8rem); letter-spacing: .04em; line-height: 1.05;
+  padding: 0 .45rem .05rem; border-radius: 10px; background: rgba(20, 24, 48, .72);
+}
+.card-celebration-sparkles { pointer-events: none; position: absolute; inset: 0; z-index: 0; }
+.card-celebration-sparkles::before,
+.card-celebration-sparkles::after {
+  content: ""; position: absolute; inset: 6%;
+  background:
+    radial-gradient(circle at 12% 18%, #C8922A 0 5px, transparent 6px),
+    radial-gradient(circle at 88% 22%, #ff4fd8 0 4px, transparent 5px),
+    radial-gradient(circle at 80% 82%, #4ff3ff 0 5px, transparent 6px),
+    radial-gradient(circle at 18% 80%, #b6ff4f 0 4px, transparent 5px),
+    radial-gradient(circle at 50% 8%, #ffe14f 0 4px, transparent 5px);
+  animation: card-sparkle 1.4s ease-in-out infinite;
+}
+.card-celebration-sparkles::after { animation-name: card-sparkle-rot; animation-delay: .5s; }
+@keyframes card-celebration-in { from { opacity: 0; } to { opacity: 1; } }
+/* Cheerful dance: bounce, sway and wiggle, all kept small so nothing leaves the card. */
+@keyframes card-dance {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+  15% { transform: translateY(-6%) rotate(-7deg) scale(1.04, .97); }
+  30% { transform: translateY(0) rotate(0) scale(.97, 1.03); }
+  45% { transform: translateY(-6%) rotate(7deg) scale(1.04, .97); }
+  60% { transform: translateY(0) rotate(0) scale(.98, 1.02); }
+  75% { transform: translateY(-3%) rotate(-4deg) scale(1.02); }
+  88% { transform: translateY(0) rotate(3deg) scale(1); }
+}
+@keyframes card-sparkle { 0%, 100% { opacity: .25; transform: scale(.92); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes card-sparkle-rot { 0%, 100% { opacity: .2; transform: rotate(30deg) scale(.95); } 50% { opacity: .9; transform: rotate(30deg) scale(1.03); } }
+.card-celebration-incard.is-reduced .celebration-media { animation: none; }
+.card-celebration-incard.is-reduced .card-celebration-sparkles::before,
+.card-celebration-incard.is-reduced .card-celebration-sparkles::after { animation: none; opacity: .6; }
+@media (prefers-reduced-motion: reduce) {
+  .card-celebration-incard .celebration-media { animation: none; }
+  .card-celebration-sparkles::before, .card-celebration-sparkles::after { animation: none; opacity: .6; }
+}
+/* Phone landscape (short word card): keep the neon word small so the dancing picture keeps most of the card. */
+@media (orientation: landscape) and (max-height: 430px) { .card-celebration-neon { font-size: .85rem; } }
 .celebration-media { max-width: 100%; max-height: 70vh; border-radius: 20px; object-fit: contain; }
 .neon-word { margin: 0; font-size: clamp(2.4rem, 9vw, 5rem); font-weight: 900; letter-spacing: .08em; display: flex; }
 .neon-letter { display: inline-block; opacity: 0; animation: neon-flash .9s ease-out forwards; }
@@ -809,7 +866,7 @@ html[dir="rtl"] .lang-more-panel { text-align: right; }
 
 /* Phone landscape (short screen): on the small word card there is no room for the clip between the neon name
    and the definition on the back, so the back shows the name and the definition only (the clip still plays in
-   the celebration pop-up). */
+   the in-card celebration). */
 @media (orientation: landscape) and (max-height: 430px) {
   .flip-word-card .flip-back-media { display: none; }
 }

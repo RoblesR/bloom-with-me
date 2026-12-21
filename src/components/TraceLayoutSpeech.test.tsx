@@ -39,16 +39,19 @@ async function traceAll(word: string) {
 
 describe('homework celebration after the whole word is traced', () => {
   for (const word of ['APPLE', 'DOG']) {
-    it(`${word}: pop-up opens automatically (no tap), on document.body, with the neon word, and says the word once`, async () => {
+    it(`${word}: celebration starts automatically (no tap) inside the word card, not on document.body, with the neon word, and says the word once`, async () => {
       await saveCardAnimation(wordAnimationKeys(word)[0], new Blob([new Uint8Array(20)], { type: 'video/mp4' }))
       const speak = vi.fn()
       mount(word, speak)
       await tick(0)
       await traceAll(word)
-      for (let i = 0; i < 60 && !screen.queryByTestId('celebration-overlay'); i++) await tick(100)
-      const overlay = screen.getByTestId('celebration-overlay')
-      expect(overlay.parentElement).toBe(document.body)
-      expect(overlay.querySelector('[data-testid="celebration-video"]')).not.toBeNull()
+      for (let i = 0; i < 60 && !screen.queryByTestId('card-celebration-incard'); i++) await tick(100)
+      const dance = screen.getByTestId('card-celebration-incard')
+      expect(dance.parentElement).not.toBe(document.body)
+      expect(document.querySelector('.word-card')!.contains(dance)).toBe(true)
+      expect(screen.getByTestId('sign-stage').contains(dance)).toBe(false)
+      expect(document.querySelector('.celebration-overlay')).toBeNull()
+      expect(dance.querySelector('[data-testid="celebration-video"]')).not.toBeNull()
       expect(Array.from(screen.getByTestId('neon-word').querySelectorAll('.neon-letter')).map((e) => e.textContent).join('')).toBe(word)
       expect(speak.mock.calls.filter((c) => c[0] === word).length).toBe(1)
     })

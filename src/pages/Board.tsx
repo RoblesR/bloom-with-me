@@ -86,7 +86,7 @@ export function Board() {
 
   const play = async (p: SavedPhrase) => {
     window.dispatchEvent(new Event(SAVED_CARD_PLAYED))
-    // Cards with a saved celebration animation show it in a pop-up (kid mode and locked cards too). Speech is unchanged.
+    // Cards with a saved celebration animation dance inside their own card (kid mode and locked cards too). Speech is unchanged.
     setCheer((c) => ({ word: p.text, n: c.n + 1 }))
     const plan = planOutput(p.text, sex)
     detector.current!.onPhrase(p.text, Date.now(), plan.picture.kind === 'choices' || plan.answerCards)
@@ -140,12 +140,13 @@ export function Board() {
               <>
                 <div className="phrase-box">
                   <FlipCard text={p.text} className="flip-phrase">
-                  <button type="button" className="phrase-btn" onClick={() => (parentMode ? openEdit(p) : play(p))} style={{ width: '100%' }}>
+                  <button type="button" className="phrase-btn" data-card-word={p.text} onClick={() => (parentMode ? openEdit(p) : play(p))} style={{ width: '100%' }}>
                     <PhrasePicture text={p.text} sex={sex} fallback={virtual ? virtual.pictogram : pictureId(p.text)} />
                     <span className="phrase-label">
                       <span>{p.text}</span>
                       {subs(p.text).map((s) => <span key={s.lang} className="phrase-sub" lang={s.lang}>{s.text}</span>)}
                     </span>
+                    {cheer.n > 0 && cheer.word === p.text && <CelebrationOverlay keys={wordAnimationKeys(p.text)} word={p.text} trigger={cheer.n} />}
                   </button>
                   </FlipCard>
                   {allowed && !virtual && (
@@ -181,7 +182,6 @@ export function Board() {
           )}
         </div>
       )}
-      {cheer.n > 0 && <CelebrationOverlay keys={wordAnimationKeys(cheer.word)} word={cheer.word} trigger={cheer.n} />}
       {current && <TripleOutput phrase={current.phrase} nonce={current.nonce} onChildResponse={() => detector.current!.onResponse()} />}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 className="sr-only">Saved phrases, most used first</h2>

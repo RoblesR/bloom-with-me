@@ -1,6 +1,5 @@
 import { onSharedChange, sharedCardFor, sharedMedia, sharedVersion } from '../lib/shared/sharedCards'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { createPortal } from 'react-dom'
 import { getCardAnimation, getNeonText, mediaVersion, onCardMediaChange } from '../lib/board/cardMedia'
 
 export const prefersReducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -68,9 +67,10 @@ function CelebrationVideo({ url, onEnded }: { url: string; onEnded: () => void }
     <div className="celebration-video-wrap">
       <video ref={ref} className="celebration-media" data-testid="celebration-video" src={url} autoPlay muted playsInline onEnded={onEnded} onPlay={() => setNeedsPlay(false)} />
       {needsPlay && (
-        <button type="button" className="btn celebration-play" data-testid="celebration-play" onClick={(e) => { e.stopPropagation(); ref.current?.play?.().then(() => setNeedsPlay(false)).catch(() => {}) }}>
+        <span role="button" tabIndex={0} className="btn celebration-play" data-testid="celebration-play" onClick={(e) => { e.stopPropagation(); ref.current?.play?.().then(() => setNeedsPlay(false)).catch(() => {}) }}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); ref.current?.play?.().then(() => setNeedsPlay(false)).catch(() => {}) } }}>
           ▶ Play
-        </button>
+        </span>
       )}
     </div>
   )
@@ -80,10 +80,13 @@ function CelebrationVideo({ url, onEnded }: { url: string; onEnded: () => void }
 export const neonLetters = (text: string) => Array.from(text.replace(/[^\p{L}\p{N} ]/gu, '').trim())
 
 /**
- * Pop-up celebration for a card that has a saved animation. Plays the full clip (muted, inline, autoplay),
- * with the card's word flashing letter by letter in neon underneath. Closes when the clip ends or when tapped.
- * Works in kid mode and on locked cards (locking only blocks changes). Reduced motion: the saved video still shows (Play button if autoplay is refused), static word.
- * Rendered in a portal on document.body so no transformed/perspective ancestor (the flip card) can trap or clip it.
+ * In-card celebration for a card that has a saved animation (e.g. the dancing Apple). Plays the full clip
+ * (muted, inline, autoplay) INSIDE the card itself, clipped to the card's rounded frame, with the card's word
+ * flashing letter by letter in neon and a small contained sparkle glow, so the signer beside the card is never
+ * covered. It used to be a full-screen pop-up on document.body, which hid the signer.
+ * Ends when the clip ends, after a time cap, or when tapped. Works in kid mode and on locked cards (locking only
+ * blocks changes). Reduced motion: the saved video still shows (Play button if autoplay is refused), static word, no dance.
+ * Render it as a child of the card (the card is position: relative and clips its overflow).
  */
 export function CelebrationOverlay({ keys, word, trigger, onClose, speak, onOpenChange }: { keys: string[]; word: string; trigger: number; onClose?: () => void; speak?: (word: string) => void; onOpenChange?: (open: boolean) => void }) {
   const { anim, neonText } = useCardAnimation(keys, word)
@@ -94,7 +97,7 @@ export function CelebrationOverlay({ keys, word, trigger, onClose, speak, onOpen
   const reduced = prefersReducedMotion()
   useEffect(() => { if (trigger > 0 && anim) setOpen(true) }, [trigger, anim])
   const isVideo = !!anim?.type.startsWith('video/')
-  // Say the word once each time the pop-up opens (the trace completion is a user gesture, so speech is allowed).
+  // Say the word once each time the celebration starts after the whole word is traced (the trace completion is a user gesture, so speech is allowed).
   const spokenFor = useRef(0)
   const speakRef = useRef(speak)
   speakRef.current = speak
@@ -103,32 +106,34 @@ export function CelebrationOverlay({ keys, word, trigger, onClose, speak, onOpen
     spokenFor.current = trigger
     speakRef.current(word)
   }, [open, trigger, word])
+  const close = () => { setOpen(false); onClose?.() }
+  const closeRef = useRef(close)
+  closeRef.current = close
   useEffect(() => {
     if (!open) return
     const ms = reduced ? 2500 : isVideo ? VIDEO_CAP_MS : IMAGE_MS
-    const t = window.setTimeout(() => close(), ms)
+    const t = window.setTimeout(() => closeRef.current(), ms)
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, trigger])
-  const close = () => { setOpen(false); onClose?.() }
   if (!open || !anim) return null
   const shown = neonText?.trim() || word
   const letters = neonLetters(shown)
   const step = Math.min(300, NEON_TOTAL_MS / Math.max(1, letters.length))
-  return createPortal(
-    <div className="celebration-overlay" role="dialog" aria-label={`Celebration for ${word}`} data-testid="celebration-overlay" onClick={close}>
-      <div className="celebration-stage">
+  return (
+    <div className={`card-celebration-incard${reduced ? ' is-reduced' : ''}`} role="status" aria-label={`Celebration for ${word}`} data-testid="card-celebration-incard"
+      onClick={(e) => { e.stopPropagation(); close() }}>
+      <span className="card-celebration-sparkles" aria-hidden="true" />
+      <div className="card-celebration-stage" key={trigger}>
         {isVideo
-          ? <CelebrationVideo key={trigger} url={anim.url} onEnded={close} />
+          ? <CelebrationVideo url={anim.url} onEnded={close} />
           : !reduced && <img className="celebration-media" data-testid="celebration-image" src={anim.url} alt="" />}
-        <p className={`neon-word${reduced ? ' is-static' : ''}`} aria-label={shown} data-testid="neon-word">
-          {letters.map((ch, i) => (
-            <span key={i} aria-hidden="true" className={`neon-letter neon-${i % 4}`} style={reduced ? undefined : { animationDelay: `${Math.round(i * step)}ms` }}>{ch === ' ' ? '\u00a0' : ch}</span>
-          ))}
-        </p>
       </div>
-    </div>,
-    document.body,
+      <p className={`neon-word card-celebration-neon${reduced ? ' is-static' : ''}`} aria-label={shown} data-testid="neon-word">
+        {letters.map((ch, i) => (
+          <span key={i} aria-hidden="true" className={`neon-letter neon-${i % 4}`} style={reduced ? undefined : { animationDelay: `${Math.round(i * step)}ms` }}>{ch === ' ' ? '\u00a0' : ch}</span>
+        ))}
+      </p>
+    </div>
   )
-
 }

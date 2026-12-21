@@ -38,22 +38,27 @@ async function mount(session: Partial<SessionValue> = {}) {
 }
 
 describe('celebration animation after tracing', () => {
-  it('shows the still by default; tracing a single letter does not pop up the celebration (tracing stays clear)', async () => {
+  it('shows the still by default; tracing a single letter does not start the celebration (tracing stays clear)', async () => {
     await saveCardAnimation(wordAnimationKeys('APPLE')[0], gif())
     await mount()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'trace A' })); await vi.advanceTimersByTimeAsync(0) })
     await tick(0)
-    expect(screen.queryByTestId('celebration-overlay')).toBeNull()
+    expect(screen.queryByTestId('card-celebration-incard')).toBeNull()
   })
-  it('when the whole word has been traced, the celebration pops up with the animation and the neon word below it', async () => {
+  it('when the whole word has been traced, the celebration dances inside the word card, with the animation and the neon word, never over the signer', async () => {
     await saveCardAnimation(wordAnimationKeys('APPLE')[0], gif())
     await mount()
     for (const l of 'APPLE') await traceLetter(l)
-    for (let i = 0; i < 150 && !screen.queryByTestId('celebration-overlay'); i++) await tick(100)
-    const overlay = screen.getByTestId('celebration-overlay')
-    expect(overlay.querySelector('.celebration-media')).not.toBeNull()
+    for (let i = 0; i < 150 && !screen.queryByTestId('card-celebration-incard'); i++) await tick(100)
+    const dance = screen.getByTestId('card-celebration-incard')
+    const card = document.querySelector('.word-card')!
+    expect(card.contains(dance)).toBe(true)
+    expect(dance.closest('[data-testid="flip-card"]')).not.toBeNull()
+    expect(document.querySelector('.sign-panel')!.contains(dance)).toBe(false)
+    expect(document.querySelector('.celebration-overlay')).toBeNull()
+    expect(dance.querySelector('.celebration-media')).not.toBeNull()
     const neon = screen.getByTestId('neon-word')
-    expect(overlay.querySelector('.celebration-media')!.compareDocumentPosition(neon) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(dance.querySelector('.celebration-media')!.compareDocumentPosition(neon) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
   it('cards without an animation just show the still', async () => {
     await mount()
