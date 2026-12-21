@@ -36,4 +36,19 @@ describe('built-in card pictures', () => {
     expect(builtinPhotoInText('I want acorn squash')).toBeUndefined()
     expect(builtinPhotoInText('I see a dog')).toBe('/cards/dog-card.webp')
   })
+
+  it('WATER has the built-in clear water bottle picture; watermelon does not', () => {
+    expect(builtinPhotoUrl('WATER')).toBe('/cards/water-card.webp')
+    expect(builtinPhotoUrl('water')).toBe('/cards/water-card.webp')
+    expect(builtinPhotoUrl('WATERMELON')).toBeUndefined()
+    expect(builtinPhotoUrl('watermelon')).toBeUndefined()
+    expect(builtinPhotoUrl('DOG')).toBe('/cards/dog-card.webp')
+  })
+  it('Talk board sentences about water get the WATER picture, but watermelon does not', () => {
+    expect(builtinPhotoInText('Do you want some water?')).toBe('/cards/water-card.webp')
+    expect(builtinPhotoInText('I want water')).toBe('/cards/water-card.webp')
+    expect(builtinPhotoInText('watermelon')).toBeUndefined()
+    expect(builtinPhotoInText('I want watermelon')).toBeUndefined()
+    expect(builtinPhotoInText('Do you want some watermelon?')).toBeUndefined()
+  })
 })

@@ -8,12 +8,17 @@
  * BLUEBERRY, GRAPES, CARROT, CALABAZA: cute 3D-animated cartoon characters made from Ricardo's produce photos (Dec 21, 2026),
  * on the same theater-stage scene as the other produce cards, in the same printed-card layout. Plurals (and a few other names
  * for the calabaza) find the same picture.
+ *
+ * WATER: a regular everyday clear plastic recyclable water bottle with a blue twist cap, full of fresh clear water, as a cute
+ * 3D-animated cartoon on the same clean warm cream card as DOG (Dec 21, 2026), per Ricardo. The word stays WATER (not "water
+ * bottle"). Only the whole word "water" counts, so WATERMELON keeps its own picture.
  */
 const DOG = '/cards/dog-card.webp'
 const BLUEBERRY = '/cards/blueberry-card.webp'
 const GRAPES = '/cards/grapes-card.webp'
 const CARROT = '/cards/carrot-card.webp'
 const CALABAZA = '/cards/calabaza-card.webp'
+const WATER = '/cards/water-card.webp'
 
 export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   DOG,
@@ -25,6 +30,7 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   CARROTS: CARROT,
   CALABAZA,
   CALABAZAS: CALABAZA,
+  WATER,
 }
 
 /**
