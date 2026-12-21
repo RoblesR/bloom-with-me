@@ -9,6 +9,9 @@ import { recordTracing } from '../lib/progress/tracing'
 import { getDaySet } from '../lib/lessons/daily'
 import { useProduceWords } from '../lib/lessons/produce'
 import { ZOO_ANIMALS, ZOO_ANIMAL_WORDS, ZOO_GROUPS } from '../lib/lessons/zooAnimals'
+import { CustomWordListEditor } from '../components/CustomWordListEditor'
+import { combinedWords, nextInSequence, usePracticeList } from '../lib/lessons/customWordList'
+import { getTodaysAssignment } from '../lib/lessons/weeklyAssignments'
 
 export const TRACE_WORDS = ['APPLE', 'WATER', 'MOM', 'DAD', 'DOG', 'CAT', 'HELP', 'YES', 'NO', 'PLAY']
 
@@ -40,7 +43,16 @@ export function Trace() {
   const produce = useProduceWords()
   const produceList = produce.map((p) => p.word)
   const extra = produce.filter((p) => !TRACE_WORDS.includes(p.word))
-  const next = nextTraceWord(word, daySet, produceList, ZOO_ANIMAL_WORDS)
+  // Parent Practice List: when it is running, step through the parent's own words (or the teacher's words + the parent's extras).
+  const { list: mine, save: saveMine } = usePracticeList(child?.id)
+  const [editor, setEditor] = useState(false)
+  const [teacherItems, setTeacherItems] = useState<{ kind: string; value: string }[]>([])
+  useEffect(() => { let alive = true; getTodaysAssignment(new Date()).then((t) => { if (alive) setTeacherItems(t.items) }).catch(() => {}); return () => { alive = false } }, [])
+  const combined = useMemo(() => combinedWords(teacherItems, mine.words), [teacherItems, mine.words])
+  const listMode = mine.mode === 'combined' && combinedWords(teacherItems, []).length ? 'combined' : mine.mode === 'off' ? 'off' : (mine.words.length ? 'mine' : 'off')
+  const sequence = listMode === 'combined' ? combined : listMode === 'mine' ? mine.words : []
+  const listIndex = sequence.indexOf(word)
+  const next = listMode !== 'off' && listIndex >= 0 ? nextInSequence(sequence, word) : nextTraceWord(word, daySet, produceList, ZOO_ANIMAL_WORDS)
   const shownWord = (w: string) => (settings.traceCase === 'lower' ? w.toLowerCase() : w)
 
   return (
@@ -63,6 +75,18 @@ export function Trace() {
             ))}
           </select>
         </label>
+        <button type="button" className="btn small" onClick={() => setEditor(true)} data-testid="open-practice-list">
+          {mine.words.length ? '📝 My practice list' : '📝 Pick my words'}
+        </button>
+        {listMode !== 'off' && (
+          <span className="row" style={{ flexDirection: 'row', alignItems: 'center', gap: '.3rem' }}>
+            <span className="badge" data-testid="practice-list-badge">
+              {listMode === 'combined' ? 'Teacher + my extras' : 'My list'}{listIndex >= 0 ? ` (${listIndex + 1}/${sequence.length})` : ''}
+            </span>
+            {listIndex < 0 && sequence.length > 0 && <button type="button" className="btn small secondary" onClick={() => setWord(sequence[0])}>Start my list</button>}
+            <button type="button" className="btn small secondary" onClick={() => saveMine({ words: mine.words, mode: 'off' })} aria-label="Stop practicing my list">Stop my list</button>
+          </span>
+        )}
         <form className="row" onSubmit={(e) => { e.preventDefault(); const w = custom.toUpperCase().replace(/[^A-Z]/g, ''); if (w) setWord(w) }}>
           <label><span className="sr-only">Your own word</span><input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Your own word" size={12} /></label>
           <button className="btn small" type="submit">Use word</button>
@@ -70,6 +94,8 @@ export function Trace() {
         {parent && <Link className="btn small secondary" to="/settings">Tracing settings</Link>}
       </TopBarTools>
       <h1 className="sr-only">Trace and sign</h1>
+      {editor && <CustomWordListEditor teacherItems={teacherItems} onClose={() => setEditor(false)}
+        onPractice={(words) => { setEditor(false); if (words.length) setWord(words[0]) }} />}
       <WordLoopView key={word} word={word} backTo="/" autoNext praiseFirst={false}
         onNext={next ? () => setWord(next) : undefined} nextLabel="Next word"
         onLetterTraced={(l) => recordTracing(child?.id, 'letter', l)}

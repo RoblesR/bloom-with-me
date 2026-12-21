@@ -9,6 +9,10 @@ import { useProduceWords, type ProduceWord } from '../lib/lessons/produce'
 import { ZOO_ANIMALS, ZOO_GROUPS, type ZooAnimalWord } from '../lib/lessons/zooAnimals'
 import { useInkPointer } from '../lib/ui/useInkPointer'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
+import { CustomWordListEditor } from '../components/CustomWordListEditor'
+import { combinedWords, usePracticeList } from '../lib/lessons/customWordList'
+import { getTodaysAssignment } from '../lib/lessons/weeklyAssignments'
+import { Link } from 'react-router-dom'
 import { recordTracing } from '../lib/progress/tracing'
 import { useSession } from '../lib/auth/Session'
 import { uid } from '../lib/storage/store'
@@ -171,6 +175,51 @@ function CrayonSwatch({ name, value, selected, onSelect }: { name: string; value
 
 
 /** Weekly 3-subject homework: sentence frames, vocab flashcards, whole-word trace, then the full sentence. Free drawing stays as a secondary tool. */
+/**
+ * Parent Practice List card on Homework: every parent (signed in or not, no teacher role needed) can pick the words
+ * their child traces, spells and signs. The teacher's assignment is never changed; the parent's words are extras on top.
+ */
+export function ParentWordListCard({ onPractice }: { onPractice: (items: AssignmentItem[], title: string) => void }) {
+  const { child } = useCurrentChild()
+  const { list } = usePracticeList(child?.id)
+  const [open, setOpen] = useState(false)
+  const [teacherItems, setTeacherItems] = useState<AssignmentItem[]>([])
+  useEffect(() => { let alive = true; getTodaysAssignment(new Date()).then((t) => { if (alive) setTeacherItems(t.items) }).catch(() => {}); return () => { alive = false } }, [])
+  const teacherCount = combinedWords(teacherItems, []).length
+  const combined = combinedWords(teacherItems, list.words)
+  const asItems = (ws: string[]): AssignmentItem[] => ws.map((w) => ({ kind: 'words', value: w }))
+  return (
+    <section className="card stack" aria-label="My child’s word list" data-testid="parent-word-list" style={{ gap: '.5rem' }}>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
+        <h2 style={{ margin: 0 }}>📝 My child’s word list</h2>
+        <button type="button" className="btn" onClick={() => setOpen(true)} data-testid="edit-parent-word-list">
+          {list.words.length ? 'Edit my word list' : 'Pick my words'}
+        </button>
+      </div>
+      <p className="muted small-print" style={{ margin: 0 }}>
+        Parents: choose exactly which words {child ? child.name : 'your child'} should trace, spell and sign.
+        {teacherCount > 0 && ' The teacher’s assignment stays as it is; your words are extra practice on top.'}
+      </p>
+      {list.words.length > 0 && (
+        <ul className="row" aria-label="My practice words" style={{ listStyle: 'none', padding: 0, margin: 0, flexWrap: 'wrap', gap: '.4rem' }}>
+          {list.words.map((w) => <li key={w} className="badge">{w}</li>)}
+        </ul>
+      )}
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        {list.words.length > 0 && (
+          <button type="button" className="btn small" data-testid="practice-parent-list" onClick={() => onPractice(asItems(list.words), 'My word list')}>▶ Practice my list ({list.words.length})</button>
+        )}
+        {teacherCount > 0 && list.words.length > 0 && (
+          <button type="button" className="btn small secondary" data-testid="practice-parent-combined" onClick={() => onPractice(asItems(combined), 'Teacher’s assignment + my extras')}>▶ Teacher’s assignment + my extras</button>
+        )}
+        {(list.words.length > 0 || teacherCount > 0) && <Link className="btn small secondary" to={`/trace?word=${encodeURIComponent((list.words[0] ?? combined[0]) ?? 'APPLE')}`}>Open in Trace &amp; sign</Link>}
+      </div>
+      {open && <CustomWordListEditor teacherItems={teacherItems} onClose={() => setOpen(false)}
+        onPractice={(words, mode) => { setOpen(false); if (words.length) onPractice(asItems(words), mode === 'combined' ? 'Teacher’s assignment + my extras' : 'My word list') }} />}
+    </section>
+  )
+}
+
 export function Homework() {
   const { child } = useCurrentChild()
   const { parent, isAdmin, isStaff, isTeacher, isSigner } = useSession()
@@ -349,6 +398,7 @@ export function Homework() {
           <button type="button" className="btn small secondary" onClick={() => setMode('weekly')} data-testid="open-weekly">📅 Weekly assignments</button>
         </div>
       )}
+      <ParentWordListCard onPractice={(items, title) => { setAssignment({ items, title }); setMode('assignment') }} />
       <TodaysAssignmentPanel onPractice={(items, title) => { setAssignment({ items, title }); setMode('assignment') }}
         onOpenWeek={canUnlock ? () => setMode('weekly') : undefined} />
       {parent && canUnlock && !child && <p className="muted small-print">Choose a child (Children page) to see and change which set they are on.</p>}
