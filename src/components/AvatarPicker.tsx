@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getPoints, POINTS, type PointsBreakdown } from '../lib/progress/points'
-import { effectiveAvatarId, setAvatarChoice } from '../lib/sign/avatarChoice'
+import { effectiveAvatarId, onAvatarChoiceChange, setAvatarChoice } from '../lib/sign/avatarChoice'
 import { COMING_SOON_TIERS, EXTRA_AVATARS, lockedAvatars, nextUnlock, unlockedAvatars, type UnlockableAvatar } from '../lib/sign/avatarUnlocks'
 import type { BuiltInAvatar } from '../lib/sign/avatars'
 
@@ -9,12 +9,14 @@ import type { BuiltInAvatar } from '../lib/sign/avatars'
  * more unlock with points earned by finishing tracing, lessons and daily words. The choice is saved for this student.
  * Test hooks: `extras` and `tiers` replace the (currently empty) unlockable list.
  */
-export function AvatarPicker({ childId, childName, extras = EXTRA_AVATARS, tiers = COMING_SOON_TIERS }: { childId: string; childName?: string; extras?: readonly UnlockableAvatar[]; tiers?: readonly number[] }) {
+export function AvatarPicker({ childId, childName, extras = EXTRA_AVATARS, tiers = COMING_SOON_TIERS }: { /** The kid whose signer is being picked; null/undefined = no kid picked, saved for this device. */ childId?: string | null; childName?: string; extras?: readonly UnlockableAvatar[]; tiers?: readonly number[] }) {
   const [points, setPoints] = useState<PointsBreakdown | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
   const [saved, setSaved] = useState('')
-  const load = useCallback(async () => { setPoints(await getPoints(childId)); setChosen(await effectiveAvatarId(childId)) }, [childId])
+  const load = useCallback(async () => { setPoints(await getPoints(childId ?? null)); setChosen(await effectiveAvatarId(childId ?? null)) }, [childId])
   useEffect(() => { void load() }, [load])
+  // Stay in sync when the signer is changed somewhere else on the page (e.g. the admin creator preview).
+  useEffect(() => onAvatarChoiceChange(() => { effectiveAvatarId(childId ?? null).then(setChosen).catch(() => {}) }), [childId])
   if (!points || !chosen) return <p className="muted" role="status">Loading…</p>
 
   const total = points.total
@@ -23,9 +25,11 @@ export function AvatarPicker({ childId, childName, extras = EXTRA_AVATARS, tiers
   const next = nextUnlock(total, extras, tiers)
   const upcoming = locked.length === 0 ? tiers.filter((n) => n > total) : []
   const pick = async (a: BuiltInAvatar) => {
-    await setAvatarChoice(childId, a.id, total)
-    setChosen(a.id)
-    setSaved(`${a.name} will sign for ${childName || 'you'}.`)
+    try {
+      await setAvatarChoice(childId ?? null, a.id, total)
+      setChosen(a.id)
+      setSaved(`${a.name} will sign for ${childName || 'you'}.`)
+    } catch { setSaved(`Could not save ${a.name} right now. Please try again.`) }
   }
   return (
     <section className="stack avatar-picker" aria-labelledby="avatar-picker-title" data-testid="avatar-picker">
@@ -37,7 +41,7 @@ export function AvatarPicker({ childId, childName, extras = EXTRA_AVATARS, tiers
             className={`choice-btn avatar-option${chosen === a.id ? ' is-chosen' : ''}`} onClick={() => { void pick(a) }}>
             <img src={a.image} alt={a.alt} width={96} height={96} decoding="async" />
             <span className="choice-label">{a.name}</span>
-            {chosen === a.id && <span className="badge" data-testid="avatar-chosen-badge">✓ Signing for you</span>}
+            {chosen === a.id && <span className="badge avatar-chosen-badge" data-testid="avatar-chosen-badge">✓ Selected · Signing for you</span>}
           </button>
         ))}
         {locked.map((a) => (

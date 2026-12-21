@@ -93,7 +93,7 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
     const settings = loadSettings()
     const plans = new Map<SignLanguageCode, Promise<LangPlan>>()
     // The student's chosen avatar (cartoon boy if none saved). Looked up once, before any clip is picked.
-    const avatarP: Promise<string | undefined> = optsRef.current.childId ? effectiveAvatarId(optsRef.current.childId).catch(() => undefined) : Promise.resolve(undefined)
+    const avatarP: Promise<string | undefined> = effectiveAvatarId(optsRef.current.childId).catch(() => undefined)
     const signLang = (lang: string): SignLanguageCode => (isLangCode(lang) ? signLanguageOf(lang) : DEFAULT_SIGN_LANGUAGE)
 
     /** Clips for this word in one sign language. Missing clips stay null: never borrowed from another language. */

@@ -43,7 +43,7 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
   useEffect(() => {
     let alive = true
     const make = mode === 'fingerspell' ? planFingerspell : planSigns
-    ;(childId ? effectiveAvatarId(childId).catch(() => undefined) : Promise.resolve(undefined))
+    ;effectiveAvatarId(childId).catch(() => undefined)
       .then((avatarId) => { if (alive) setAvatarId(avatarId ?? DEFAULT_AVATAR_ID); return make(text, defaultSignSource(), signLanguage, { avatarId }) }).then((p) => {
       if (!alive) return
       setPlan(p)

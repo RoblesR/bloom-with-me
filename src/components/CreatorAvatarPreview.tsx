@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AVATAR_MANIFEST, BUILT_IN_AVATARS } from '../lib/sign/avatars'
 import { isPlayable } from '../lib/sign/signSource'
 import type { SignClip } from '../lib/sign/types'
+import { effectiveAvatarId, onAvatarChoiceChange, setAvatarChoice } from '../lib/sign/avatarChoice'
+
+const DEFAULT_PREVIEW_ID = 'bloom-boy-cartoon'
 
 export interface AvatarPreviewClip { key: string; label: string; videoUrl: string }
 
@@ -31,12 +34,20 @@ export function playablePreviewClips(avatarId: string, clips: readonly SignClip[
 
 /**
  * Admin/creator preview on My signer: lists the four built-in avatars with how many clips are live, and plays any
- * live clip right here so the creator can check every sign. It never changes any child's saved avatar choice.
+ * live clip right here so the creator can check every sign. Tapping an avatar also makes it the active signer
+ * (saved for the picked kid, or for this device when no kid is picked), the same as the kid-facing picker.
  */
-export function CreatorAvatarPreview() {
+export function CreatorAvatarPreview({ childId = null }: { childId?: string | null }) {
   const byAvatar = useMemo(() => new Map(BUILT_IN_AVATARS.map((a) => [a.id, playablePreviewClips(a.id)])), [])
-  const firstLive = BUILT_IN_AVATARS.find((a) => (byAvatar.get(a.id)?.length ?? 0) > 0) ?? BUILT_IN_AVATARS[0]
-  const [avatarId, setAvatarId] = useState(firstLive.id)
+  const [avatarId, setAvatarId] = useState<string>(DEFAULT_PREVIEW_ID)
+  useEffect(() => {
+    let alive = true
+    const load = () => { effectiveAvatarId(childId).then((id) => { if (alive && BUILT_IN_AVATARS.some((a) => a.id === id)) setAvatarId(id) }).catch(() => {}) }
+    load()
+    const off = onAvatarChoiceChange(load)
+    return () => { alive = false; off() }
+  }, [childId])
+  const choose = (id: string) => { setAvatarId(id); setClipKey(null); setAvatarChoice(childId, id).catch(() => {}) }
   const [clipKey, setClipKey] = useState<string | null>(null)
   const video = useRef<HTMLVideoElement>(null)
   const avatar = BUILT_IN_AVATARS.find((a) => a.id === avatarId) ?? BUILT_IN_AVATARS[0]
@@ -65,17 +76,18 @@ export function CreatorAvatarPreview() {
         <span className="badge creator-badge" data-testid="creator-preview-badge">Creator preview</span>
         <h2 id="creator-preview-title" style={{ margin: 0 }}>Check avatar signs</h2>
       </div>
-      <p className="muted small-print" style={{ margin: 0 }}>Only Bloom admins see this. Tap an avatar, then tap a letter or word to play its clip here. Previewing does not change anyone's signer.</p>
+      <p className="muted small-print" style={{ margin: 0 }}>Only Bloom admins see this. Tap an avatar, then tap a letter or word to play its clip here. Tapping an avatar also makes it the signer.</p>
       <div className="row creator-avatar-grid" role="radiogroup" aria-label="Avatar to preview">
         {BUILT_IN_AVATARS.map((a) => {
           const n = byAvatar.get(a.id)?.length ?? 0
           return (
             <button key={a.id} type="button" role="radio" aria-checked={avatar.id === a.id} data-testid="creator-avatar" data-avatar={a.id}
               className={`choice-btn avatar-option${avatar.id === a.id ? ' is-chosen' : ''}`}
-              onClick={() => { setAvatarId(a.id); setClipKey(null) }}>
+              onClick={() => choose(a.id)}>
               <img src={a.image} alt={a.alt} width={80} height={80} decoding="async" />
               <span className="choice-label">{a.name}</span>
-              <span className={`badge${n === 0 ? ' is-soon' : ''}`} data-testid="creator-clip-count">{n === 0 ? 'Coming soon' : `${n} clip${n === 1 ? '' : 's'} live`}</span>
+              <span className={`badge${n === 0 ? ' is-soon' : ''}`} data-testid="creator-clip-count">{n === 0 ? 'No clips yet' : `${n} clip${n === 1 ? '' : 's'} live`}</span>
+              {avatar.id === a.id && <span className="badge" data-testid="creator-avatar-chosen">✓ Selected</span>}
             </button>
           )
         })}
@@ -83,7 +95,7 @@ export function CreatorAvatarPreview() {
 
       <h3 style={{ margin: 0 }} data-testid="creator-selected-name">{avatar.name}</h3>
       {clips.length === 0 ? (
-        <p className="muted" data-testid="creator-no-clips" style={{ margin: 0 }}>No live clips for {avatar.name} yet. Coming soon.</p>
+        <p className="muted" data-testid="creator-no-clips" style={{ margin: 0 }}>No live clips for {avatar.name} yet.</p>
       ) : (
         <div className="creator-clip-grid" role="group" aria-label={`Live clips for ${avatar.name}`} data-testid="creator-clip-grid">
           {clips.map((c) => (

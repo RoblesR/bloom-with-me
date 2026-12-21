@@ -7,31 +7,27 @@ import { CreatorAvatarPreview } from '../components/CreatorAvatarPreview'
 /**
  * /my-avatar: the kid-facing page where a student picks which unlocked avatar performs their signs. No grown-up sign-in needed.
  * Bloom admins (same isAdmin check as the other admin pages) also get a Creator preview of every avatar's live clips,
- * even when no kid profile is picked.
+ * even when no kid profile is picked. With no kid picked, the starter signers can still be picked and saved for this device.
  */
 export function MyAvatar() {
   const { child } = useCurrentChild()
   const { isAdmin } = useSession()
-  if (!child) return isAdmin ? (
-    <div className="card stack" data-testid="my-avatar-creator">
+  // No kid picked (signed out, or an admin on their own): still let anyone pick one of the four starter signers, saved for this device.
+  if (!child) return (
+    <div className="card stack" data-testid={isAdmin ? 'my-avatar-creator' : 'my-avatar-nobody'}>
       <h1>My signer</h1>
-      <CreatorAvatarPreview />
+      <AvatarPicker childId={null} />
       <p className="muted small-print" style={{ margin: 0 }}>
-        To choose a child's signer, pick who's here first: <Link to="/kids">Kids sign in</Link> · <Link to="/profiles">Who's here?</Link>
+        Your pick is saved on this device. To choose a child's signer, pick who's here: <Link to="/kids">Kids sign in</Link> · <Link to="/profiles">Who's here?</Link>
       </p>
-    </div>
-  ) : (
-    <div className="card stack" data-testid="my-avatar-nobody">
-      <h1>My signer</h1>
-      <p>Pick who's here first, then choose who shows your signs.</p>
-      <div className="row"><Link className="btn" to="/kids">Kids sign in</Link><Link className="btn secondary" to="/profiles">Who's here?</Link></div>
+      {isAdmin && <CreatorAvatarPreview childId={null} />}
     </div>
   )
   return (
     <div className="card stack">
       <h1>My signer</h1>
       <AvatarPicker childId={child.id} childName={child.name} />
-      {isAdmin && <CreatorAvatarPreview />}
+      {isAdmin && <CreatorAvatarPreview childId={child.id} />}
     </div>
   )
 }
