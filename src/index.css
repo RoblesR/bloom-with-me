@@ -230,6 +230,13 @@ main {
   paint-order: stroke fill;
 }
 .word-progress span { min-width: .7em; text-align: center; }
+/* ABC row letters are tappable, drawn exactly like the plain spans */
+.word-progress button.abc-row-pick {
+  min-width: .7em; text-align: center; font: inherit; letter-spacing: inherit; line-height: inherit;
+  color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer;
+  -webkit-text-stroke: inherit; paint-order: inherit;
+}
+.word-progress button.abc-row-pick:focus-visible { outline: 3px solid #C8922A; outline-offset: 2px; border-radius: 6px; }
 .word-progress .now { transform: scale(1.08); }
 .word-progress .spelling { background: transparent; transform: scale(1.12); }
 .sign-panel {

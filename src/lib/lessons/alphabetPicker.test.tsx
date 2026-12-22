@@ -84,7 +84,7 @@ describe('practicing an Aa–Zz pair', () => {
 
   const rowShown = () => screen.getByTestId('trace-line').getAttribute('data-letters')
 
-  it('Trace & sign: the Word picker offers Alphabet (Aa–Zz), and Aa opens a whole ROW of letters; A then B with no wait', async () => {
+  it('Trace & sign: the Word picker offers Alphabet (Aa–Zz), and Aa opens a whole ROW of letters; A stays after writing A, then picking B with no wait', async () => {
     vi.useFakeTimers()
     localStorage.setItem('bloom:settings', JSON.stringify({ celebrateAnimations: false, stepPauseMs: 0, announceLetters: false, traceCase: 'lower' }))
     mount(<Layout nav={[]}><Trace /></Layout>, '/trace?word=APPLE')
@@ -104,7 +104,10 @@ describe('practicing an Aa–Zz pair', () => {
     expect(traceShown()).toBe('trace A')
     tap(screen.getByTestId('trace-letter'))
     await tick(0)
-    expect(traceShown()).toBe('trace B') // straight on to B in the same row
+    expect(screen.getByRole('article').getAttribute('aria-label')).toBe('Letter A') // stays on A until the child picks the next letter
+    tap(screen.getByRole('button', { name: 'Trace the letter B' }))
+    await tick(0)
+    expect(traceShown()).toBe('trace B') // the picked letter of the same row, no wait
     expect(rowShown()).toBe('A B C D E')
   })
 
@@ -121,6 +124,7 @@ describe('practicing an Aa–Zz pair', () => {
     mount(<Layout nav={[]}><Trace /></Layout>, '/trace?word=Aa')
     await tick(10)
     for (const l of ['A', 'B', 'C', 'D', 'E']) {
+      tap(screen.getByRole('button', { name: 'Trace the letter ' + l })); await tick(0)
       expect(traceShown()).toBe(`trace ${l}`)
       tap(screen.getByTestId('trace-letter')); await tick(0)
     }

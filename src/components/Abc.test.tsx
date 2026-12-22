@@ -47,13 +47,19 @@ describe('ABC writing lesson: letters come in rows', () => {
     expect(rowShown()).toBe('A B C D E') // jsdom 1024x768 landscape: 5 per row
     await trace('A')
     await tick(0)
-    expect(screen.getByRole('button', { name: 'trace B' })).toBeInTheDocument() // no 3 s wait inside the row
-    for (const l of ['B', 'C', 'D', 'E']) await trace(l)
+    expect(screen.getByTestId('abc-rows').getAttribute('data-letter')).toBe('A') // stays on the letter just written
+    for (const l of ['B', 'C', 'D', 'E']) {
+      fireEvent.click(screen.getByRole('button', { name: 'Trace the letter ' + l })) // pick the next letter of the row
+      await tick(0)
+      await trace(l)
+    }
     expect(rowShown()).toBe('A B C D E')
     await tick(5000)
     expect(rowShown()).toBe('F G')
     expect((await listTracing('none')).filter((e) => e.kind === 'word').map((e) => e.value).sort()).toEqual(['AA', 'BB', 'CC', 'DD', 'EE'])
-    await trace('F'); await trace('G')
+    await trace('F')
+    fireEvent.click(screen.getByRole('button', { name: 'Trace the letter G' })); await tick(0)
+    await trace('G')
     await tick(5000)
     expect(screen.getByTestId('all-done')).toBeInTheDocument()
   })

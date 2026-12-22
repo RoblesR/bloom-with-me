@@ -19,7 +19,7 @@ const C = { leaf: '#D7E4CB', sage: '#6E8F62', forest: '#1E4A32', gold: '#C8922A'
  * lets a finger land on the top of letters like E. On a narrow screen a long
  * word stays on this one line and the paper scrolls sideways (see wordLayout.ts).
  */
-export function WordTraceLine({ word, letters, index, onComplete, resetSignal = 0, doneFlags }: {
+export function WordTraceLine({ word, letters, index, onComplete, resetSignal = 0, doneFlags, onSelectLetter, guideIndex }: {
   word: string
   letters: string[]
   index: number
@@ -28,6 +28,16 @@ export function WordTraceLine({ word, letters, index, onComplete, resetSignal = 
   resetSignal?: number
   /** Optional: which letters are finished (default: every letter before `index`). ABC rows pass this so a jump to M leaves K and L pending. */
   doneFlags?: boolean[]
+  /**
+   * ABC rows only: tapping, or starting a stroke, inside ANY letter slot selects that letter (the child may pick any
+   * letter of the row, e.g. M while K is active). Regular words leave this unset and stay left-to-right.
+   */
+  onSelectLetter?: (index: number) => void
+  /**
+   * ABC rows only: while no letter is being traced (the child just finished one), show the gold start dot and arrow on
+   * this letter instead. Tracing itself still works on any slot through onSelectLetter.
+   */
+  guideIndex?: number
 }) {
   const settings = useMemo(loadSettings, [])
   const baseTol = TOLERANCE[settings.traceTolerance]
@@ -179,6 +189,13 @@ export function WordTraceLine({ word, letters, index, onComplete, resetSignal = 
       ctx.drawImage(tmp, 0, 0)
     }
     if (on) drawGuides(ctx, letter, st, scale, color)
+    else if (!on && guideIndex != null && i === guideIndex && !done) {
+      // ABC rows: hint the start dot + arrow on the next unfinished letter without making it the traced letter.
+      ctx.strokeStyle = C.leaf
+      ctx.lineWidth = tol * 2 * scale
+      letter.paths.forEach((pp) => { strokePath(ctx, pp.pts, scale); ctx.stroke() })
+      drawGuides(ctx, letter, initialState(), scale, letterColor(letters[i], i, word))
+    }
   }
 
   function drawGuides(ctx: CanvasRenderingContext2D, letter: Letter, st: TraceState, sc: number, color: string) {
@@ -193,6 +210,26 @@ export function WordTraceLine({ word, letters, index, onComplete, resetSignal = 
     const dot = Math.max(10, Math.min(16, 8 + sc * 3.5))
     drawGuide(ctx, guide(letter, st), sc, { dot, small: dot * 0.75, font: 14, smallFont: 11 })
   }
+
+
+  /** Which letter slot on the paper holds canvas x (nearest letter center, within the row's span plus the paper pad). */
+  const slotAt = (x: number): number | null => {
+    const n = letters.length
+    if (!n) return null
+    const center = (i: number) => letterSlot(i, layout).x + layout.size * 0.5
+    const reach = Math.max(layout.pitch, layout.size) * 0.5 + layout.pad
+    if (x < center(0) - reach || x > center(n - 1) + reach) return null
+    let best = 0
+    for (let i = 1; i < n; i++) if (Math.abs(x - center(i)) < Math.abs(x - center(best))) best = i
+    return best
+  }
+  const canvasPoint = (e: React.PointerEvent<HTMLCanvasElement>): Pt => {
+    const c = canvas.current!
+    const r = c.getBoundingClientRect()
+    return { x: ((e.clientX - r.left) / Math.max(1, r.width)) * c.width, y: ((e.clientY - r.top) / Math.max(1, r.height)) * c.height }
+  }
+  /** A stroke that began in another letter's slot, replayed into that letter once it becomes active. */
+  const pending = useRef<{ slot: number; pts: Pt[] } | null>(null)
 
   const toCurrent = (e: React.PointerEvent<HTMLCanvasElement>): Pt | null => {
     if (!current || !canvas.current) return null
@@ -224,10 +261,39 @@ export function WordTraceLine({ word, letters, index, onComplete, resetSignal = 
   }
 
   const pointer = useInkPointer({
-    onStart: (e) => { lastInk.current = null; const p = toCurrent(e); if (p) feed(p) },
-    onMove: (e) => { const p = toCurrent(e); if (p) feed(p); else lastInk.current = null },
+    onStart: (e) => {
+      lastInk.current = null
+      pending.current = null
+      if (onSelectLetter && canvas.current) {
+        const cp = canvasPoint(e)
+        const slot = slotAt(cp.x)
+        if (slot != null && slot !== index) {
+          pending.current = { slot, pts: [cp] }
+          onSelectLetter(slot)
+          return
+        }
+      }
+      const p = toCurrent(e); if (p) feed(p)
+    },
+    onMove: (e) => {
+      if (pending.current && pending.current.slot !== index) { if (canvas.current) pending.current.pts.push(canvasPoint(e)); return }
+      const p = toCurrent(e); if (p) feed(p); else lastInk.current = null
+    },
     onEnd: () => { lastInk.current = null },
   })
+
+  // The chosen letter is now active (its ink was reset by the effect above): replay the stroke that started in its slot.
+  useEffect(() => {
+    const pend = pending.current
+    if (!pend || pend.slot !== index || !current) return
+    pending.current = null
+    lastInk.current = null
+    for (const cp of pend.pts) {
+      const p = pointerToLetter(cp.x, cp.y, layout, index, capSlack)
+      if (p) feed(p)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, current])
 
   useEffect(() => { render() }) // redraw when layout/index changes after paint
 
