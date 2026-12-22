@@ -28,7 +28,7 @@ const NAV_META: Record<string, { short: string; icon: string }> = {
   '/signs': { short: 'Upload ASL clip', icon: '🖐️' },
   '/admin/signers': { short: 'Signers', icon: '⭐' },
   '/my-avatar': { short: 'Signer', icon: '🧒' },
-  '/shared-cards': { short: 'Shared', icon: '🗂️' },
+  '/shared-cards': { short: 'Flashcards', icon: '🗂️' },
 }
 const PRIMARY = new Set(['/', '/board', '/trace', '/homework', '/signers'])
 const meta = (n: NavItem) => ({ short: n.short ?? NAV_META[n.to]?.short ?? n.label, icon: n.icon ?? NAV_META[n.to]?.icon ?? '•' })

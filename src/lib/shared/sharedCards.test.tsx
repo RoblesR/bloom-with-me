@@ -114,8 +114,11 @@ describe('creator-only UI', () => {
     expect(within(row).getByRole('button', { name: /^Publish/ })).toBeInTheDocument()
     cleanup()
     render(<MemoryRouter><SessionContext.Provider value={session(otherParent)}><SharedLibraryPage /></SessionContext.Provider></MemoryRouter>)
-    expect(screen.getByText(/Only the Bloom creator/)).toBeInTheDocument()
+    // Anyone else can browse the read-only Flashcard Library, but sees no drafts and no manage controls.
+    await screen.findByTestId('flashcard-library-browse')
     expect(screen.queryByTestId('shared-row')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Open the kale card' })).toBeNull()
+    for (const n of [/^Edit/, /^Delete/, /^Publish/, /^Unpublish/, /New shared card/]) expect(screen.queryByRole('button', { name: n })).toBeNull()
   })
 })
 

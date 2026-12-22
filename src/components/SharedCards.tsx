@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useSession } from '../lib/auth/Session'
 import { isCreator } from '../lib/board/creator'
 import { compressImage } from '../lib/board/compressImage'
@@ -15,6 +16,9 @@ import {
 } from '../lib/shared/sharedCards'
 import { foodGroupOf } from '../lib/board/foodGroups'
 import { AvatarSignChip } from './AvatarSoon'
+import { FlipCard } from './FlipCard'
+import { WordPicture } from './WordPicture'
+import { sayPhrase } from '../lib/i18n/say'
 import { LIBRARY_GROUPS, mergeLibrary, type LibraryEntry, type LibraryGroupId } from '../lib/shared/library'
 
 /** Only the Bloom creator account sees shared-library controls (the database refuses everyone else anyway). */
@@ -145,6 +149,81 @@ export function draftForEntry(e: LibraryEntry): Draft {
 
 type MediaFilter = 'all' | 'no-photo' | 'no-clip' | 'has-media'
 
+
+/** The word a library card is shown and spoken as: ABC pairs keep their mixed case ("Aa"), everything else its shared word. */
+const browseWord = (e: LibraryEntry) => (e.group === 'letters' ? e.display.replace(/\s+/g, '') : e.word)
+
+/**
+ * Read-only Flashcard Library for everyone who is not the Bloom creator (signed in or not), per Ricardo (Dec 21, 2026).
+ * Cards are grouped by section; tapping a card says its name and opens it big, and the ↻ Flip button turns it over to its definition.
+ * No upload, edit, publish or delete controls are shown here.
+ */
+export function FlashcardLibraryBrowse() {
+  const cards = useSharedCards()
+  const [search, setSearch] = useState('')
+  const [group, setGroup] = useState<'all' | LibraryGroupId>('all')
+  const [open, setOpen] = useState<LibraryEntry | null>(null)
+  useEffect(() => { void refreshSharedCards() }, [])
+  const entries = useMemo(() => mergeLibrary(cards.filter((c) => c.published)), [cards])
+  const q = search.trim().toLowerCase()
+  const shown = entries.filter((e) => (group === 'all' || e.group === group) && (!q || e.display.toLowerCase().includes(q) || e.word.toLowerCase().includes(q) || (e.es ?? '').toLowerCase().includes(q)))
+  const countIn = (g: LibraryGroupId) => entries.filter((e) => e.group === g).length
+  return (
+    <div className="stack" data-testid="flashcard-library-browse">
+      <h1 style={{ margin: 0 }}>🗂️ Flashcard Library</h1>
+      <p className="muted" style={{ margin: 0 }} data-testid="browse-summary">{entries.length} flashcards. Tap a card to hear its name, or tap ↻ Flip to see and hear what it means.</p>
+      <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-end' }} role="search">
+        <label>Search<input type="search" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search cards" placeholder="dog, apple, seven…" /></label>
+        <label>Group
+          <select value={group} onChange={(e) => setGroup(e.target.value as 'all' | LibraryGroupId)} aria-label="Show group">
+            <option value="all">All groups ({entries.length})</option>
+            {LIBRARY_GROUPS.filter((g) => countIn(g.id) > 0).map((g) => <option key={g.id} value={g.id}>{g.label} ({countIn(g.id)})</option>)}
+          </select>
+        </label>
+      </div>
+      {shown.length === 0 && <p className="muted" data-testid="library-empty">No cards match.</p>}
+      {LIBRARY_GROUPS.filter((g) => shown.some((e) => e.group === g.id)).map((g) => (
+        <section key={g.id} className="stack" aria-label={g.label} data-testid={'library-group-' + g.id} style={{ gap: '.5rem' }}>
+          <h2 style={{ margin: 0 }}>{g.label} <span className="muted">({shown.filter((e) => e.group === g.id).length})</span></h2>
+          <ul className="library-browse-grid" style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '.8rem' }}>
+            {shown.filter((e) => e.group === g.id).map((e) => {
+              const w = browseWord(e)
+              return (
+                <li key={e.word + e.display} data-testid="library-browse-card" style={{ minWidth: 0 }}>
+                  <FlipCard text={w} className="flip-word-card">
+                    <button type="button" className="library-browse-front" aria-label={"Open the " + e.display + " card"} onClick={() => { sayPhrase(e.display, 'both'); setOpen(e) }}
+                      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '.3rem', width: '100%', aspectRatio: '1 / 1', padding: '.4rem', border: 0, background: 'transparent', cursor: 'pointer', overflow: 'hidden' }}>
+                      <WordPicture word={w} size={160} />
+                    </button>
+                  </FlipCard>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
+      {open && (
+        <div className="clip-dialog-backdrop" onClick={(ev) => { if (ev.target === ev.currentTarget) setOpen(null) }}>
+          <div className="clip-dialog card stack" role="dialog" aria-modal="true" aria-label={open.display + " flashcard"} data-testid="library-card-dialog" style={{ maxWidth: 420, alignItems: 'center' }}>
+            <div style={{ width: 'min(80vw, 340px)', aspectRatio: '1 / 1' }}>
+              <FlipCard text={browseWord(open)} className="flip-word-card">
+                <button type="button" className="library-browse-front" aria-label={"Say " + open.display} onClick={() => sayPhrase(open.display, 'both')}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', padding: 0, border: 0, background: 'transparent', cursor: 'pointer', overflow: 'hidden' }}>
+                  <WordPicture word={browseWord(open)} size={320} />
+                </button>
+              </FlipCard>
+            </div>
+            <div className="row" style={{ gap: '.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+              <Link className="btn" to={'/trace?word=' + encodeURIComponent(browseWord(open))}>✍️ Trace &amp; sign {open.display}</Link>
+              <button type="button" className="btn secondary" onClick={() => setOpen(null)}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** Creator page: the WHOLE card library (built-in cards and shared_cards rows) with search and filters. Every card opens the same Edit dialog (photo + clip). Rows also get publish/unpublish and delete. */
 export function SharedLibraryPage() {
   const creator = useIsCreator()
@@ -156,7 +235,8 @@ export function SharedLibraryPage() {
   const [media, setMedia] = useState<MediaFilter>('all')
   useEffect(() => { void refreshSharedCards() }, [])
   const entries = useMemo(() => mergeLibrary(cards), [cards])
-  if (!creator) return <div className="card"><h1>Shared cards</h1><p>Only the Bloom creator can manage the shared library.</p></div>
+  // Everyone else (families, kids, signed-out visitors) gets the read-only Flashcard Library: browse, tap and flip.
+  if (!creator) return <FlashcardLibraryBrowse />
   const be = getSharedCardsBackend()
   const act = async (fn: () => Promise<void>) => { try { await fn(); await refreshSharedCards(); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'That did not work.') } }
   const q = search.trim().toLowerCase()

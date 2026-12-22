@@ -6,7 +6,6 @@ import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Layout, type NavItem } from './components/Layout'
 import { ModeToggle } from './components/ModeToggle'
 import { SharedLibraryPage } from './components/SharedCards'
-import { isCreator } from './lib/board/creator'
 import { navForMode, useAppMode } from './lib/mode/appMode'
 import { Home } from './pages/Home'
 import { Board } from './pages/Board'
@@ -52,6 +51,7 @@ const nav: NavItem[] = [
   { to: '/homework', label: 'Homework' },
   { to: '/signers', label: 'Meet our signers' },
   { to: '/my-avatar', label: 'My signer' },
+  { to: '/shared-cards', label: 'Flashcard Library' },
 ]
 const parentNav: NavItem[] = [
   { to: '/profiles', label: 'Children' },
@@ -243,7 +243,7 @@ export default function App() {
 
   const isStaff = canOpenStaff(roles)
   const mode = useAppMode()
-  const items = navForMode([...nav, ...(parent ? parentNav : []), ...(isTeacher === true ? [{ to: '/classroom', label: 'Classroom' }] : []), ...(isStaff ? [{ to: '/staff', label: 'Staff dashboard' }] : []), ...(isAdmin ? adminNav : []), ...(isCreator(parent) ? [{ to: '/shared-cards', label: 'Shared cards' }] : [])], mode)
+  const items = navForMode([...nav, ...(parent ? parentNav : []), ...(isTeacher === true ? [{ to: '/classroom', label: 'Classroom' }] : []), ...(isStaff ? [{ to: '/staff', label: 'Staff dashboard' }] : []), ...(isAdmin ? adminNav : [])], mode)
 
   return (
     <SessionContext.Provider value={{ parent, setParent, isAdmin, isSigner, isStaff, isTeacher: isTeacher === true, signOut }}>
@@ -267,7 +267,7 @@ export default function App() {
             <Route path="/signers/:signerId/sessions/:sessionId" element={<Flashcards />} />
             <Route path="/review" element={parent ? <Review /> : <Login />} />
             <Route path="/settings" element={parent ? <Settings /> : <Login />} />
-            <Route path="/shared-cards" element={parent ? <SharedLibraryPage /> : <Login />} />
+            <Route path="/shared-cards" element={<SharedLibraryPage />} />
             <Route path="/classroom" element={<SchoolOnly><TeacherOnly isTeacher={isTeacher} parent={parent}><ClassroomDashboard /></TeacherOnly></SchoolOnly>} />
             <Route path="/classroom/:classroomId/screen" element={<TeacherOnly isTeacher={isTeacher} parent={parent}><BigScreen /></TeacherOnly>} />
             <Route path="/staff" element={<SchoolOnly>{parent ? <StaffDashboard /> : <Login />}</SchoolOnly>} />

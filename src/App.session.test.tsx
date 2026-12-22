@@ -168,3 +168,17 @@ describe('Sign out is easy to find and ends everything on this device', () => {
     expect(within(panel).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
   })
 })
+
+describe('Flashcard Library is in the menu for everyone', () => {
+  it.each([['signed out', null], ['a family', who]] as const)('%s: More / menu lists Flashcard Library once, and /shared-cards opens without the login', async (_who, sess) => {
+    h.state.session = sess
+    mount('/shared-cards')
+    await screen.findByTestId('flashcard-library-browse')
+    expect(screen.queryByText('Who is signing in?')).toBeNull()
+    const links = within(screen.getByRole('banner')).getAllByRole('link', { name: 'Flashcard Library' })
+    expect(links.length).toBeGreaterThan(0)
+    expect(links[0]).toHaveAttribute('href', '/shared-cards')
+    // Not a primary top-bar tab: it lives with the secondary pages (inside More on phones / portrait).
+    expect(links.every((l) => l.classList.contains('nav-desktop-only') || l.closest('.topbar-more-nav'))).toBe(true)
+  })
+})
