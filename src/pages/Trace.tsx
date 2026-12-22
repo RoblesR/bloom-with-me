@@ -9,19 +9,23 @@ import { recordTracing } from '../lib/progress/tracing'
 import { getDaySet } from '../lib/lessons/daily'
 import { useProduceWords } from '../lib/lessons/produce'
 import { ZOO_ANIMALS, ZOO_ANIMAL_WORDS, ZOO_GROUPS } from '../lib/lessons/zooAnimals'
+import { FOOD_ITEMS } from '../lib/board/foodGroups'
 import { CustomWordListEditor } from '../components/CustomWordListEditor'
 import { combinedWords, nextInSequence, usePracticeList } from '../lib/lessons/customWordList'
 import { getTodaysAssignment } from '../lib/lessons/weeklyAssignments'
 
 export const TRACE_WORDS = ['APPLE', 'WATER', 'MOM', 'DAD', 'DOG', 'CAT', 'HELP', 'YES', 'NO', 'PLAY']
 
+/** Foods, drinks and treats with built-in cards, offered in the Trace & sign picker under Foods & Drinks. */
+export const TRACE_FOOD_WORDS = [...new Set(FOOD_ITEMS.filter((f) => f.group === 'fast' || f.group === 'home' || f.group === 'candy').map((f) => f.text.toUpperCase()))]
+
 /**
  * The word that follows `word` on the Trace screen: the next one in today's set when the word is part of it
  * (e.g. banana in today's fruits), otherwise the next one in the picker list, otherwise the next fruit or vegetable. A custom word, or the last word of
  * the list, has no next word (the finished screen stays).
  */
-export function nextTraceWord(word: string, daySet: readonly string[] = [], produce: readonly string[] = [], zoo: readonly string[] = []): string | null {
-  const seq = [daySet, TRACE_WORDS, produce, zoo].find((s) => s.includes(word))
+export function nextTraceWord(word: string, daySet: readonly string[] = [], produce: readonly string[] = [], zoo: readonly string[] = [], foods: readonly string[] = []): string | null {
+  const seq = [daySet, TRACE_WORDS, produce, foods, zoo].find((s) => s.includes(word))
   if (!seq) return null
   return seq[seq.indexOf(word) + 1] ?? null
 }
@@ -44,7 +48,7 @@ export function Trace() {
   const produceList = produce.map((p) => p.word)
   const extra = produce
   // Each word once in the picker: a starter word that is also in a section (DOG, CAT in Animals) is listed in that section only.
-  const sectionWords = new Set([...produce.map((p) => p.word), ...ZOO_ANIMAL_WORDS])
+  const sectionWords = new Set([...produce.map((p) => p.word), ...ZOO_ANIMAL_WORDS, ...TRACE_FOOD_WORDS])
   const starterOnly = TRACE_WORDS.filter((w) => !sectionWords.has(w))
   // Parent Practice List: when it is running, step through the parent's own words (or the teacher's words + the parent's extras).
   const { list: mine, save: saveMine } = usePracticeList(child?.id)
@@ -55,7 +59,7 @@ export function Trace() {
   const listMode = mine.mode === 'combined' && combinedWords(teacherItems, []).length ? 'combined' : mine.mode === 'off' ? 'off' : (mine.words.length ? 'mine' : 'off')
   const sequence = listMode === 'combined' ? combined : listMode === 'mine' ? mine.words : []
   const listIndex = sequence.indexOf(word)
-  const next = listMode !== 'off' && listIndex >= 0 ? nextInSequence(sequence, word) : nextTraceWord(word, daySet, produceList, ZOO_ANIMAL_WORDS)
+  const next = listMode !== 'off' && listIndex >= 0 ? nextInSequence(sequence, word) : nextTraceWord(word, daySet, produceList, ZOO_ANIMAL_WORDS, TRACE_FOOD_WORDS)
   const shownWord = (w: string) => (settings.traceCase === 'lower' ? w.toLowerCase() : w)
 
   return (
@@ -63,14 +67,17 @@ export function Trace() {
       <TopBarTools>
         <label className="row" style={{ flexDirection: 'row' }}>
           <span>Word</span>
-          <select value={starterOnly.includes(word) || extra.some((p) => p.word === word) || ZOO_ANIMAL_WORDS.includes(word) ? word : ''} onChange={(e) => e.target.value && setWord(e.target.value)} aria-label="Pick a word">
-            {!starterOnly.includes(word) && !extra.some((p) => p.word === word) && !ZOO_ANIMAL_WORDS.includes(word) && <option value="">{shownWord(word)}</option>}
+          <select value={starterOnly.includes(word) || extra.some((p) => p.word === word) || ZOO_ANIMAL_WORDS.includes(word) || TRACE_FOOD_WORDS.includes(word) ? word : ''} onChange={(e) => e.target.value && setWord(e.target.value)} aria-label="Pick a word">
+            {!starterOnly.includes(word) && !extra.some((p) => p.word === word) && !ZOO_ANIMAL_WORDS.includes(word) && !TRACE_FOOD_WORDS.includes(word) && <option value="">{shownWord(word)}</option>}
             {starterOnly.map((w) => <option key={w} value={w}>{shownWord(w)}</option>)}
             {(['fruits', 'vegetables'] as const).map((g) => extra.some((p) => p.group === g) && (
               <optgroup key={g} label={g === 'fruits' ? 'Fruits' : 'Vegetables'}>
                 {extra.filter((p) => p.group === g).map((p) => <option key={p.word} value={p.word}>{shownWord(p.word)}</option>)}
               </optgroup>
             ))}
+            <optgroup label="Foods & Drinks">
+              {TRACE_FOOD_WORDS.map((w) => <option key={w} value={w}>{shownWord(w)}</option>)}
+            </optgroup>
             {ZOO_GROUPS.map((g) => (
               <optgroup key={g.id} label={g.label}>
                 {ZOO_ANIMALS.filter((a) => a.group === g.id).map((a) => <option key={a.word} value={a.word}>{shownWord(a.word)}</option>)}

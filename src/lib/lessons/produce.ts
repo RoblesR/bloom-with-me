@@ -10,7 +10,7 @@ import { publishedSharedCards, useSharedCards, type SharedCard } from '../shared
 export interface ProduceWord { word: string; group: 'fruits' | 'vegetables' }
 
 /** Vegetables with a built-in card picture (public/cards/), listed even when no shared cards are loaded. */
-export const BUILTIN_VEGETABLES = ['CARROT', 'CALABAZA'] as const
+export const BUILTIN_VEGETABLES = ['CARROT', 'CALABAZA', 'PEAS', 'LETTUCE', 'GREEN BEANS'] as const
 
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z]/g, '')
 
