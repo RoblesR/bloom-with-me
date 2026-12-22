@@ -22,7 +22,7 @@ const has = (words: Set<string>, text: string, list: string[]) => list.some((k) 
 const CANDY = ['candy', 'candies', 'chocolate', 'gummy', 'gummies', 'gummy bears', 'lollipop', 'sweets', 'cookie', 'cookies', 'cupcake', 'ice cream', 'marshmallow', 'marshmallows', 'jelly beans', 'bubble gum', 'donut', 'donuts', 'brownie']
 const FAST = ['pizza', 'fries', 'french fries', 'burger', 'burgers', 'hamburger', 'cheeseburger', 'nugget', 'nuggets', 'chicken nuggets', 'hot dog', 'hot dogs', 'taco', 'tacos', "mcdonald's", 'mcdonalds', 'burger king', "wendy's", 'wendys', 'taco bell', 'fast food', 'fried', 'chips', 'milkshake', 'restaurant']
 const FRUIT = [...FRUIT_WORDS.map((f) => f.toLowerCase()), 'grape', 'berry', 'berries', 'fruit', 'fruits', 'strawberries', 'cherries', 'peaches', 'pears', 'apples', 'bananas', 'oranges', 'lemons']
-const HOME = ['hungry', 'eat', 'eating', 'food', 'snack', 'snacks', 'lunch', 'dinner', 'breakfast', 'meal', 'sandwich', 'thirsty', 'water', 'drink', 'juice', 'milk', 'coffee', 'soda', 'soup', 'rice', 'egg', 'eggs', 'bread', 'cheese', 'chicken', 'pasta', 'cereal', 'yogurt']
+const HOME = ['hungry', 'eat', 'eating', 'food', 'snack', 'snacks', 'lunch', 'dinner', 'breakfast', 'meal', 'sandwich', 'thirsty', 'water', 'drink', 'juice', 'milk', 'coffee', 'soda', 'soda pop', 'soup', 'rice', 'egg', 'eggs', 'bread', 'cheese', 'chicken', 'pasta', 'cereal', 'yogurt']
 const VEG = ['carrot', 'carrots', 'broccoli', 'vegetable', 'vegetables', 'veggies', 'beans', 'green beans', 'salad', 'corn', 'peas', 'potato', 'potatoes', 'tomato', 'tomatoes', 'cucumber', 'lettuce', 'pepper', 'peppers', 'bell pepper', 'spinach', 'celery', 'onion', 'zucchini', 'calabaza', 'cauliflower']
 
 /** Which Food subgroup a card belongs to, or null when the card is not about food. */
@@ -47,7 +47,7 @@ const fruitPicture = (w: string): PictogramId => (['apple', 'banana', 'orange', 
 export const FOOD_ITEMS: FoodItem[] = [
   item('fast', 'Pizza'), item('fast', 'French fries'), item('fast', 'Hamburger'), item('fast', 'Chicken nuggets'), item('fast', 'Hot dog'), item('fast', 'Taco'),
   item('home', 'Sandwich'), item('home', 'Soup'), item('home', 'Rice'), item('home', 'Eggs'),
-  item('home', 'Water', 'drink'), item('home', 'Juice', 'drink'), item('home', 'Milk', 'drink'), item('home', 'Coffee', 'drink'), item('home', 'Soda', 'drink'),
+  item('home', 'Water', 'drink'), item('home', 'Juice', 'drink'), item('home', 'Milk', 'drink'), item('home', 'Coffee', 'drink'), item('home', 'Soda', 'drink'), item('home', 'Soda pop', 'drink'),
   ...FRUIT_WORDS.map((w) => item('fruits', w.charAt(0) + w.slice(1).toLowerCase(), fruitPicture(w))),
   item('vegetables', 'Carrot', 'carrot'), item('vegetables', 'Broccoli', 'broccoli'), item('vegetables', 'Corn'), item('vegetables', 'Peas'), item('vegetables', 'Potato'),
   item('vegetables', 'Tomato'), item('vegetables', 'Cucumber'), item('vegetables', 'Calabaza'), item('vegetables', 'Lettuce'), item('vegetables', 'Bell pepper'), item('vegetables', 'Green beans'),

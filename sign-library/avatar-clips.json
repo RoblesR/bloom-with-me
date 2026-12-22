@@ -377,6 +377,36 @@
         "sourceClip": "ricardo-hand-clips/24-N.mp4",
         "showsHead": true
       }
+    },
+    {
+      "gloss": "SODA-POP",
+      "videoUrl": "/avatar-clips/SODA-POP-bloom-boy-cartoon.mp4",
+      "signer": "Bloom Boy",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip (SODA POP, Dec 21, 2026)",
+      "verified": true,
+      "synthetic": true,
+      "kind": "word",
+      "avatar": {
+        "avatarId": "bloom-boy-cartoon",
+        "sourceClip": "ricardo-hand-clips/soda-pop.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "SODA",
+      "videoUrl": "/avatar-clips/SODA-POP-bloom-boy-cartoon.mp4",
+      "signer": "Bloom Boy",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip (SODA POP, Dec 21, 2026)",
+      "verified": true,
+      "synthetic": true,
+      "kind": "word",
+      "avatar": {
+        "avatarId": "bloom-boy-cartoon",
+        "sourceClip": "ricardo-hand-clips/soda-pop.mp4",
+        "showsHead": true
+      }
     }
   ],
   "wanted": []

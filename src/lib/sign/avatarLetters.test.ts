@@ -8,6 +8,7 @@ import type { SignClip, SignManifest } from './types'
 
 const LIVE = ['A', 'B', 'I', 'S', 'V', 'W', 'L', 'D', 'F', 'C', 'H', 'O', 'Y', 'E', 'P', 'G', 'J', 'K', 'Q', 'R', 'U', 'X', 'Z', 'T', 'M', 'N']
 const SRC: Record<string, string> = { A: '09', B: '10', I: '18', S: '01', V: '04', W: '05', L: '21', D: '12', F: '14', C: '11', H: '17', O: '23', Y: '07', E: '13', P: 'clip-0155', G: '15', J: '20', K: '03', Q: '26', R: '27', U: '31', X: '06', Z: '08', T: '29', M: '22', N: '24' }
+const WORD_CLIPS = ['SODA-POP', 'SODA']
 const boy = () => AVATAR_MANIFEST.clips.filter((c) => c.avatar?.avatarId === 'bloom-boy-cartoon')
 const avatarSource = () => new CompositeSignSource([new ManifestSignSource({ version: 1, clips: [], wanted: [] }, 'real'), new ManifestSignSource(AVATAR_MANIFEST, 'avatar')])
 const videoGlosses = (steps: ReturnType<typeof toSteps>) => steps.filter((s) => s.kind === 'video').map((s) => (s as { clip: SignClip }).clip.gloss)
@@ -17,8 +18,15 @@ describe('shipped cartoon-boy avatar letter clips', () => {
     expect(AVATAR_MANIFEST.clips.length).toBeGreaterThanOrEqual(LIVE.length)
     for (const c of AVATAR_MANIFEST.clips) {
       expect(c.avatar?.avatarId).toBe('bloom-boy-cartoon')
-      expect(c.gloss).toMatch(/^FS-[A-Z]$/)
-      expect(c.kind).toBe('fingerspell')
+      if (WORD_CLIPS.includes(c.gloss)) {
+        // Word signs made from Ricardo's own filmed word clips (SODA POP, Dec 21, 2026), also played for SODA.
+        expect(c.kind).toBe('word')
+        expect(c.videoUrl).toBe('/avatar-clips/SODA-POP-bloom-boy-cartoon.mp4')
+        expect(c.avatar?.showsHead).toBe(true)
+      } else {
+        expect(c.gloss).toMatch(/^FS-[A-Z]$/)
+        expect(c.kind).toBe('fingerspell')
+      }
       expect(c.verified).toBe(true)
       expect(c.synthetic).toBe(true)
       const file = join(process.cwd(), 'public', c.videoUrl.split('?')[0])
@@ -34,7 +42,7 @@ describe('shipped cartoon-boy avatar letter clips', () => {
       expect(c.signer).toBe('Bloom Boy')
     }
     // All 26 letters are shipped, including M and N redone from Ricardo's new Dec 19 videos.
-    expect(new Set(boy().map((c) => c.gloss)).size).toBe(26)
+    expect(new Set(boy().map((c) => c.gloss)).size).toBe(26 + WORD_CLIPS.length)
     for (const l of ['G', 'J', 'K', 'Q', 'R', 'U', 'X', 'Z', 'D', 'T', 'M', 'N']) {
       expect(boy().find((c) => c.gloss === 'FS-' + l)!.avatar?.showsHead, l).toBe(true)
     }
@@ -60,5 +68,18 @@ describe('shipped cartoon-boy avatar letter clips', () => {
     const plan = await planFingerspell('A', src, 'ASL', { avatarId: 'bloom-boy-cartoon' })
     expect(plan.items[0]).toMatchObject({ type: 'clip', clip: { signer: 'Maria' } })
     expect(isPlayable(real)).toBe(true)
+  })
+})
+
+describe('cartoon-boy SODA POP word sign, made from Ricardo\'s filmed SODA POP clip', () => {
+  it('plays the cartoon boy SODA POP clip for "soda pop" and for "soda" instead of fingerspelling', async () => {
+    for (const phrase of ['soda pop', 'Soda Pop', 'soda', 'SODA']) {
+      const plan = await planSigns(phrase, avatarSource(), 'ASL', { avatarId: 'bloom-boy-cartoon' })
+      expect(plan.items.map((i) => i.type), phrase).toEqual(['clip'])
+      const clip = (plan.items[0] as { clip: SignClip }).clip
+      expect(clip.videoUrl, phrase).toBe('/avatar-clips/SODA-POP-bloom-boy-cartoon.mp4')
+      expect(clip.avatar?.avatarId).toBe('bloom-boy-cartoon')
+      expect(isPlayable(clip)).toBe(true)
+    }
   })
 })

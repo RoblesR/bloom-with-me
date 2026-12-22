@@ -49,6 +49,7 @@ const JUICE = '/cards/juice-card.webp'
 const MILK = '/cards/milk-card.webp'
 const COFFEE = '/cards/coffee-card.webp'
 const SODA = '/cards/soda-card.webp'
+const SODAPOP = '/cards/soda-pop-card.webp'
 const SANDWICH = '/cards/sandwich-card.webp'
 const SOUP = '/cards/soup-card.webp'
 const RICE = '/cards/rice-card.webp'
@@ -176,6 +177,7 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   COFFEES: COFFEE,
   SODA,
   SODAS: SODA,
+  SODAPOP,
   SANDWICH,
   SANDWICHES: SANDWICH,
   SOUP,
@@ -351,6 +353,7 @@ const PHRASE_WORDS: [string, string][] = [
   ['GREEN BEANS', GREENBEANS], ['GREEN BEAN', GREENBEANS],
   ['GUMMY BEARS', GUMMYBEARS], ['GUMMY BEAR', GUMMYBEARS],
   ['ICE CREAMS', ICECREAM], ['ICE CREAM', ICECREAM],
+  ['SODA POPS', SODAPOP], ['SODA POP', SODAPOP],
   ['BAND AIDS', BANDAID], ['BAND AID', BANDAID],
   // SLEEPY before TIRED so a phrase that says both shows SLEEPY.
   ['SLEEPY', SLEEPY],

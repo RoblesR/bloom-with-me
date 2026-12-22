@@ -1,6 +1,7 @@
 {
   "$comment": "English -> ASL gloss map used by src/lib/sign/gloss.ts. Edit freely; have a Deaf ASL reviewer confirm changes. 'phrases' match longest-first before single words. 'drop' words have no separate sign in these simple sentences (articles, copulas, do-support). Unknown words pass through uppercased; capitalized names are fingerspelled.",
   "phrases": {
+    "soda pop": "SODA-POP",
     "go to the restroom": "BATHROOM",
     "go to the bathroom": "BATHROOM",
     "go potty": "BATHROOM",

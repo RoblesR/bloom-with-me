@@ -41,7 +41,7 @@ export interface LibraryEntry extends LibraryCard { row?: SharedCard; builtIn: b
 
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z]/g, '')
 const title = (w: string) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
-const DRINKS = new Set(['WATER', 'JUICE', 'MILK', 'COFFEE', 'SODA'])
+const DRINKS = new Set(['WATER', 'JUICE', 'MILK', 'COFFEE', 'SODA', 'SODA POP'])
 
 function make(label: string, group: LibraryGroupId, category: SharedCategory, over: Partial<LibraryCard> = {}): LibraryCard {
   const rawLetters = label.toUpperCase().replace(/[^A-Z ]/g, '').replace(/\s+/g, ' ').trim()
