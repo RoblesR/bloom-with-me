@@ -9,6 +9,8 @@ import { mediaVersion, onCardMediaChange } from '../lib/board/cardMedia'
 import { phrasePhotoKey, photoKey } from '../lib/board/plan'
 import { pictogramFor } from '../lib/board/concepts'
 import { builtinPhotoBlob, builtinPhotoUrl } from '../lib/cards/builtinPhotos'
+import { parentPictureFor, parentRoleForWord } from '../lib/cards/parentPhotos'
+import { useCurrentChild } from '../lib/profile/CurrentChild'
 
 const F = '#1E4A32', S = '#6E8F62', C = '#B84332', G = '#C8922A', W = '#FFFDF8'
 const stroke = { stroke: F, strokeWidth: 5, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
@@ -73,6 +75,9 @@ export const wordPictureKeys = (word: string) => [phrasePhotoKey(word), `word-${
 
 export function WordPicture({ word, size = 160 }: { word: string; size?: number }) {
   const label = word.trim() || 'word'
+  // MOM / DAD: this student's own Mom or Dad photo, else the default 3D cartoon card (see parentPhotos.ts).
+  const { child } = useCurrentChild()
+  const childId = child?.id ?? null
   // A grown-up's own picture for this word (same storage as the Talk board card), if there is one.
   const version = useSyncExternalStore(onCardMediaChange, mediaVersion, mediaVersion)
   const sv = useSyncExternalStore(onSharedChange, sharedVersion, sharedVersion)
@@ -84,6 +89,15 @@ export function WordPicture({ word, size = 160 }: { word: string; size?: number 
     let made: string | null = null
     setPrinted(false)
     ;(async () => {
+      if (parentRoleForWord(word)) {
+        const pp = await parentPictureFor(word, childId)
+        if (pp) {
+          const info = pp.source === 'default' ? await frontPhotoInfo(pp.blob) : { blob: pp.blob, printed: false }
+          made = URL.createObjectURL(info.blob)
+          if (alive) { setPrinted(info.printed); setPhotoUrl(made) }
+          return
+        }
+      }
       for (const k of wordPictureKeys(word)) {
         const b = await getPhoto(k)
         if (b) { made = URL.createObjectURL(b); break }
@@ -94,7 +108,7 @@ export function WordPicture({ word, size = 160 }: { word: string; size?: number 
       if (alive) setPhotoUrl(made)
     })()
     return () => { alive = false; if (made) URL.revokeObjectURL(made) }
-  }, [word, version, sv])
+  }, [word, version, sv, childId])
   if (photoUrl) return <><img className="card-photo-bg" src={photoUrl} alt="" aria-hidden="true" /><img className="card-photo-fg" src={photoUrl} alt={label} width={size} height={size} style={{ objectFit: 'cover', borderRadius: 18 }} data-testid="word-photo" />{printed && <span className="printed-card-photo" hidden aria-hidden="true" />}</>
   const num = numberOfWord(word)
   if (num) return <NumberPicture n={num} size={size} label={label} />

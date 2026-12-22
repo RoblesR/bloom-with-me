@@ -123,7 +123,12 @@ export function fallbackDefinition(text: string): string {
   return /\s/.test(t) ? `Let’s say it together: “${t}.”` : `“${t.toLowerCase()}” is a new word. Let’s learn it together!`
 }
 export const definitionKey = (text: string) => DEF + photoKey(text)
-export const builtInDefinition = (text: string): string | undefined => DEFINITIONS[text.replace(/[^A-Za-z]/g, '').toUpperCase()] ?? numberDefinition(text)
+/** Other names for MOM and DAD read the same definition aloud on flip. */
+const DEFINITION_ALIASES: Record<string, string> = { MOMMY: 'MOM', MAMA: 'MOM', MOTHER: 'MOM', DADDY: 'DAD', PAPA: 'DAD', FATHER: 'DAD' }
+export const builtInDefinition = (text: string): string | undefined => {
+  const key = text.replace(/[^A-Za-z]/g, '').toUpperCase()
+  return DEFINITIONS[DEFINITION_ALIASES[key] ?? key] ?? numberDefinition(text)
+}
 export const getCustomDefinition = (text: string) => getStore().get<string>(definitionKey(text))
 export async function setCustomDefinition(text: string, def: string) {
   const clean = def.trim()

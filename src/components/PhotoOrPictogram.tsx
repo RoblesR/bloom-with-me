@@ -7,6 +7,8 @@ import { PlaceBadge } from './PlaceBadge'
 import { onSharedChange, sharedMediaInText, sharedVersion } from '../lib/shared/sharedCards'
 import { frontPhotoInfo } from '../lib/shared/cardPhoto'
 import { builtinPhotoBlob, builtinPhotoInText } from '../lib/cards/builtinPhotos'
+import { parentPictureFor, parentRoleInText } from '../lib/cards/parentPhotos'
+import { useCurrentChild } from '../lib/profile/CurrentChild'
 
 /** Shows the parent's own photo for a card when one exists, otherwise the original pictogram. */
 export function PhotoOrPictogram({ card, size = 180, decorative = false }: { card: PictureCard; size?: number; decorative?: boolean }) {
@@ -15,10 +17,25 @@ export function PhotoOrPictogram({ card, size = 180, decorative = false }: { car
   const [printed, setPrinted] = useState(false)
   const version = useSyncExternalStore(onCardMediaChange, mediaVersion, mediaVersion)
   const sv = useSyncExternalStore(onSharedChange, sharedVersion, sharedVersion)
+  // MOM / DAD: this student's own Mom or Dad photo, else the default 3D cartoon card (see parentPhotos.ts).
+  const { child } = useCurrentChild()
+  const childId = child?.id ?? null
+  const parentRole = parentRoleInText(card.label)
   useEffect(() => {
     let alive = true
     let made: string | null = null
     setPrinted(false)
+    if (parentRole) {
+      parentPictureFor(card.label, childId).then(async (pp) => {
+        if (!pp) return
+        const info = pp.source === 'default' ? await frontPhotoInfo(pp.blob) : { blob: pp.blob, printed: false }
+        if (!alive) return
+        made = URL.createObjectURL(info.blob)
+        setPrinted(info.printed)
+        setUrl(made)
+      })
+      return () => { alive = false; if (made) URL.revokeObjectURL(made) }
+    }
     getPhoto(card.photoKey).then(async (b) => (b ?? (card.legacyPhotoKey ? await getPhoto(card.legacyPhotoKey) : undefined))).then(async (b) => b ?? (await sharedMediaInText(card.label, 'photo').then((sb) => (sb ? frontPhotoInfo(sb) : null)).then((info) => { if (alive) setPrinted(!!info?.printed); return info?.blob })) ?? undefined).then(async (b) => {
         // A built-in picture shipped with the app (DOG: Ricardo's Frenchie puppy). Works signed out too.
         if (b) return b
@@ -34,7 +51,7 @@ export function PhotoOrPictogram({ card, size = 180, decorative = false }: { car
       setUrl(made)
     })
     return () => { alive = false; if (made) URL.revokeObjectURL(made) }
-  }, [card.photoKey, card.legacyPhotoKey, card.label, version, sv])
+  }, [card.photoKey, card.legacyPhotoKey, card.label, version, sv, childId, parentRole])
 
   return (
     <div className={`stack${printed && url ? ' printed-card-photo' : ''}`} style={{ alignItems: 'center', gap: '.5rem' }}>

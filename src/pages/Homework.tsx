@@ -4,6 +4,7 @@ import { TopBarTools } from '../components/TopBar'
 import { InkRegion } from '../components/InkRegion'
 import { SignPanel } from '../components/SignPanel'
 import { WordLoopView } from '../components/WordLoopView'
+import { parentRoleForWord } from '../lib/cards/parentPhotos'
 import { WordPicture } from '../components/WordPicture'
 import { useProduceWords, type ProduceWord } from '../lib/lessons/produce'
 import { ZOO_ANIMALS, ZOO_GROUPS, type ZooAnimalWord } from '../lib/lessons/zooAnimals'
@@ -300,7 +301,7 @@ export function Homework() {
           {subject.cards.map((c) => (
             <button key={c.id} type="button" role="listitem" className={`picture-choice ${done.includes(c.id) ? 'on' : ''}`}
               onClick={() => { setCard(c); setMode('word') }}>
-              {c.photo ? <img src={c.photo} alt="" style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 12 }} /> : <WordPicture word={c.word} size={80} />}
+              {(c.photo && !parentRoleForWord(c.word)) ? <img src={c.photo} alt="" style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 12 }} /> : <WordPicture word={c.word} size={80} />}
               <span>{c.word.toLowerCase()}</span>
               {done.includes(c.id) && <span className="sr-only">done</span>}
             </button>
@@ -443,7 +444,7 @@ export function Homework() {
                 <p className="muted">{finished} of {total} words</p>
                 <div className="row" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
                   {s.cards.slice(0, 6).map((c) => (
-                    c.photo
+                    (c.photo && !parentRoleForWord(c.word))
                       ? <img key={c.id} src={c.photo} alt="" width={40} height={40} style={{ borderRadius: 8, objectFit: 'cover' }} />
                       : <WordPicture key={c.id} word={c.word} size={40} />
                   ))}
@@ -578,7 +579,7 @@ function SentenceCard({ subject, card, onBack }: { subject: LessonSubject; card:
       <article className="lesson-sentence" data-testid="lesson-sentence">
         <span className={`word-card-art${celebrating ? ' is-celebrating' : ''}`} data-testid="word-card-art">
           <span className="celebrate-petals" aria-hidden="true" />
-          {card.photo ? <img src={card.photo} alt="" style={{ width: 200, height: 200, objectFit: 'cover', borderRadius: 24 }} /> : <WordPicture word={card.word} size={200} />}
+          {(card.photo && !parentRoleForWord(card.word)) ? <img src={card.photo} alt="" style={{ width: 200, height: 200, objectFit: 'cover', borderRadius: 24 }} /> : <WordPicture word={card.word} size={200} />}
         </span>
         <p className="phrase-text">{sentence}</p>
         <SignPanel text={sentence} nonce={nonce} signLanguages={signLanguages} />
@@ -629,7 +630,7 @@ function WeekEditor({ plan, isAdmin, onChange, onCancel, onSaved }: {
           <ul className="edit-cards">
             {s.cards.map((c) => (
               <li key={c.id} className="row" style={{ flexWrap: 'wrap' }}>
-                {c.photo ? <img src={c.photo} alt="" width={48} height={48} style={{ borderRadius: 8, objectFit: 'cover' }} /> : <WordPicture word={c.word} size={48} />}
+                {(c.photo && !parentRoleForWord(c.word)) ? <img src={c.photo} alt="" width={48} height={48} style={{ borderRadius: 8, objectFit: 'cover' }} /> : <WordPicture word={c.word} size={48} />}
                 <label>
                   <span className="sr-only">Word</span>
                   <input value={c.word} onChange={(e) => setSubject(i, { ...s, cards: s.cards.map((x) => x.id === c.id ? { ...x, word: e.target.value.toUpperCase().replace(/[^A-Z ]/g, '') } : x) })} aria-label="Word" size={10} />

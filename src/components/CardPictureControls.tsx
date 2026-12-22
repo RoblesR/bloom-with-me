@@ -6,6 +6,8 @@ import { getPhoto, removePhoto, savePhoto } from '../lib/board/photos'
 import { getCardAnimation, getNeonText, setNeonText, isCardLocked, mediaVersion, onCardMediaChange, removeCardAnimation, saveCardAnimation, setCardLocked } from '../lib/board/cardMedia'
 import type { PictureCard } from '../lib/board/plan'
 import { isCreator } from '../lib/board/creator'
+import { getParentPhoto, parentRoleInText, resetParentPhoto, saveParentPhoto, type ParentRole } from '../lib/cards/parentPhotos'
+import { useCurrentChild } from '../lib/profile/CurrentChild'
 
 const useMediaVersion = () => useSyncExternalStore(onCardMediaChange, mediaVersion, mediaVersion)
 
@@ -34,22 +36,49 @@ export function CardPictureControls({ card, showAnimation = true }: { card: Pict
   const picker = useRef<HTMLInputElement>(null)
   const anim = useRef<HTMLInputElement>(null)
   const key = card.photoKey
+  // MOM / DAD: the picture buttons save this student's own Mom or Dad photo (per student id), never a shared card photo.
+  const parentRole: ParentRole | null = parentRoleInText(card.label)
+  const { child } = useCurrentChild()
+  const childId = child?.id ?? null
+  const who = parentRole === 'mom' ? 'Mom' : 'Dad'
 
   useEffect(() => {
     let alive = true
-    Promise.all([getPhoto(key), isCardLocked(key), getCardAnimation(key), getNeonText(key)]).then(([p, l, a, n]) => {
+    const ownPhoto = parentRole ? (childId ? getParentPhoto(childId, parentRole) : Promise.resolve(undefined)) : getPhoto(key)
+    Promise.all([ownPhoto, isCardLocked(key), getCardAnimation(key), getNeonText(key)]).then(([p, l, a, n]) => {
       if (!alive) return
       setHasPhoto(!!p); setLocked(l); setHasAnim(!!a); setNeon(n ?? '')
     })
     return () => { alive = false }
-  }, [key, v])
+  }, [key, v, parentRole, childId])
 
   if (!grownUp) return null
   const guard = (fn: () => void) => () => requestEdit(fn)
   const fail = (e: unknown) => setError(e instanceof Error ? e.message : 'That did not work. Try again.')
+  const savePicture = async (f: Blob) => {
+    if (parentRole) {
+      if (!childId) { setError('Pick the student on "Who\'s here?" first, so this ' + who + ' photo is saved for the right child.'); return }
+      await saveParentPhoto(childId, parentRole, await compressImage(f))
+    } else {
+      await savePhoto(key, await compressImage(f))
+    }
+    setHasPhoto(true); setError('')
+  }
+  const removePicture = async () => {
+    if (parentRole) { if (childId) await resetParentPhoto(childId, parentRole) }
+    else await removePhoto(key)
+    setHasPhoto(false)
+  }
 
   return (
     <div className="stack card-picture-controls" style={{ alignItems: 'center', gap: '.3rem' }} data-testid="card-picture-controls">
+      {parentRole && (
+        <p className="muted small-print parent-photo-note" style={{ margin: 0 }} data-testid="parent-photo-note">
+          {child
+            ? who + ' photo for ' + child.name + ': ' + (hasPhoto ? child.name + "'s own " + who + ' photo is showing.' : 'showing the default cartoon ' + who + '.') + ' Take or choose a picture to use ' + child.name + "'s own " + who + '.'
+            : 'Pick a student on "Who\'s here?" first to add their own ' + who + ' photo. Until then the default cartoon ' + who + ' shows.'}
+        </p>
+      )}
       {!editOn && <p className="muted small-print" style={{ margin: 0 }}>Grown-ups: tap a button and answer the quick question to edit.</p>}
       {locked ? (
         <div className="row" style={{ justifyContent: 'center' }}>
@@ -67,8 +96,8 @@ export function CardPictureControls({ card, showAnimation = true }: { card: Pict
             {hasPhoto ? 'Choose a different picture' : 'Choose a picture'}<span className="sr-only"> for {card.label}</span>
           </button>
           {hasPhoto && (
-            <button type="button" className="btn small secondary" onClick={guard(() => { void removePhoto(key).then(() => setHasPhoto(false)) })}>
-              Remove picture<span className="sr-only"> for {card.label}</span>
+            <button type="button" className="btn small secondary" onClick={guard(() => { void removePicture() })}>
+              {parentRole && hasPhoto ? 'Reset to default cartoon' : 'Remove picture'}<span className="sr-only"> for {card.label}</span>
             </button>
           )}
           {showAnimation && <button type="button" className="btn small secondary" onClick={guard(() => anim.current?.click())}>
@@ -88,12 +117,12 @@ export function CardPictureControls({ card, showAnimation = true }: { card: Pict
           <input ref={camera} type="file" accept="image/*" capture="environment" hidden aria-label={`Camera for ${card.label}`} onChange={async (e) => {
             const f = e.target.files?.[0]; e.target.value = ''
             if (!f || !isGrownUpMode()) return
-            try { await savePhoto(key, await compressImage(f)); setHasPhoto(true); setError('') } catch (err) { fail(err) }
+            try { await savePicture(f) } catch (err) { fail(err) }
           }} />
           <input ref={picker} type="file" accept="image/*" hidden aria-label={`Picture file for ${card.label}`} onChange={async (e) => {
             const f = e.target.files?.[0]; e.target.value = ''
             if (!f || !isGrownUpMode()) return
-            try { await savePhoto(key, await compressImage(f)); setHasPhoto(true); setError('') } catch (err) { fail(err) }
+            try { await savePicture(f) } catch (err) { fail(err) }
           }} />
           {showAnimation && <input ref={anim} type="file" accept="image/gif,image/webp,video/mp4,video/webm" hidden aria-label={`Animation file for ${card.label}`} onChange={async (e) => {
             const f = e.target.files?.[0]; e.target.value = ''

@@ -33,6 +33,8 @@ import { ClassroomJoin } from '../components/classroom/ClassroomJoin'
 import { cloudConfigured } from '../lib/cloud/cloud'
 import { useT } from '../lib/i18n/ui'
 import { AslNotice } from '../components/AslNotice'
+import { ParentPhotosEditor } from '../components/ParentPhotosEditor'
+import { removeParentPhotos } from '../lib/cards/parentPhotos'
 
 function ChildPhoto({ child }: { child: ChildProfile }) {
   const [url, setUrl] = useState<string | null>(null)
@@ -81,6 +83,7 @@ export function Profiles() {
               <ChildPhoto child={c} />
               <span className="choice-label">{c.name}</span>
             </button>
+            <ParentPhotosEditor child={c} />
             {editing && (
               <>
                 <fieldset className="stack" style={{ border: 'none', padding: 0 }}>
@@ -96,7 +99,7 @@ export function Profiles() {
                 </fieldset>
                 <HomeLanguages idPrefix={`home-${c.id}`} value={c.homeLanguages ?? ['en']}
                   onChange={async (v) => { const u = { ...c, homeLanguages: v }; await updateChild(u); if (current?.id === c.id) setChild(u); refresh() }} />
-                <button className="btn small secondary" onClick={async () => { await removeChild(parent.id, c.id); refresh() }}>Remove {c.name}</button>
+                <button className="btn small secondary" onClick={async () => { await removeChild(parent.id, c.id); await removeParentPhotos(c.id); refresh() }}>Remove {c.name}</button>
               </>
             )}
           </div>

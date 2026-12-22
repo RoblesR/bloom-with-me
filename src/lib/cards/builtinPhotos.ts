@@ -89,8 +89,21 @@ const STRAWBERRY = '/cards/strawberry-card.webp'
 const TANGERINE = '/cards/tangerine-card.webp'
 const WATERMELON = '/cards/watermelon-card.webp'
 
+// MOM and DAD (Dec 21, 2026): default 3D cartoon grown-up mom and dad (dad with a mustache), same printed-card layout as DOG.
+// A student's own Mom/Dad photo, when added, is shown instead (see parentPhotos.ts).
+const MOM = '/cards/mom-card.webp'
+const DAD = '/cards/dad-card.webp'
+
 export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   DOG,
+  MOM,
+  MOMMY: MOM,
+  MAMA: MOM,
+  MOTHER: MOM,
+  DAD,
+  DADDY: DAD,
+  PAPA: DAD,
+  FATHER: DAD,
   BLUEBERRY,
   BLUEBERRIES: BLUEBERRY,
   GRAPE: GRAPES,
