@@ -36,8 +36,8 @@ describe('shipped cartoon-boy avatar letter clips', () => {
     for (const l of LIVE) {
       const c = boy().find((x) => x.gloss === 'FS-' + l)!
       expect(c, l).toBeTruthy()
-      // N carries a ?v=n2 cache-bust so tablets fetch the corrected N clip.
-      expect(c.videoUrl).toBe('/avatar-clips/' + l + '-bloom-boy-cartoon.mp4' + (l === 'N' ? '?v=n2' : ''))
+      // N carries a ?v=n3 cache-bust so tablets fetch the corrected N clip.
+      expect(c.videoUrl).toBe('/avatar-clips/' + l + '-bloom-boy-cartoon.mp4' + (l === 'N' ? '?v=n3' : ''))
       expect(c.avatar?.sourceClip).toBe('ricardo-hand-clips/' + SRC[l] + '-' + l + '.mp4')
       expect(c.signer).toBe('Bloom Boy')
     }
