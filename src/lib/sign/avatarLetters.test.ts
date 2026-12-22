@@ -134,3 +134,31 @@ describe('shipped cartoon-girl avatar letter and word clips', () => {
     }
   })
 })
+
+describe('shipped realistic-boy (bloom-boy-real) avatar letter & SODA POP clips', () => {
+  it('ships all 26 A-Z letters plus SODA-POP and SODA for bloom-boy-real with head visible', async () => {
+    const boyReal = AVATAR_MANIFEST.clips.filter((c) => c.avatar?.avatarId === 'bloom-boy-real')
+    expect(new Set(boyReal.map((c) => c.gloss)).size).toBe(26 + WORD_CLIPS.length)
+    for (const l of LIVE) {
+      const c = boyReal.find((x) => x.gloss === 'FS-' + l)!
+      expect(c, l).toBeTruthy()
+      expect(c.videoUrl).toBe('/avatar-clips/' + l + '-bloom-boy-real.mp4')
+      expect(c.avatar?.sourceClip).toBe('ricardo-hand-clips/' + SRC[l] + '-' + l + '.mp4')
+      expect(c.avatar?.showsHead, l).toBe(true)
+      expect(c.signer).toBe('Bloom Boy (realistic)')
+    }
+    const plan = await planFingerspell('abjnk', avatarSource(), 'ASL', { avatarId: 'bloom-boy-real' })
+    expect(videoGlosses(toSteps(plan.items))).toEqual(['FS-A', 'FS-B', 'FS-J', 'FS-N', 'FS-K'])
+    for (const step of toSteps(plan.items)) {
+      expect(step).toMatchObject({ kind: 'video', clip: { avatar: { avatarId: 'bloom-boy-real' } } })
+    }
+    for (const phrase of ['soda pop', 'Soda Pop', 'soda', 'SODA']) {
+      const sp = await planSigns(phrase, avatarSource(), 'ASL', { avatarId: 'bloom-boy-real' })
+      expect(sp.items.map((i) => i.type), phrase).toEqual(['clip'])
+      const clip = (sp.items[0] as { clip: SignClip }).clip
+      expect(clip.videoUrl, phrase).toBe('/avatar-clips/SODA-POP-bloom-boy-real.mp4')
+      expect(clip.avatar?.avatarId).toBe('bloom-boy-real')
+      expect(isPlayable(clip)).toBe(true)
+    }
+  })
+})
