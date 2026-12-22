@@ -10,6 +10,7 @@ import { getDaySet } from '../lib/lessons/daily'
 import { useProduceWords } from '../lib/lessons/produce'
 import { ZOO_ANIMALS, ZOO_ANIMAL_WORDS, ZOO_GROUPS } from '../lib/lessons/zooAnimals'
 import { FOOD_ITEMS } from '../lib/board/foodGroups'
+import { FARM_ANIMAL_WORDS } from '../lib/lessons/farmAnimals'
 import { CustomWordListEditor } from '../components/CustomWordListEditor'
 import { combinedWords, nextInSequence, usePracticeList } from '../lib/lessons/customWordList'
 import { getTodaysAssignment } from '../lib/lessons/weeklyAssignments'
@@ -25,8 +26,8 @@ export const TRACE_FOOD_WORDS = [...new Set(FOOD_ITEMS.filter((f) => f.group ===
  * (e.g. banana in today's fruits), otherwise the next one in the picker list, otherwise the next fruit or vegetable. A custom word, or the last word of
  * the list, has no next word (the finished screen stays).
  */
-export function nextTraceWord(word: string, daySet: readonly string[] = [], produce: readonly string[] = [], zoo: readonly string[] = [], foods: readonly string[] = []): string | null {
-  const seq = [daySet, TRACE_WORDS, produce, foods, zoo, ABC_PAIRS].find((s) => s.includes(word))
+export function nextTraceWord(word: string, daySet: readonly string[] = [], produce: readonly string[] = [], zoo: readonly string[] = [], foods: readonly string[] = [], farm: readonly string[] = []): string | null {
+  const seq = [daySet, TRACE_WORDS, produce, foods, zoo, ABC_PAIRS, farm].find((s) => s.includes(word))
   if (!seq) return null
   return seq[seq.indexOf(word) + 1] ?? null
 }
@@ -49,7 +50,7 @@ export function Trace() {
   const produceList = produce.map((p) => p.word)
   const extra = produce
   // Each word once in the picker: a starter word that is also in a section (DOG, CAT in Animals) is listed in that section only.
-  const sectionWords = new Set([...produce.map((p) => p.word), ...ZOO_ANIMAL_WORDS, ...TRACE_FOOD_WORDS])
+  const sectionWords = new Set([...produce.map((p) => p.word), ...ZOO_ANIMAL_WORDS, ...TRACE_FOOD_WORDS, ...FARM_ANIMAL_WORDS])
   const starterOnly = TRACE_WORDS.filter((w) => !sectionWords.has(w))
   // Parent Practice List: when it is running, step through the parent's own words (or the teacher's words + the parent's extras).
   const { list: mine, save: saveMine } = usePracticeList(child?.id)
@@ -60,9 +61,9 @@ export function Trace() {
   const listMode = mine.mode === 'combined' && combinedWords(teacherItems, []).length ? 'combined' : mine.mode === 'off' ? 'off' : (mine.words.length ? 'mine' : 'off')
   const sequence = listMode === 'combined' ? combined : listMode === 'mine' ? mine.words : []
   const listIndex = sequence.indexOf(word)
-  const next = listMode !== 'off' && listIndex >= 0 ? nextInSequence(sequence, word) : nextTraceWord(word, daySet, produceList, ZOO_ANIMAL_WORDS, TRACE_FOOD_WORDS)
+  const next = listMode !== 'off' && listIndex >= 0 ? nextInSequence(sequence, word) : nextTraceWord(word, daySet, produceList, ZOO_ANIMAL_WORDS, TRACE_FOOD_WORDS, FARM_ANIMAL_WORDS)
   const shownWord = (w: string) => (isAbcPair(w) ? w : settings.traceCase === 'lower' ? w.toLowerCase() : w)
-  const inPicker = (w: string) => starterOnly.includes(w) || extra.some((p) => p.word === w) || ZOO_ANIMAL_WORDS.includes(w) || TRACE_FOOD_WORDS.includes(w) || isAbcPair(w)
+  const inPicker = (w: string) => starterOnly.includes(w) || extra.some((p) => p.word === w) || ZOO_ANIMAL_WORDS.includes(w) || TRACE_FOOD_WORDS.includes(w) || FARM_ANIMAL_WORDS.includes(w) || isAbcPair(w)
 
   return (
     <div className="stack">
@@ -85,6 +86,9 @@ export function Trace() {
                 {ZOO_ANIMALS.filter((a) => a.group === g.id).map((a) => <option key={a.word} value={a.word}>{shownWord(a.word)}</option>)}
               </optgroup>
             ))}
+            <optgroup label="Farm Animals">
+              {FARM_ANIMAL_WORDS.map((w) => <option key={w} value={w}>{shownWord(w)}</option>)}
+            </optgroup>
             <optgroup label="Alphabet (Aa–Zz)">
               {ABC_PAIRS.map((p) => <option key={p} value={p}>{p}</option>)}
             </optgroup>

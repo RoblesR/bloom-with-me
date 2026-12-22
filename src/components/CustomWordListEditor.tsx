@@ -4,6 +4,7 @@ import { useProduceWords } from '../lib/lessons/produce'
 import { ZOO_ANIMALS, ZOO_GROUPS } from '../lib/lessons/zooAnimals'
 import { FOOD_ITEMS } from '../lib/board/foodGroups'
 import { ABC_PAIRS, isAbcPair } from '../lib/lessons/abc'
+import { FARM_ANIMAL_WORDS } from '../lib/lessons/farmAnimals'
 import {
   addToList, combinedWords, moveInList, parseTypedWords, removeFromList, usePracticeList, type TeacherItemLike,
 } from '../lib/lessons/customWordList'
@@ -21,6 +22,7 @@ export function useWordGroups(): { id: string; label: string; words: string[] }[
       { id: 'produce', label: 'Fruits & Vegetables', words: [...new Set(produce.map((p) => up(p.word)))] },
       { id: 'food', label: 'Foods & Drinks', words: food },
       ...ZOO_GROUPS.map((g) => ({ id: g.id, label: g.label, words: zoo(g.id) })),
+      { id: 'farm', label: 'Farm Animals', words: [...FARM_ANIMAL_WORDS] },
     ]
     // Each word once: a starter word that has its own section (APPLE in Fruits, WATER in Foods & Drinks, DOG and CAT in Animals)
     // is listed there only, not again under Starter words.

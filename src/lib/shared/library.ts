@@ -1,5 +1,6 @@
 import { CARD_LIBRARY } from '../lessons/lessons'
 import { ZOO_ANIMALS } from '../lessons/zooAnimals'
+import { FARM_ANIMAL_WORDS } from '../lessons/farmAnimals'
 import { NUMBER_WORDS, numberDefinition } from '../lessons/numbers'
 import { ABC_PAIRS, abcPairLabel } from '../lessons/abc'
 import { FOOD_ITEMS } from '../board/foodGroups'
@@ -15,10 +16,10 @@ import { MAX_SHARED_WORD, cleanSharedWord, type SharedCard, type SharedCategory 
  * shared_cards rows only exist once the creator has saved something for a card. A built-in card with no row yet is listed anyway:
  * saving media on it creates the row (same Edit dialog, same RLS), and the app then shows that media on the card where it already lives.
  */
-export type LibraryGroupId = 'fruits' | 'vegetables' | 'home' | 'drinks' | 'fast' | 'candy' | 'animals' | 'birds' | 'reptiles' | 'places' | 'numbers' | 'letters' | 'talk' | 'everyday' | 'more'
+export type LibraryGroupId = 'farm' | 'fruits' | 'vegetables' | 'home' | 'drinks' | 'fast' | 'candy' | 'animals' | 'birds' | 'reptiles' | 'places' | 'numbers' | 'letters' | 'talk' | 'everyday' | 'more'
 export const LIBRARY_GROUPS: { id: LibraryGroupId; label: string }[] = [
   { id: 'fruits', label: 'Fruits' }, { id: 'vegetables', label: 'Vegetables' }, { id: 'home', label: 'Home food' }, { id: 'drinks', label: 'Drinks' },
-  { id: 'fast', label: 'Fast food' }, { id: 'candy', label: 'Candy' }, { id: 'animals', label: 'Animals' }, { id: 'birds', label: 'Birds' }, { id: 'reptiles', label: 'Reptiles & Amphibians' }, { id: 'places', label: 'Places' },
+  { id: 'fast', label: 'Fast food' }, { id: 'candy', label: 'Candy' }, { id: 'animals', label: 'Animals' }, { id: 'birds', label: 'Birds' }, { id: 'reptiles', label: 'Reptiles & Amphibians' }, { id: 'farm', label: 'Farm Animals' }, { id: 'places', label: 'Places' },
   { id: 'numbers', label: 'Numbers' }, { id: 'letters', label: 'ABC letters' }, { id: 'talk', label: 'Talk board phrases' },
   { id: 'everyday', label: 'Everyday words' }, { id: 'more', label: 'Other shared cards' },
 ]
@@ -65,6 +66,8 @@ export function builtInLibrary(): LibraryCard[] {
   // Food: the Talk board starters (the fruit starters are the daily fruit list, so the lessons' fruits are covered too).
   for (const f of FOOD_ITEMS) add(make(f.text, DRINKS.has(f.text.toUpperCase()) ? 'drinks' : f.group, f.group))
   // Words lesson cards: its Food cards (apple, banana, orange, grapes, carrot, broccoli) are already in the Food starters above.
+  // Farm Animals come first so COW and HORSE (also Words lesson animals) are listed once, under Farm Animals.
+  for (const w of FARM_ANIMAL_WORDS) add(make(w.toLowerCase(), 'farm', 'other'))
   for (const c of CARD_LIBRARY.animals) add(make(title(c.word), 'animals', 'other'))
   for (const a of ZOO_ANIMALS) add(make(a.word.toLowerCase(), a.group, 'other'))
   for (const c of CARD_LIBRARY.places) add(make(title(c.word), 'places', 'other'))

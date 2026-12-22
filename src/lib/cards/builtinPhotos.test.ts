@@ -70,7 +70,8 @@ describe('built-in card pictures', () => {
     expect(builtinPhotoUrl('DOG')).toBe('/cards/dog-card.webp')
     expect(builtinPhotoUrl('dog')).toBe('/cards/dog-card.webp')
     expect(builtinPhotoUrl('eggplant')).toBeUndefined()
-    expect(builtinPhotoUrl('chicken')).toBeUndefined()
+    // CHICKEN is now the Farm Animals hen card; chicken nuggets keep their own picture (phrase match runs first).
+    expect(builtinPhotoUrl('chicken')).toBe('/cards/chicken-card.webp')
   })
   it('Talk board sentences about the food cards get their picture; hot dog never gets the DOG picture', () => {
     expect(builtinPhotoInText('I want a sandwich')).toBe('/cards/sandwich-card.webp')

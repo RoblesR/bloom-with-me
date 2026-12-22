@@ -113,6 +113,20 @@ const LOLLIPOP = '/cards/lollipop-card.webp'
 const GUMMYBEARS = '/cards/gummy-bears-card.webp'
 const DAD = '/cards/dad-card.webp'
 
+// FARM ANIMALS (Dec 21, 2026): cow, pig, horse, sheep, chicken, rooster, duck, goat, donkey and turkey, each an adorable
+// front-facing 3D-animated cartoon on the same warm peach-cream card as DOG, CAT and ELEPHANT, per Ricardo. Plurals (cows,
+// pigs, horses, chickens, roosters, ducks, goats, donkeys, turkeys; sheep stays sheep) find the same picture.
+const COW = '/cards/cow-card.webp'
+const PIG = '/cards/pig-card.webp'
+const HORSE = '/cards/horse-card.webp'
+const SHEEP = '/cards/sheep-card.webp'
+const CHICKEN = '/cards/chicken-card.webp'
+const ROOSTER = '/cards/rooster-card.webp'
+const DUCK = '/cards/duck-card.webp'
+const GOAT = '/cards/goat-card.webp'
+const DONKEY = '/cards/donkey-card.webp'
+const TURKEY = '/cards/turkey-card.webp'
+
 export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   DOG,
   CAT,
@@ -243,6 +257,25 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   GUMMYBEAR: GUMMYBEARS,
   GUMMIES: GUMMYBEARS,
   GUMMY: GUMMYBEARS,
+  COW,
+  COWS: COW,
+  PIG,
+  PIGS: PIG,
+  HORSE,
+  HORSES: HORSE,
+  SHEEP,
+  CHICKEN,
+  CHICKENS: CHICKEN,
+  ROOSTER,
+  ROOSTERS: ROOSTER,
+  DUCK,
+  DUCKS: DUCK,
+  GOAT,
+  GOATS: GOAT,
+  DONKEY,
+  DONKEYS: DONKEY,
+  TURKEY,
+  TURKEYS: TURKEY,
 }
 
 /**

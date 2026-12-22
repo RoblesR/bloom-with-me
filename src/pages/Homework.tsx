@@ -11,6 +11,7 @@ import { ZOO_ANIMALS, ZOO_GROUPS, type ZooAnimalWord } from '../lib/lessons/zooA
 import { useInkPointer } from '../lib/ui/useInkPointer'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { CustomWordListEditor } from '../components/CustomWordListEditor'
+import { FARM_ANIMAL_WORDS } from '../lib/lessons/farmAnimals'
 import { combinedWords, usePracticeList } from '../lib/lessons/customWordList'
 import { getTodaysAssignment } from '../lib/lessons/weeklyAssignments'
 import { Link } from 'react-router-dom'
@@ -50,7 +51,7 @@ const CRAYONS = [
   { name: 'Black', value: '#222222' },
 ] as const
 
-type Mode = 'plan' | 'edit' | 'lesson' | 'word' | 'sentence' | 'draw' | 'daily' | 'produce' | 'zoo' | 'weekly' | 'assignment'
+type Mode = 'plan' | 'edit' | 'lesson' | 'word' | 'sentence' | 'draw' | 'daily' | 'produce' | 'zoo' | 'farm' | 'weekly' | 'assignment'
 type InkPt = { x: number; y: number }
 type InkStroke = { color: string; size: number; pts: InkPt[] }
 
@@ -247,6 +248,7 @@ export function Homework() {
   const [produceIndex, setProduceIndex] = useState(0)
   const produce = useProduceWords()
   const [zooIndex, setZooIndex] = useState(0)
+  const [farmIndex, setFarmIndex] = useState(0)
   // Teacher weekly assignments: the builder opens from ?weekly=1 (Classroom page link) for grown-ups who manage the board.
   const [assignment, setAssignment] = useState<{ items: AssignmentItem[]; title: string } | null>(null)
   // ?weekly=1 (link from the Classroom page) opens the builder. Read from the URL directly so Homework still renders outside a Router (tests).
@@ -347,6 +349,25 @@ export function Homework() {
     )
   }
 
+  if (mode === 'farm' && FARM_ANIMAL_WORDS.length) {
+    const i = Math.min(farmIndex, FARM_ANIMAL_WORDS.length - 1)
+    const w = FARM_ANIMAL_WORDS[i]
+    const nextW = FARM_ANIMAL_WORDS[i + 1]
+    return (
+      <div className="stack">
+        <TopBarTools>
+          <button type="button" className="btn small secondary" onClick={() => setMode('plan')}>Weekly plan</button>
+        </TopBarTools>
+        <WordLoopView key={`farm-${w}`} word={w} lessonTitle="Farm Animals"
+          autoNext praiseFirst={false}
+          onLetterTraced={(l) => recordTracing(child?.id, 'letter', l)}
+          onComplete={(done, run) => { if (run === 1) recordTracing(child?.id, 'word', done) }}
+          nextLabel={nextW ? 'Next animal' : 'Back to the farm animals'}
+          onNext={() => { if (nextW) setFarmIndex(i + 1); else setMode('plan') }} />
+      </div>
+    )
+  }
+
   if (mode === 'zoo' && ZOO_ANIMALS.length) {
     const i = Math.min(zooIndex, ZOO_ANIMALS.length - 1)
     const item = ZOO_ANIMALS[i]
@@ -426,6 +447,7 @@ export function Homework() {
       <DailySetPanel subject="abc" canAdjust={canUnlock} onStart={() => { setDailySubject('abc'); setMode('daily') }} />
       <ProducePanel produce={produce} onStart={(i) => { setProduceIndex(i); setMode('produce') }} />
       <ZooAnimalsPanel animals={ZOO_ANIMALS} onStart={(i) => { setZooIndex(i); setMode('zoo') }} />
+      <FarmAnimalsPanel onStart={(i) => { setFarmIndex(i); setMode('farm') }} />
       {canUnlock && (
         <div className="row"><button type="button" className="btn small secondary" onClick={() => setNewWord(true)}>＋ New word for students</button></div>
       )}
@@ -516,6 +538,27 @@ function ZooAnimalsPanel({ animals, onStart }: { animals: readonly ZooAnimalWord
           </div>
         )
       })}
+    </section>
+  )
+}
+
+/** Farm Animals: built-in 3D cartoon cards (COW, PIG, HORSE...), available signed out too. */
+function FarmAnimalsPanel({ onStart }: { onStart: (index: number) => void }) {
+  return (
+    <section className="card stack" aria-label="Farm Animals" data-testid="farm-panel">
+      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', alignItems: 'center' }}>
+        <h2 style={{ margin: 0 }}>Farm Animals</h2>
+        <button type="button" className="btn" onClick={() => onStart(0)} data-testid="start-farm">Practice farm animals</button>
+      </div>
+      <p className="muted small-print" style={{ margin: 0 }}>Tap a farm animal to practice saying it, tracing it and spelling it in sign language.</p>
+      <div className="lesson-cards" role="list" aria-label="Farm Animals">
+        {FARM_ANIMAL_WORDS.map((w, i) => (
+          <button key={w} type="button" role="listitem" aria-label={w.toLowerCase()} className="picture-choice" onClick={() => onStart(i)}>
+            <WordPicture word={w} size={80} />
+            <span>{w.toLowerCase()}</span>
+          </button>
+        ))}
+      </div>
     </section>
   )
 }
