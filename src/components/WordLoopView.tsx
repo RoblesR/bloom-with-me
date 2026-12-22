@@ -7,6 +7,8 @@ import { WordTraceLine } from './WordTraceLine'
 import { WordPicture } from './WordPicture'
 import { wordAnimationKeys } from './CelebrationAnimation'
 import { CelebrationOverlay } from './CelebrationOverlay'
+import { CardDance } from './CardDance'
+import { hasCardDance } from '../lib/cards/cardAnimations'
 import { DefinitionEditor, FlipCard } from './FlipCard'
 import { WordAnimationControls } from './WordAnimationControls'
 import { I18N_TEXTS, useWordLoop, type PanelView, type UseWordLoopOptions } from '../lib/wordloop/useWordLoop'
@@ -240,9 +242,10 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
       <div className="wordloop-top">
         <FlipCard text={word} className="flip-word-card">
         <article className="word-card" aria-label={`Word ${word}`}>
-          <span className={`word-card-art${celebrating ? ' is-celebrating' : ''}`} data-testid="word-card-art" onClick={() => setCheerCount((n) => n + 1)}>
+          <span className={`word-card-art${celebrating ? ' is-celebrating' : ''}${hasCardDance(word) ? ' has-card-dance' : ''}`} data-testid="word-card-art" onClick={() => setCheerCount((n) => n + 1)}>
             <span className="celebrate-petals" aria-hidden="true" />
             <WordPicture word={word} size={160} />
+            <CardDance word={word} trigger={cheerCount} />
           </span>
           <CelebrationOverlay keys={wordAnimationKeys(word)} word={word} trigger={cheerCount} speak={speakWord} onOpenChange={setOverlayOpen} />
           {editGate && grownUpAccount && (

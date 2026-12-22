@@ -1225,3 +1225,10 @@ form.upload-form input[type="file"], form.upload-form > .btn {
   .wordloop .flip-word-card .word-card-art > img.card-photo-bg { display: none !important; }
   .wordloop .flip-word-card .word-card-art > img:not([aria-hidden="true"]) { object-fit: cover !important; }
 }
+
+/* Built-in character celebration dances (pilot: APPLE, PEAS, DOG, CAT, SNAKE): the clip IS the card, so it covers the
+   still card exactly inside the square frame, and the card itself never rocks (only the character inside dances). */
+.card-dance-video { position: absolute; inset: 0; z-index: 3; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; object-fit: cover !important; border-radius: 0 !important; pointer-events: none; }
+.word-card-art.has-card-dance.is-celebrating { animation: none !important; transform: none !important; }
+.card-dance-replay { position: absolute; right: .35rem; bottom: .35rem; z-index: 4; border: 2px solid #C8922A; background: rgba(255, 253, 248, .9); color: #1E4A32; border-radius: 999px; font-size: .72rem; font-weight: 700; line-height: 1; padding: .25rem .5rem; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.card-dance-replay:focus-visible { outline: 3px solid #C8922A; outline-offset: 2px; }
