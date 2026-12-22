@@ -15,9 +15,9 @@ import { ABC_PAIRS } from './abc'
 
 vi.mock('../../components/WordTraceLine', () => ({
   WordTraceLine: ({ letters, index, onComplete }: { letters: string[]; index: number; onComplete: () => void }) =>
-    index < letters.length
+    <div data-testid="trace-line" data-letters={letters.join(' ')}>{index < letters.length
       ? <button type="button" data-testid="trace-letter" onClick={onComplete}>trace {letters[index]}</button>
-      : <div data-testid="word-trace-done">word complete</div>,
+      : <div data-testid="word-trace-done">word complete</div>}</div>,
 }))
 
 function Harness({ children }: { children: ReactNode }) {
@@ -82,7 +82,9 @@ describe('alphabet pairs Aa–Zz in the parent practice list', () => {
 describe('practicing an Aa–Zz pair', () => {
   const traceShown = () => screen.queryByTestId('trace-letter')?.textContent
 
-  it('Trace & sign: the Word picker offers Alphabet (Aa–Zz), and Aa traces A then a with each letter’s sign', async () => {
+  const rowShown = () => screen.getByTestId('trace-line').getAttribute('data-letters')
+
+  it('Trace & sign: the Word picker offers Alphabet (Aa–Zz), and Aa opens a whole ROW of letters; A then B with no wait', async () => {
     vi.useFakeTimers()
     localStorage.setItem('bloom:settings', JSON.stringify({ celebrateAnimations: false, stepPauseMs: 0, announceLetters: false, traceCase: 'lower' }))
     mount(<Layout nav={[]}><Trace /></Layout>, '/trace?word=APPLE')
@@ -95,17 +97,39 @@ describe('practicing an Aa–Zz pair', () => {
     fireEvent.change(picker, { target: { value: 'Aa' } })
     await tick(10)
     expect(picker.value).toBe('Aa')
-    expect(screen.getByRole('article').getAttribute('aria-label')).toBe('Word Aa')
-    expect(screen.getByTestId('abc-pair-card')).toBeInTheDocument()
-    // Even with lowercase tracing on, the capital A comes first, then the lowercase a.
+    expect(screen.getByRole('article').getAttribute('aria-label')).toBe('Letter A')
+    expect(screen.getByTestId('abc-letter-card')).toBeInTheDocument()
+    // jsdom is 1024x768 (landscape): 5 letters per row, all on the paper at once.
+    expect(rowShown()).toBe('A B C D E')
     expect(traceShown()).toBe('trace A')
     tap(screen.getByTestId('trace-letter'))
     await tick(0)
-    await finishLetterSign()
-    expect(traceShown()).toBe('trace a')
+    expect(traceShown()).toBe('trace B') // straight on to B in the same row
+    expect(rowShown()).toBe('A B C D E')
   })
 
-  it('Trace & sign: My practice list steps from Aa to Bb, keeping the pairs’ case', async () => {
+  it('Trace & sign: picking Mm opens the row that holds M, with M active', async () => {
+    vi.useFakeTimers()
+    mount(<Layout nav={[]}><Trace /></Layout>, '/trace?word=Mm')
+    await tick(10)
+    expect(rowShown()).toBe('K L M N O')
+    expect(traceShown()).toBe('trace M')
+  })
+
+  it('Trace & sign: finishing a row pops up the next row of letters', async () => {
+    vi.useFakeTimers()
+    mount(<Layout nav={[]}><Trace /></Layout>, '/trace?word=Aa')
+    await tick(10)
+    for (const l of ['A', 'B', 'C', 'D', 'E']) {
+      expect(traceShown()).toBe(`trace ${l}`)
+      tap(screen.getByTestId('trace-letter')); await tick(0)
+    }
+    await tick(5000)
+    expect(rowShown()).toBe('F G H I J')
+    expect(traceShown()).toBe('trace F')
+  })
+
+  it('Trace & sign: My practice list with Aa starts the ABC rows; after Z the next list word (CAT) comes', async () => {
     vi.useFakeTimers()
     localStorage.setItem('bloom:settings', JSON.stringify({ celebrateAnimations: false, stepPauseMs: 0, announceLetters: false }))
     savePracticeList(null, { words: ['Aa', 'Bb', 'CAT'], mode: 'off' })
@@ -115,18 +139,9 @@ describe('practicing an Aa–Zz pair', () => {
     expect(listText()).toEqual(['Aa', 'Bb', 'CAT'])
     tap(screen.getByTestId('practice-my-list'))
     await tick(10)
-    const shownWord = () => screen.getByRole('article').getAttribute('aria-label')
-    expect(shownWord()).toBe('Word Aa')
+    expect(screen.getByRole('article').getAttribute('aria-label')).toBe('Letter A')
     expect(screen.getByTestId('practice-list-badge').textContent).toBe('My list (1/3)')
-    expect(traceShown()).toBe('trace A')
-    tap(screen.getByTestId('trace-letter')); await tick(0); await finishLetterSign()
-    expect(traceShown()).toBe('trace a')
-    tap(screen.getByTestId('trace-letter')); await tick(0); await finishLetterSign()
-    const until = async (cond: () => boolean) => { for (let t = 0; t < 90000 && !cond(); t += 500) await tick(500) }
-    await until(() => shownWord() !== 'Word Aa')
-    expect(shownWord()).toBe('Word Bb')
-    expect(screen.getByTestId('practice-list-badge').textContent).toBe('My list (2/3)')
-    expect(traceShown()).toBe('trace B')
+    expect(rowShown()).toBe('A B C D E')
   })
 
   it('Homework: My child’s word list practices Aa next to word cards', async () => {
@@ -139,9 +154,11 @@ describe('practicing an Aa–Zz pair', () => {
     tap(within(card).getByTestId('practice-parent-list'))
     await tick(10)
     expect(screen.getByTestId('assignment-progress').textContent).toBe('1 / 2')
-    expect(screen.getByRole('article').getAttribute('aria-label')).toBe('Word Aa')
+    expect(screen.getByRole('article').getAttribute('aria-label')).toBe('Letter A')
+    expect(screen.getByTestId('trace-line').getAttribute('data-letters')).toBe('A')
     expect(traceShown()).toBe('trace A')
-    tap(screen.getByTestId('trace-letter')); await tick(0); await finishLetterSign()
-    expect(traceShown()).toBe('trace a')
+    tap(screen.getByTestId('trace-letter')); await tick(0)
+    await tick(5000)
+    expect(screen.getByTestId('assignment-progress').textContent).toBe('2 / 2')
   })
 })

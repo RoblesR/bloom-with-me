@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { WordLoopView } from './WordLoopView'
+import { AbcRowLesson } from './AbcRowLesson'
+import { abcLetterOf } from '../lib/lessons/abcRows'
 import { WordTraceLine } from './WordTraceLine'
 import { InkRegion } from './InkRegion'
 import { letterHold } from '../lib/wordloop/wordLoop'
@@ -25,6 +27,9 @@ export function DailyLesson({ onBack, subject = 'words' }: { onBack: () => void;
   const [set, setSet] = useState<DaySet | null>(null)
   const [i, setI] = useState(0)
   const [round, setRound] = useState(0)
+  const abcLetters = useMemo(() => [...new Set((set?.words ?? []).map((w) => abcLetterOf(w) ?? w))], [set])
+  const abcCount = set?.words.length ?? 0
+  const finishAbc = useCallback(() => { setI(abcCount) }, [abcCount])
   useEffect(() => { let alive = true; getDaySet(child?.id, new Date(), subject).then((s) => { if (alive) { setSet(s); setI(0) } }); return () => { alive = false } }, [child?.id, subject])
   if (!set) return <p className="muted">Getting today’s {nouns(subject)} ready…</p>
   const words = set.words
@@ -49,10 +54,10 @@ export function DailyLesson({ onBack, subject = 'words' }: { onBack: () => void;
         <span className="badge" data-testid="daily-progress" aria-label={`${noun1(subject)} ${i + 1} of ${words.length}`}>{i + 1} / {words.length}</span>
       </TopBarTools>
       {subject === 'abc' ? (
-        <AbcPair key={`${round}-${i}-${word}`} pair={word} title={`Today’s ${nouns(subject)} · ${i + 1} of ${words.length}`}
-          onLetter={(l) => recordTracing(child?.id, 'letter', l)}
-          onDone={() => recordTracing(child?.id, 'word', word)}
-          onNext={() => setI((n) => n + 1)} />
+        <AbcRowLesson key={`${round}-abc`} letters={abcLetters} title={`Today’s letters`}
+          onLetterDone={(l) => { void recordTracing(child?.id, 'letter', l); void recordTracing(child?.id, 'word', l + l) }}
+          onAllDone={finishAbc}
+          onNext={finishAbc} nextLabel="Finish" />
       ) : (
         <WordLoopView key={`${round}-${i}-${word}`} word={word} autoNext lessonTitle={`Today’s ${nouns(subject)} · ${i + 1} of ${words.length}`}
           onLetterTraced={(l) => recordTracing(child?.id, 'letter', l)}

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { TopBarTools } from './TopBar'
 import { WordLoopView } from './WordLoopView'
-import { AbcPair } from './DailyLesson'
+import { AbcRowLesson } from './AbcRowLesson'
+import { abcLetterOf } from '../lib/lessons/abcRows'
 import { GrownUpGate } from './GrownUpGate'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { useSession } from '../lib/auth/Session'
@@ -19,6 +20,9 @@ import {
 const label = (it: AssignmentItem) => itemLabel(it.kind, it.value)
 const kindName = (k: Subject) => SUBJECTS.find((s) => s.id === k)?.label ?? k
 const dayName = (d: DayId) => DAYS.find((x) => x.id === d)?.label ?? d
+
+/** An ABC letter: kind 'abc', or a pair like "Aa" saved as a word (My child's word list). */
+const isAbcItem = (x: AssignmentItem) => x.kind === 'abc' || !!abcLetterOf(x.value)
 
 /** Practice a list of assignment items one after another, using the same practice screens as the daily sets. */
 export function AssignmentPractice({ items, title, onBack }: { items: AssignmentItem[]; title: string; onBack: () => void }) {
@@ -46,12 +50,20 @@ export function AssignmentPractice({ items, title, onBack }: { items: Assignment
         <button type="button" className="btn small secondary" onClick={onBack}>Back</button>
         <span className="badge" data-testid="assignment-progress" aria-label={`Item ${i + 1} of ${items.length}`}>{i + 1} / {items.length}</span>
       </TopBarTools>
-      {it.kind === 'abc' ? (
-        <AbcPair key={`${round}-${i}-${it.value}`} pair={it.value} title={progress}
-          onLetter={(l) => recordTracing(child?.id, 'letter', l)}
-          onDone={() => recordTracing(child?.id, 'word', it.value)}
-          onNext={() => setI((n) => n + 1)} />
-      ) : (
+      {isAbcItem(it) ? (() => {
+        // Consecutive ABC letters are practiced together as rows of letters (Ricardo, Dec 21).
+        let end = i
+        while (end + 1 < items.length && isAbcItem(items[end + 1])) end++
+        const run = [...new Set(items.slice(i, end + 1).map((x) => abcLetterOf(x.value) ?? x.value))]
+        const after = () => setI(end + 1)
+        return (
+          <AbcRowLesson key={`${round}-${i}-abc`} letters={run} start={abcLetterOf(it.value) ?? undefined} title={progress}
+            onLetterDone={(l) => { void recordTracing(child?.id, 'letter', l); void recordTracing(child?.id, 'word', l + l) }}
+            onAllDone={after}
+            onNext={after} nextLabel={end + 1 < items.length ? 'Next' : 'Finish'} />
+        )
+      })()
+      : (
         <WordLoopView key={`${round}-${i}-${it.value}`} word={it.value} autoNext lessonTitle={progress}
           onLetterTraced={(l) => recordTracing(child?.id, 'letter', l)}
           onComplete={(w, run) => { if (run === 1) recordTracing(child?.id, 'word', w) }}

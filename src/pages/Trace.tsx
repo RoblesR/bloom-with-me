@@ -15,6 +15,8 @@ import { CustomWordListEditor } from '../components/CustomWordListEditor'
 import { combinedWords, nextInSequence, usePracticeList } from '../lib/lessons/customWordList'
 import { getTodaysAssignment } from '../lib/lessons/weeklyAssignments'
 import { ABC_PAIRS, isAbcPair } from '../lib/lessons/abc'
+import { abcLetterOf } from '../lib/lessons/abcRows'
+import { AbcRowLesson } from '../components/AbcRowLesson'
 
 export const TRACE_WORDS = ['APPLE', 'WATER', 'MOM', 'DAD', 'DOG', 'CAT', 'HELP', 'YES', 'NO', 'PLAY']
 
@@ -37,12 +39,21 @@ export function nextTraceWord(word: string, daySet: readonly string[] = [], prod
  * whole word -> "You just spelled apple, great job!" -> the word's sign -> the word spoken ->
  * on to the next word by itself (no tap; a Skip button is always there).
  */
+/** After the ABC rows: the next non-letter item of the practice list after `word`, if the list is running; otherwise none. */
+export function abcNext(word: string, sequence: readonly string[] | null): string | null {
+  if (!sequence) return null
+  const at = sequence.indexOf(word)
+  if (at < 0) return null
+  for (let i = at + 1; i < sequence.length; i++) if (!abcLetterOf(sequence[i])) return sequence[i]
+  return null
+}
+
 export function Trace() {
   const { parent } = useSession()
   const { child } = useCurrentChild()
   const settings = useMemo(loadSettings, [])
   const [params] = useSearchParams()
-  const [word, setWord] = useState(() => { const raw = (params.get('word') ?? '').trim(); if (isAbcPair(raw)) return raw; const w = raw.toUpperCase().replace(/\s+/g, ' '); return /^[A-Z ]{1,24}$/.test(w) ? w : 'APPLE' })
+  const [word, setWord] = useState(() => { const raw = (params.get('word') ?? '').trim(); if (isAbcPair(raw) || /^[A-Za-z]$/.test(raw)) return raw; const w = raw.toUpperCase().replace(/\s+/g, ' '); return /^[A-Z ]{1,24}$/.test(w) ? w : 'APPLE' })
   const [custom, setCustom] = useState('')
   const [daySet, setDaySet] = useState<string[]>([])
   useEffect(() => { let alive = true; getDaySet(child?.id).then((d) => { if (alive) setDaySet(d.words) }).catch(() => {}); return () => { alive = false } }, [child?.id])
@@ -61,7 +72,9 @@ export function Trace() {
   const listMode = mine.mode === 'combined' && combinedWords(teacherItems, []).length ? 'combined' : mine.mode === 'off' ? 'off' : (mine.words.length ? 'mine' : 'off')
   const sequence = listMode === 'combined' ? combined : listMode === 'mine' ? mine.words : []
   const listIndex = sequence.indexOf(word)
-  const next = listMode !== 'off' && listIndex >= 0 ? nextInSequence(sequence, word) : nextTraceWord(word, daySet, produceList, ZOO_ANIMAL_WORDS, TRACE_FOOD_WORDS, FARM_ANIMAL_WORDS)
+  const plainNext = listMode !== 'off' && listIndex >= 0 ? nextInSequence(sequence, word) : nextTraceWord(word, daySet, produceList, ZOO_ANIMAL_WORDS, TRACE_FOOD_WORDS, FARM_ANIMAL_WORDS)
+  const abc = !!abcLetterOf(word)
+  const next = abc ? abcNext(word, listMode !== 'off' && listIndex >= 0 ? sequence : null) : plainNext
   const shownWord = (w: string) => (isAbcPair(w) ? w : settings.traceCase === 'lower' ? w.toLowerCase() : w)
   const inPicker = (w: string) => starterOnly.includes(w) || extra.some((p) => p.word === w) || ZOO_ANIMAL_WORDS.includes(w) || TRACE_FOOD_WORDS.includes(w) || FARM_ANIMAL_WORDS.includes(w) || isAbcPair(w)
 
@@ -115,10 +128,16 @@ export function Trace() {
       <h1 className="sr-only">Trace and sign</h1>
       {editor && <CustomWordListEditor teacherItems={teacherItems} onClose={() => setEditor(false)}
         onPractice={(words) => { setEditor(false); if (words.length) setWord(words[0]) }} />}
+      {abc ? (
+        <AbcRowLesson key={word} start={word} backTo="/" title="ABC letters"
+          onLetterDone={(l) => { void recordTracing(child?.id, 'letter', l); void recordTracing(child?.id, 'word', l + l) }}
+          onNext={next ? () => setWord(next) : undefined} nextLabel="Next word" />
+      ) : (
       <WordLoopView key={word} word={word} backTo="/" autoNext praiseFirst={false}
         onNext={next ? () => setWord(next) : undefined} nextLabel="Next word"
         onLetterTraced={(l) => recordTracing(child?.id, 'letter', l)}
         onComplete={(w, run) => { if (run === 1) recordTracing(child?.id, 'word', w) }} />
+      )}
     </div>
   )
 }

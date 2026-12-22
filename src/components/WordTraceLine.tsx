@@ -19,13 +19,15 @@ const C = { leaf: '#D7E4CB', sage: '#6E8F62', forest: '#1E4A32', gold: '#C8922A'
  * lets a finger land on the top of letters like E. On a narrow screen a long
  * word stays on this one line and the paper scrolls sideways (see wordLayout.ts).
  */
-export function WordTraceLine({ word, letters, index, onComplete, resetSignal = 0 }: {
+export function WordTraceLine({ word, letters, index, onComplete, resetSignal = 0, doneFlags }: {
   word: string
   letters: string[]
   index: number
   onComplete: () => void
   /** Bump to clear ONLY the current letter's attempt (the "Try this letter again" button). Finished letters stay. */
   resetSignal?: number
+  /** Optional: which letters are finished (default: every letter before `index`). ABC rows pass this so a jump to M leaves K and L pending. */
+  doneFlags?: boolean[]
 }) {
   const settings = useMemo(loadSettings, [])
   const baseTol = TOLERANCE[settings.traceTolerance]
@@ -147,7 +149,7 @@ export function WordTraceLine({ word, letters, index, onComplete, resetSignal = 
   }
 
   function drawLetter(ctx: CanvasRenderingContext2D, letter: Letter, i: number) {
-    const done = i < index
+    const done = doneFlags ? !!doneFlags[i] && i !== index : i < index
     const on = i === index
     const color = done || on ? letterColor(letters[i], i, word) : LETTER_PENDING
     const st = on ? state.current : (done ? { stroke: letter.paths.length, progress: 0, done: true } as TraceState : initialState())
