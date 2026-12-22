@@ -115,6 +115,7 @@ export const DEFINITIONS: Record<string, string> = {
   DOYOUWANTTOGOTOMCDONALDSORBURGERKING: "McDonald's and Burger King are restaurants where we can get burgers and fries.",
   DOYOUWANTTOGOTOMCDONALDS: "McDonald's is a restaurant where we can get burgers and fries.",
   AREYOUTIRED: 'Tired means your body feels sleepy and needs rest.',
+  AREYOUSLEEPY: 'Sleepy means your eyes feel heavy and your body wants to go to sleep.',
   DOYOUWANTTOPLAY: 'Play means having fun with toys, games or friends.',
   DOYOUWANTTOGOOUTSIDE: 'Outside is out of the house, where there is sky, grass and fresh air.',
   DOESSOMETHINGHURT: 'Hurt means a part of your body feels sore or has pain.',

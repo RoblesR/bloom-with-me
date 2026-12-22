@@ -37,6 +37,8 @@ export const SEED_PHRASES = [
 ]
 
 const KEY = 'phrases'
+const SLEEPY_PHRASE = 'Are you sleepy?'
+const SLEEPY_ADDED_KEY = 'phrases:sleepy-starter-added'
 export const normalizePhrase = (t: string) => t.trim().replace(/\s+/g, ' ')
 
 export async function listPhrases(): Promise<SavedPhrase[]> {
@@ -46,8 +48,21 @@ export async function listPhrases(): Promise<SavedPhrase[]> {
     const now = Date.now()
     list = SEED_PHRASES.map((text, i) => ({ id: uid('p_'), text, uses: 0, lastUsed: null, createdAt: now - i, seedOf: text }))
     await store.set(KEY, list)
+    await store.set(SLEEPY_ADDED_KEY, true)
   } else if (list.some((p) => !p.seedOf && SEED_PHRASES.some((t) => t.toLowerCase() === p.text.toLowerCase()))) {
     list = list.map((p) => p.seedOf ? p : (SEED_PHRASES.find((t) => t.toLowerCase() === p.text.toLowerCase()) ? { ...p, seedOf: SEED_PHRASES.find((t) => t.toLowerCase() === p.text.toLowerCase()) } : p))
+    await store.set(KEY, list)
+  }
+  // New starter "Are you sleepy?" (Dec 21, 2026): a board saved before it existed gets it once, right beside "Are you tired?".
+  // It is added only once, so a grown-up who removes it later does not get it back.
+  if (!(await store.get<boolean>(SLEEPY_ADDED_KEY))) {
+    const tired = list.find((p) => phraseMatchKey(p.text) === 'are you tired')
+    // Only a board that still has the starter "Are you tired?" gets the new card beside it.
+    if (tired && !list.some((p) => phraseMatchKey(p.text) === phraseMatchKey(SLEEPY_PHRASE) || phraseMatchKey(p.seedOf ?? '') === phraseMatchKey(SLEEPY_PHRASE))) {
+      const createdAt = tired ? tired.createdAt - 0.5 : Date.now()
+      list = [...list, { id: uid('p_'), text: SLEEPY_PHRASE, uses: 0, lastUsed: null, createdAt, seedOf: SLEEPY_PHRASE }]
+    }
+    await store.set(SLEEPY_ADDED_KEY, true)
     await store.set(KEY, list)
   }
   const deduped = dedupePhrases(list)

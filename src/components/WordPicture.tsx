@@ -8,7 +8,7 @@ import { getPhoto } from '../lib/board/photos'
 import { mediaVersion, onCardMediaChange } from '../lib/board/cardMedia'
 import { phrasePhotoKey, photoKey } from '../lib/board/plan'
 import { pictogramFor } from '../lib/board/concepts'
-import { builtinPhotoBlob, builtinPhotoUrl } from '../lib/cards/builtinPhotos'
+import { builtinPhotoBlob, builtinPhotoInText } from '../lib/cards/builtinPhotos'
 import { parentPictureFor, parentRoleForWord } from '../lib/cards/parentPhotos'
 import { isAbcPair } from '../lib/lessons/abc'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
@@ -105,7 +105,8 @@ export function WordPicture({ word, size = 160 }: { word: string; size?: number 
       }
       // A built-in picture shipped with the app (DOG: Ricardo's Frenchie puppy). Works signed out too.
       // Built-in cards are the current square cards, so they win over an older shared copy of the same card (e.g. the old tall APPLE / AVOCADO).
-      { const url = builtinPhotoUrl(word); const bb = url ? await builtinPhotoBlob(url) : null; if (bb) { const info = await frontPhotoInfo(bb); made = URL.createObjectURL(info.blob); if (alive) setPrinted(info.printed) } }
+      // builtinPhotoInText also finds the picture a Talk board starter phrase is about ("Time for school." -> SCHOOL).
+      { const url = builtinPhotoInText(word); const bb = url ? await builtinPhotoBlob(url) : null; if (bb) { const info = await frontPhotoInfo(bb); made = URL.createObjectURL(info.blob); if (alive) setPrinted(info.printed) } }
       if (!made) { const sb = await sharedMediaFor(word, 'photo'); if (sb) { const info = await frontPhotoInfo(sb); made = URL.createObjectURL(info.blob); if (alive) setPrinted(info.printed) } }
       if (alive) setPhotoUrl(made)
     })()

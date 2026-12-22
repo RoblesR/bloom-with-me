@@ -130,6 +130,19 @@ const GOAT = '/cards/goat-card.webp'
 const DONKEY = '/cards/donkey-card.webp'
 const TURKEY = '/cards/turkey-card.webp'
 
+// TALK BOARD (Dec 21, 2026): BAND-AID, HURT, CAR, SCHOOL, HOME, TIRED, SLEEPY and HUNGRY, each a cute 3D-animated cartoon on the same
+// full-square warm peach-cream card as the Farm Animals, with no definition on the front, per Ricardo. The Talk board starter
+// phrases ("Does something hurt?", "We are going in the car.", "Time for school.", "Time to go home.", "Are you tired?", the new
+// "Are you sleepy?" and "Are you hungry?") find these pictures because the picture's word appears in the phrase.
+const BANDAID = '/cards/band-aid-card.webp'
+const HURT = '/cards/hurt-card.webp'
+const CAR = '/cards/car-card.webp'
+const SCHOOL = '/cards/school-card.webp'
+const HOME = '/cards/home-card.webp'
+const TIRED = '/cards/tired-card.webp'
+const SLEEPY = '/cards/sleepy-card.webp'
+const HUNGRY = '/cards/hungry-card.webp'
+
 export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   APPLE,
   APPLES: APPLE,
@@ -283,6 +296,19 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   DONKEYS: DONKEY,
   TURKEY,
   TURKEYS: TURKEY,
+  BANDAID,
+  BANDAIDS: BANDAID,
+  BANDAGE: BANDAID,
+  BANDAGES: BANDAID,
+  HURT,
+  HURTS: HURT,
+  CAR,
+  CARS: CAR,
+  SCHOOL,
+  HOME,
+  TIRED,
+  SLEEPY,
+  HUNGRY,
 }
 
 /**
@@ -319,6 +345,9 @@ const PHRASE_WORDS: [string, string][] = [
   ['GREEN BEANS', GREENBEANS], ['GREEN BEAN', GREENBEANS],
   ['GUMMY BEARS', GUMMYBEARS], ['GUMMY BEAR', GUMMYBEARS],
   ['ICE CREAMS', ICECREAM], ['ICE CREAM', ICECREAM],
+  ['BAND AIDS', BANDAID], ['BAND AID', BANDAID],
+  // SLEEPY before TIRED so a phrase that says both shows SLEEPY.
+  ['SLEEPY', SLEEPY],
 ]
 
 /**

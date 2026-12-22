@@ -5,6 +5,7 @@ export const PRESET_PHRASES = [
   'Do you need to go to the restroom?',
   'Do you want to go to McDonald\'s or Burger King?',
   'Are you tired?',
+  'Are you sleepy?',
   'Do you want to play?',
   'Do you want to go outside?',
   'Does something hurt?',
