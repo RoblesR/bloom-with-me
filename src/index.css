@@ -1152,7 +1152,11 @@ form.upload-form input[type="file"], form.upload-form > .btn {
   .wordloop > .wordloop-top {
     container-type: size; display: flex; justify-content: center; align-items: center; gap: 1.2rem;
   }
-  .wordloop > .wordloop-top > .flip-word-card,
+  .wordloop > .wordloop-top > .flip-word-card {
+    flex: 0 0 auto; height: 100% !important; width: auto !important;
+    aspect-ratio: 1 / 1; max-width: calc(50% - .6rem);
+    max-height: calc(50cqw - .6rem);
+  }
   .wordloop > .wordloop-top > .sign-panel {
     flex: 0 0 auto; height: 100% !important; width: auto !important;
     aspect-ratio: 3 / 4; max-width: calc(50% - .6rem);
@@ -1176,7 +1180,11 @@ form.upload-form input[type="file"], form.upload-form > .btn {
   .wordloop > .wordloop-top {
     container-type: size; display: flex; justify-content: center; align-items: flex-start; gap: 1rem;
   }
-  .wordloop > .wordloop-top > .flip-word-card,
+  .wordloop > .wordloop-top > .flip-word-card {
+    flex: 0 0 auto; height: 100% !important; width: auto !important;
+    aspect-ratio: 1 / 1; max-width: calc(50% - .5rem);
+    max-height: calc(50cqw - .5rem);
+  }
   .wordloop > .wordloop-top > .sign-panel {
     flex: 0 0 auto; height: 100% !important; width: auto !important;
     aspect-ratio: 3 / 4; max-width: calc(50% - .5rem);
@@ -1202,4 +1210,18 @@ form.upload-form input[type="file"], form.upload-form > .btn {
   .topbar-more-panel > .topbar-tools > * { flex: 0 0 auto; }
   .topbar-more-panel > .topbar-tools .row { flex-wrap: wrap; }
   .topbar-more-panel > .topbar-tools .lesson-title { flex: 0 0 auto; }
+}
+
+/* Square flashcards, per Ricardo (Dec 21, 2026): every built-in card is a full 1024x1024 square with no definition on the
+   front. On phones (portrait, and short landscape) the Trace & sign / Homework word card is a square frame too, sized by the
+   row height and centred in its half, so the square card fills it edge to edge with no empty side space. The Flip button stays
+   at the bottom-left of the card. Tablets use the square frames above. */
+@media (orientation: portrait) and (max-width: 700px), (orientation: landscape) and (max-height: 500px) {
+  .wordloop > .wordloop-top { container-type: size; }
+  .wordloop > .wordloop-top > .flip-word-card {
+    justify-self: center; align-self: center; width: min(100%, 100cqh) !important; height: auto !important; max-width: 100%; max-height: 100%; aspect-ratio: 1 / 1;
+  }
+  .wordloop > .wordloop-top > .flip-word-card > .flip-inner { width: 100%; height: 100%; }
+  .wordloop .flip-word-card .word-card-art > img.card-photo-bg { display: none !important; }
+  .wordloop .flip-word-card .word-card-art > img:not([aria-hidden="true"]) { object-fit: cover !important; }
 }

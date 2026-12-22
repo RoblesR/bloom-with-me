@@ -43,8 +43,8 @@ describe('default MOM and DAD cartoon cards', () => {
 describe('per-student Mom and Dad photos', () => {
   it('a student with no photo sees the default cartoon cards', async () => {
     expect(await parentPictureFor('MOM', 'child_a')).toMatchObject({ source: 'default', role: 'mom' })
-    expect(await (await parentPictureFor('DAD', 'child_a'))!.blob.text()).toBe('default:/cards/dad-card.webp')
-    expect(await (await parentPictureFor('MOM', null))!.blob.text()).toBe('default:/cards/mom-card.webp')
+    expect(await (await parentPictureFor('DAD', 'child_a'))!.blob.text()).toBe('default:/cards/dad-card.webp?v=sq1')
+    expect(await (await parentPictureFor('MOM', null))!.blob.text()).toBe('default:/cards/mom-card.webp?v=sq1')
   })
 
   it("student A sees their own Mom and Dad; student B sees the default cartoon or B's own photos", async () => {

@@ -12,7 +12,7 @@ describe('built-in card pictures', () => {
     expect(builtinPhotoInText('I see a dog')).toBe('/cards/dog-card.webp')
     expect(builtinPhotoInText('I want a hot dog')).toBe('/cards/hot-dog-card.webp')
     expect(builtinPhotoInText('hot dogs')).toBe('/cards/hot-dog-card.webp')
-    expect(builtinPhotoInText('I want apple')).toBeUndefined()
+    expect(builtinPhotoInText('I want apple')).toBe('/cards/apple-card.webp')
   })
 
   it('BLUEBERRY, GRAPES, CARROT and CALABAZA have built-in cartoon pictures, with plurals', () => {
@@ -88,7 +88,7 @@ describe('built-in card pictures', () => {
     expect(builtinPhotoInText('I want a burger')).toBe('/cards/hamburger-card.webp')
     expect(builtinPhotoInText('I want tacos')).toBe('/cards/taco-card.webp')
     expect(builtinPhotoInText('I see a dog')).toBe('/cards/dog-card.webp')
-    expect(builtinPhotoInText('I want apple')).toBeUndefined()
+    expect(builtinPhotoInText('I want apple')).toBe('/cards/apple-card.webp')
   })
 
   it('JUICE and MILK have built-in cartoon pictures', () => {

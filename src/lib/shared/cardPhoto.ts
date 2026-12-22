@@ -36,6 +36,33 @@ function darkFraction(px: Px, x0: number, y0: number, x1: number, y1: number): n
   return n ? hit / n : 0
 }
 
+/** Fraction of pixels in a rectangle that are the gold card border. */
+function goldFraction(px: Px, x0: number, y0: number, x1: number, y1: number): number {
+  const { width: W, height: H, data } = px
+  let n = 0, hit = 0
+  for (let y = Math.floor(y0 * H); y < Math.ceil(y1 * H); y += 2) for (let x = Math.floor(x0 * W); x < Math.ceil(x1 * W); x += 2) {
+    const i = (y * W + x) * 4
+    const r = data[i], g = data[i + 1], b = data[i + 2]
+    n++
+    if (r > 170 && r < 235 && g > 110 && g < 190 && b < 110 && r - b > 80) hit++
+  }
+  return n ? hit / n : 0
+}
+
+/**
+ * True when the picture is one of the square (1024x1024) printed flashcards: cream outer border, gold frame, cream inner
+ * margin, and the neon word on the picture. These carry no definition on the front, so they are shown whole (not cut).
+ */
+export function looksLikeSquarePrintedCard(px: Px): boolean {
+  const ratio = px.width / px.height
+  if (Math.abs(ratio - 1) > 0.03) return false
+  const goldLeft = goldFraction(px, 8 / 1024, 200 / 1024, 21 / 1024, 800 / 1024)
+  const goldTop = goldFraction(px, 200 / 1024, 8 / 1024, 800 / 1024, 21 / 1024)
+  const creamLeft = creamFraction(px, 30 / 1024, 200 / 1024, 52 / 1024, 800 / 1024)
+  const creamTop = creamFraction(px, 200 / 1024, 28 / 1024, 800 / 1024, 52 / 1024)
+  return goldLeft > 0.8 && goldTop > 0.8 && creamLeft > 0.8 && creamTop > 0.8
+}
+
 /** True when the pixels look like one of the printed card pictures (photo on top, definition printed below). */
 export function looksLikePrintedCard(px: Px): boolean {
   const ratio = px.width / px.height
@@ -89,6 +116,7 @@ async function cut(blob: Blob): Promise<FrontPhoto> {
   ctx.drawImage(img, 0, 0)
   let px: ImageData
   try { px = ctx.getImageData(0, 0, w, h) } catch { return plain }
+  if (looksLikeSquarePrintedCard(px)) return { blob, printed: true }
   if (!looksLikePrintedCard(px)) return plain
   const { x0, x1, y0, y1 } = CARD_PHOTO_CROP
   const sx = Math.round(x0 * w), sy = Math.round(y0 * h), sw = Math.round((x1 - x0) * w), sh = Math.round((y1 - y0) * h)

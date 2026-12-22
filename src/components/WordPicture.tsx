@@ -103,9 +103,10 @@ export function WordPicture({ word, size = 160 }: { word: string; size?: number 
         const b = await getPhoto(k)
         if (b) { made = URL.createObjectURL(b); break }
       }
-      if (!made) { const sb = await sharedMediaFor(word, 'photo'); if (sb) { const info = await frontPhotoInfo(sb); made = URL.createObjectURL(info.blob); if (alive) setPrinted(info.printed) } }
       // A built-in picture shipped with the app (DOG: Ricardo's Frenchie puppy). Works signed out too.
-      if (!made) { const url = builtinPhotoUrl(word); const bb = url ? await builtinPhotoBlob(url) : null; if (bb) { const info = await frontPhotoInfo(bb); made = URL.createObjectURL(info.blob); if (alive) setPrinted(info.printed) } }
+      // Built-in cards are the current square cards, so they win over an older shared copy of the same card (e.g. the old tall APPLE / AVOCADO).
+      { const url = builtinPhotoUrl(word); const bb = url ? await builtinPhotoBlob(url) : null; if (bb) { const info = await frontPhotoInfo(bb); made = URL.createObjectURL(info.blob); if (alive) setPrinted(info.printed) } }
+      if (!made) { const sb = await sharedMediaFor(word, 'photo'); if (sb) { const info = await frontPhotoInfo(sb); made = URL.createObjectURL(info.blob); if (alive) setPrinted(info.printed) } }
       if (alive) setPhotoUrl(made)
     })()
     return () => { alive = false; if (made) URL.revokeObjectURL(made) }

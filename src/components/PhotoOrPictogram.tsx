@@ -36,13 +36,20 @@ export function PhotoOrPictogram({ card, size = 180, decorative = false }: { car
       })
       return () => { alive = false; if (made) URL.revokeObjectURL(made) }
     }
-    getPhoto(card.photoKey).then(async (b) => (b ?? (card.legacyPhotoKey ? await getPhoto(card.legacyPhotoKey) : undefined))).then(async (b) => b ?? (await sharedMediaInText(card.label, 'photo').then((sb) => (sb ? frontPhotoInfo(sb) : null)).then((info) => { if (alive) setPrinted(!!info?.printed); return info?.blob })) ?? undefined).then(async (b) => {
+    getPhoto(card.photoKey).then(async (b) => (b ?? (card.legacyPhotoKey ? await getPhoto(card.legacyPhotoKey) : undefined))).then(async (b) => b).then(async (b) => {
         // A built-in picture shipped with the app (DOG: Ricardo's Frenchie puppy). Works signed out too.
+        // Built-in cards are the current square cards, so they win over an older shared copy of the same card.
         if (b) return b
         const url = builtinPhotoInText(card.label)
         const bb = url ? await builtinPhotoBlob(url) : null
-        if (!bb) return undefined
-        const info = await frontPhotoInfo(bb)
+        if (bb) {
+          const info = await frontPhotoInfo(bb)
+          if (alive) setPrinted(info.printed)
+          return info.blob
+        }
+        const sb = await sharedMediaInText(card.label, 'photo')
+        if (!sb) return undefined
+        const info = await frontPhotoInfo(sb)
         if (alive) setPrinted(info.printed)
         return info.blob
       }).then((b) => {

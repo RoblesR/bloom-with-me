@@ -35,6 +35,9 @@
  * raspberries, strawberries, tangerines, watermelons) find the same picture. MELON and WATER never take WATERMELON: only
  * whole words match, so WATERMELON and WATERMELONS get the watermelon picture.
  */
+// APPLE and AVOCADO (Dec 21, 2026): matching theater-stage 3D cartoon cards, full square, no definition on the front.
+const APPLE = '/cards/apple-card.webp'
+const AVOCADO = '/cards/avocado-card.webp'
 const DOG = '/cards/dog-card.webp'
 const CAT = '/cards/cat-card.webp'
 const BLUEBERRY = '/cards/blueberry-card.webp'
@@ -128,6 +131,10 @@ const DONKEY = '/cards/donkey-card.webp'
 const TURKEY = '/cards/turkey-card.webp'
 
 export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
+  APPLE,
+  APPLES: APPLE,
+  AVOCADO,
+  AVOCADOS: AVOCADO,
   DOG,
   CAT,
   CATS: CAT,
@@ -336,7 +343,7 @@ const blobs = new Map<string, Promise<Blob | null>>()
 /** Download a built-in picture once per session. */
 export function builtinPhotoBlob(url: string): Promise<Blob | null> {
   if (!blobs.has(url)) {
-    blobs.set(url, (typeof fetch === 'function' ? fetch(url) : Promise.reject(new Error('no fetch')))
+    blobs.set(url, (typeof fetch === 'function' ? fetch(url + (url.includes('?') ? '&' : '?') + 'v=sq1') : Promise.reject(new Error('no fetch')))
       .then((r) => (r.ok ? r.blob() : null))
       .catch(() => null))
   }

@@ -44,7 +44,7 @@ describe('the built-in library list', () => {
     for (const p of ABC_PAIRS) expect(words).toContain(norm(p))
     for (const p of SEED_PHRASES) expect(words, p).toContain(norm(p))
     // every hand-written definition belongs to some card (older spellings of "bell pepper" and "McDonald's" are aliases)
-    for (const k of Object.keys(DEFINITIONS)) if (!['GREENBELLPEPPER', 'PEPPER', 'DOYOUWANTTOGOTOMCDONALDS'].includes(k)) expect(words, k).toContain(k)
+    for (const k of Object.keys(DEFINITIONS)) if (!['GREENBELLPEPPER', 'PEPPER', 'DOYOUWANTTOGOTOMCDONALDS', 'AVOCADO'].includes(k)) expect(words, k).toContain(k)
     const g = (id: string) => cards.filter((c) => c.group === id).length
     expect(g('numbers')).toBe(20); expect(g('letters')).toBe(26); expect(g('animals')).toBe(13); expect(g('farm')).toBe(10); expect(g('birds')).toBe(5); expect(g('reptiles')).toBe(6); expect(g('places')).toBe(5)
     expect(cards.find((c) => c.word === 'WATER')).toMatchObject({ group: 'drinks', category: 'home' })

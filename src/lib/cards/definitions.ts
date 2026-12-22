@@ -9,6 +9,7 @@ import { numberDefinition } from '../lessons/numbers'
  */
 export const DEFINITIONS: Record<string, string> = {
   APPLE: 'A round fruit that is red or green and grows on trees. You can eat it raw or cooked.',
+  AVOCADO: 'A creamy green fruit we mash for guacamole or spread on toast.',
   BANANA: 'A long, yellow fruit. You peel it before you eat it.',
   ORANGE: 'A round, orange fruit. It is juicy and a little sweet.',
   GRAPES: 'Small, round fruits that grow in bunches. They can be green or purple.',
