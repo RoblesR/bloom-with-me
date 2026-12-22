@@ -96,6 +96,21 @@ const WATERMELON = '/cards/watermelon-card.webp'
 // MOM and DAD (Dec 21, 2026): default 3D cartoon grown-up mom and dad (dad with a mustache), same printed-card layout as DOG.
 // A student's own Mom/Dad photo, when added, is shown instead (see parentPhotos.ts).
 const MOM = '/cards/mom-card.webp'
+
+// VEGGIES AND TREATS (Dec 21, 2026): peas, lettuce and green beans, each a smiling 3D-animated cartoon character with white
+// gloves and sneakers on the same theater stage as CARROT and the fruit cards; candy, chocolate, cookie, ice cream, lollipop and
+// gummy bears, each a cute 3D-animated cartoon on the same warm peach-cream card as WATER and the food cards, per Ricardo.
+// Same printed-card layout. Plurals and other names (pea, green bean, candies, cookies, gummy bear, gummies, lollipops,
+// popsicle) find the same picture.
+const PEAS = '/cards/peas-card.webp'
+const LETTUCE = '/cards/lettuce-card.webp'
+const GREENBEANS = '/cards/green-beans-card.webp'
+const CANDY = '/cards/candy-card.webp'
+const CHOCOLATE = '/cards/chocolate-card.webp'
+const COOKIE = '/cards/cookie-card.webp'
+const ICECREAM = '/cards/ice-cream-card.webp'
+const LOLLIPOP = '/cards/lollipop-card.webp'
+const GUMMYBEARS = '/cards/gummy-bears-card.webp'
 const DAD = '/cards/dad-card.webp'
 
 export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
@@ -208,6 +223,26 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   TANGERINES: TANGERINE,
   WATERMELON,
   WATERMELONS: WATERMELON,
+  PEA: PEAS,
+  PEAS,
+  LETTUCE,
+  LETTUCES: LETTUCE,
+  GREENBEANS,
+  GREENBEAN: GREENBEANS,
+  CANDY,
+  CANDIES: CANDY,
+  CHOCOLATE,
+  CHOCOLATES: CHOCOLATE,
+  COOKIE,
+  COOKIES: COOKIE,
+  ICECREAM,
+  ICECREAMS: ICECREAM,
+  LOLLIPOP,
+  LOLLIPOPS: LOLLIPOP,
+  GUMMYBEARS,
+  GUMMYBEAR: GUMMYBEARS,
+  GUMMIES: GUMMYBEARS,
+  GUMMY: GUMMYBEARS,
 }
 
 /**
@@ -220,6 +255,8 @@ const EXACT_ONLY_ALIASES: Record<string, string> = {
   CHIMP: CHIMPANZEE,
   MACAW: PARROT,
   GATOR: ALLIGATOR,
+  POPSICLE: LOLLIPOP,
+  POPSICLES: LOLLIPOP,
 }
 
 const norm = (s: string) => s.toUpperCase().replace(/[^A-Z]/g, '')
@@ -232,13 +269,16 @@ export function builtinPhotoUrl(text: string): string | undefined {
 
 /**
  * Words as they appear in a phrase, for built-in pictures whose card word has a space (HOT DOG, FRENCH FRIES, CHICKEN NUGGETS,
- * KOMODO DRAGON) or a plural. Longer phrases are tried before the single-word keys, so "hot dog" finds HOT DOG and never DOG.
+ * KOMODO DRAGON, GREEN BEANS, GUMMY BEARS, ICE CREAM) or a plural. Longer phrases are tried before the single-word keys, so "hot dog" finds HOT DOG and never DOG.
  */
 const PHRASE_WORDS: [string, string][] = [
   ['HOT DOGS', HOTDOG], ['HOT DOG', HOTDOG],
   ['FRENCH FRIES', FRENCHFRIES], ['FRENCH FRY', FRENCHFRIES],
   ['CHICKEN NUGGETS', CHICKENNUGGETS], ['CHICKEN NUGGET', CHICKENNUGGETS],
   ['KOMODO DRAGONS', KOMODO_DRAGON], ['KOMODO DRAGON', KOMODO_DRAGON],
+  ['GREEN BEANS', GREENBEANS], ['GREEN BEAN', GREENBEANS],
+  ['GUMMY BEARS', GUMMYBEARS], ['GUMMY BEAR', GUMMYBEARS],
+  ['ICE CREAMS', ICECREAM], ['ICE CREAM', ICECREAM],
 ]
 
 /**

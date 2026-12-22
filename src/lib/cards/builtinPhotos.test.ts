@@ -187,3 +187,38 @@ describe('fruit built-in flashcards (theater stage)', () => {
     expect(builtinPhotoInText('cantaloupe')).toBeUndefined()
   })
 })
+
+describe('veggie and treat built-in flashcards', () => {
+  const CASES: [string, string[], string][] = [
+    ['PEAS', ['pea', 'peas'], '/cards/peas-card.webp'],
+    ['LETTUCE', ['lettuces'], '/cards/lettuce-card.webp'],
+    ['GREEN BEANS', ['green bean', 'green beans'], '/cards/green-beans-card.webp'],
+    ['CANDY', ['candies'], '/cards/candy-card.webp'],
+    ['CHOCOLATE', ['chocolates'], '/cards/chocolate-card.webp'],
+    ['COOKIE', ['cookies'], '/cards/cookie-card.webp'],
+    ['ICE CREAM', ['ice cream', 'ice creams'], '/cards/ice-cream-card.webp'],
+    ['LOLLIPOP', ['lollipops', 'popsicle'], '/cards/lollipop-card.webp'],
+    ['GUMMY BEARS', ['gummy bear', 'gummy bears', 'gummies'], '/cards/gummy-bears-card.webp'],
+  ]
+
+  it('matches all 9 veggie and treat cards by exact word and other names', () => {
+    for (const [word, others, expected] of CASES) {
+      expect(builtinPhotoUrl(word), word).toBe(expected)
+      expect(builtinPhotoUrl(word.toLowerCase()), word).toBe(expected)
+      for (const o of others) expect(builtinPhotoUrl(o), o).toBe(expected)
+    }
+  })
+
+  it('Talk board sentences about the veggies and treats get their picture', () => {
+    expect(builtinPhotoInText('I want peas')).toBe('/cards/peas-card.webp')
+    expect(builtinPhotoInText('I like lettuce')).toBe('/cards/lettuce-card.webp')
+    expect(builtinPhotoInText('I want green beans')).toBe('/cards/green-beans-card.webp')
+    expect(builtinPhotoInText('I want candy')).toBe('/cards/candy-card.webp')
+    expect(builtinPhotoInText('I like chocolate')).toBe('/cards/chocolate-card.webp')
+    expect(builtinPhotoInText('I want a cookie')).toBe('/cards/cookie-card.webp')
+    expect(builtinPhotoInText('I want ice cream')).toBe('/cards/ice-cream-card.webp')
+    expect(builtinPhotoInText('I want a lollipop')).toBe('/cards/lollipop-card.webp')
+    expect(builtinPhotoInText('I like gummy bears')).toBe('/cards/gummy-bears-card.webp')
+    expect(builtinPhotoInText('beans')).toBeUndefined()
+  })
+})
