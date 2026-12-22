@@ -53,6 +53,39 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
   const [away, setAway] = useState(false)
   const location = useLocation()
   const morePanel = useRef<HTMLDivElement>(null)
+  // Swipe cues for the portrait top bar: soft edge fades show when more buttons are off to the left/right.
+  const updateFades = useCallback(() => {
+    const inner = bar.current?.querySelector<HTMLElement>('.topbar-inner') ?? null
+    if (!inner) return
+    const portrait = typeof window !== 'undefined' && !!window.matchMedia?.('(orientation: portrait)').matches
+    const max = inner.scrollWidth - inner.clientWidth
+    inner.classList.toggle('can-scroll-left', portrait && max > 2 && inner.scrollLeft > 2)
+    inner.classList.toggle('can-scroll-right', portrait && max > 2 && inner.scrollLeft < max - 2)
+  }, [])
+  useEffect(() => {
+    const inner = bar.current?.querySelector<HTMLElement>('.topbar-inner') ?? null
+    if (!inner) return
+    updateFades()
+    inner.addEventListener('scroll', updateFades, { passive: true })
+    window.addEventListener('resize', updateFades)
+    const mq = window.matchMedia?.('(orientation: portrait)')
+    mq?.addEventListener?.('change', updateFades)
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateFades) : null
+    ro?.observe(inner)
+    for (const c of Array.from(inner.children)) ro?.observe(c)
+    const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(() => {
+      for (const c of Array.from(inner.children)) ro?.observe(c)
+      updateFades()
+    }) : null
+    mo?.observe(inner, { childList: true, subtree: true, characterData: true })
+    return () => {
+      inner.removeEventListener('scroll', updateFades)
+      window.removeEventListener('resize', updateFades)
+      mq?.removeEventListener?.('change', updateFades)
+      ro?.disconnect()
+      mo?.disconnect()
+    }
+  }, [updateFades, moreOpen, location.pathname])
   // Portrait (phones and portrait tablets), per Ricardo (Dec 21, 2026): the bar is one slim row, and the page tools
   // (Word, Pick my words, Replay, ...) live in the More drop-down instead of being squeezed out of the row.
   useLayoutEffect(() => {
