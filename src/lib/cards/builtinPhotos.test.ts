@@ -27,13 +27,13 @@ describe('built-in card pictures', () => {
     expect(builtinPhotoUrl('squash')).toBe('/cards/calabaza-card.webp')
     expect(builtinPhotoUrl('DOG')).toBe('/cards/dog-card.webp')
   })
-  it('Talk board sentences about the produce get its picture; grapefruit and acorn squash do not', () => {
+  it('Talk board sentences about the produce get its picture; grapefruit and acorn squash get their own cards', () => {
     expect(builtinPhotoInText('I want blueberries')).toBe('/cards/blueberry-card.webp')
     expect(builtinPhotoInText('I want to eat grapes')).toBe('/cards/grapes-card.webp')
     expect(builtinPhotoInText('I want to eat a carrot')).toBe('/cards/carrot-card.webp')
     expect(builtinPhotoInText('I see a calabaza')).toBe('/cards/calabaza-card.webp')
-    expect(builtinPhotoInText('grapefruit')).toBeUndefined()
-    expect(builtinPhotoInText('I want acorn squash')).toBeUndefined()
+    expect(builtinPhotoInText('grapefruit')).toBe('/cards/grapefruit-card.webp')
+    expect(builtinPhotoInText('I want acorn squash')).toBe('/cards/acorn-squash-card.webp')
     expect(builtinPhotoInText('I see a dog')).toBe('/cards/dog-card.webp')
   })
 
@@ -69,7 +69,8 @@ describe('built-in card pictures', () => {
     // HOT DOG is food; DOG is still the puppy.
     expect(builtinPhotoUrl('DOG')).toBe('/cards/dog-card.webp')
     expect(builtinPhotoUrl('dog')).toBe('/cards/dog-card.webp')
-    expect(builtinPhotoUrl('eggplant')).toBeUndefined()
+    expect(builtinPhotoUrl('eggplant')).toBe('/cards/eggplant-card.webp')
+    expect(builtinPhotoUrl('rutabaga')).toBeUndefined()
     // CHICKEN is now the Farm Animals hen card; chicken nuggets keep their own picture (phrase match runs first).
     expect(builtinPhotoUrl('chicken')).toBe('/cards/chicken-card.webp')
   })
@@ -185,7 +186,7 @@ describe('fruit built-in flashcards (theater stage)', () => {
     expect(builtinPhotoInText('I want two watermelons')).toBe('/cards/watermelon-card.webp')
     expect(builtinPhotoInText('I want a melon')).toBe('/cards/melon-card.webp')
     expect(builtinPhotoInText('I want water')).toBe('/cards/water-card.webp')
-    expect(builtinPhotoInText('cantaloupe')).toBeUndefined()
+    expect(builtinPhotoInText('cantaloupe')).toBe('/cards/cantaloupe-card.webp')
   })
 })
 
@@ -221,5 +222,30 @@ describe('veggie and treat built-in flashcards', () => {
     expect(builtinPhotoInText('I want a lollipop')).toBe('/cards/lollipop-card.webp')
     expect(builtinPhotoInText('I like gummy bears')).toBe('/cards/gummy-bears-card.webp')
     expect(builtinPhotoInText('beans')).toBeUndefined()
+  })
+})
+
+describe('shared library produce theater-stage flashcards', () => {
+  const PRODUCE: [string, string][] = [
+    ['LEMON', 'lemon'], ['COCONUT', 'coconut'], ['BANANA', 'banana'], ['LIME', 'lime'],
+    ['MANGO', 'mango'], ['PAPAYA', 'papaya'], ['ORANGE', 'orange'], ['PEAR', 'pear'],
+    ['PINEAPPLE', 'pineapple'], ['PLANTAIN', 'plantain'], ['GRAPEFRUIT', 'grapefruit'], ['DRAGON FRUIT', 'dragon-fruit'],
+    ['ASPARAGUS', 'asparagus'], ['ARTICHOKE', 'artichoke'], ['ACORN SQUASH', 'acorn-squash'], ['BEETS', 'beets'],
+    ['BELL PEPPER', 'bell-pepper'], ['BOK CHOY', 'bok-choy'], ['BROCCOLI', 'broccoli'], ['CILANTRO', 'cilantro'],
+    ['CHAYOTE', 'chayote'], ['CABBAGE', 'cabbage'], ['CORN', 'corn'], ['CUCUMBER', 'cucumber'],
+    ['EGGPLANT', 'eggplant'], ['GARLIC', 'garlic'], ['JICAMA', 'jicama'], ['JALAPENO', 'jalapeno'],
+    ['GREEN ONION', 'green-onion'], ['GINGER', 'ginger'], ['NAPA CABBAGE', 'napa-cabbage'], ['ONION', 'onion'],
+    ['POTATO', 'potato'], ['TOMATILLO', 'tomatillo'], ['TURNIP GREENS', 'turnip-greens'], ['TOMATO', 'tomato'],
+    ['CANTALOUPE', 'cantaloupe'], ['POMEGRANATE', 'pomegranate'], ['COLLARD GREENS', 'collard-greens'], ['ZUCCHINI', 'zucchini'],
+  ]
+
+  it('matches all 40 produce cards by exact word and in sentences', () => {
+    for (const [word, slug] of PRODUCE) {
+      expect(builtinPhotoUrl(word), word).toBe('/cards/' + slug + '-card.webp')
+      expect(builtinPhotoInText('I want ' + word.toLowerCase()), word).toBe('/cards/' + slug + '-card.webp')
+    }
+    expect(builtinPhotoUrl('jalapeño')).toBe('/cards/jalapeno-card.webp')
+    expect(builtinPhotoInText('I want green onion')).toBe('/cards/green-onion-card.webp')
+    expect(builtinPhotoInText('I want napa cabbage')).toBe('/cards/napa-cabbage-card.webp')
   })
 })

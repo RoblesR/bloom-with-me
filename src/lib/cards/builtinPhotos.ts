@@ -146,6 +146,49 @@ const TIRED = '/cards/tired-card.webp'
 const SLEEPY = '/cards/sleepy-card.webp'
 const HUNGRY = '/cards/hungry-card.webp'
 
+
+// Shared library produce — theater stage (Dec 21, 2026)
+const LEMON = '/cards/lemon-card.webp'
+const COCONUT = '/cards/coconut-card.webp'
+const BANANA = '/cards/banana-card.webp'
+const LIME = '/cards/lime-card.webp'
+const MANGO = '/cards/mango-card.webp'
+const PAPAYA = '/cards/papaya-card.webp'
+const ORANGE = '/cards/orange-card.webp'
+const PEAR = '/cards/pear-card.webp'
+const PINEAPPLE = '/cards/pineapple-card.webp'
+const PLANTAIN = '/cards/plantain-card.webp'
+const GRAPEFRUIT = '/cards/grapefruit-card.webp'
+const DRAGON_FRUIT = '/cards/dragon-fruit-card.webp'
+const CANTALOUPE = '/cards/cantaloupe-card.webp'
+const POMEGRANATE = '/cards/pomegranate-card.webp'
+const ASPARAGUS = '/cards/asparagus-card.webp'
+const ARTICHOKE = '/cards/artichoke-card.webp'
+const ACORN_SQUASH = '/cards/acorn-squash-card.webp'
+const BEETS = '/cards/beets-card.webp'
+const BELL_PEPPER = '/cards/bell-pepper-card.webp'
+const BOK_CHOY = '/cards/bok-choy-card.webp'
+const BROCCOLI = '/cards/broccoli-card.webp'
+const CILANTRO = '/cards/cilantro-card.webp'
+const CHAYOTE = '/cards/chayote-card.webp'
+const CABBAGE = '/cards/cabbage-card.webp'
+const CORN = '/cards/corn-card.webp'
+const CUCUMBER = '/cards/cucumber-card.webp'
+const EGGPLANT = '/cards/eggplant-card.webp'
+const GARLIC = '/cards/garlic-card.webp'
+const JICAMA = '/cards/jicama-card.webp'
+const JALAPENO = '/cards/jalapeno-card.webp'
+const GREEN_ONION = '/cards/green-onion-card.webp'
+const GINGER = '/cards/ginger-card.webp'
+const NAPA_CABBAGE = '/cards/napa-cabbage-card.webp'
+const ONION = '/cards/onion-card.webp'
+const POTATO = '/cards/potato-card.webp'
+const TOMATILLO = '/cards/tomatillo-card.webp'
+const TURNIP_GREENS = '/cards/turnip-greens-card.webp'
+const TOMATO = '/cards/tomato-card.webp'
+const COLLARD_GREENS = '/cards/collard-greens-card.webp'
+const ZUCCHINI = '/cards/zucchini-card.webp'
+
 export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   APPLE,
   APPLES: APPLE,
@@ -316,6 +359,80 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   HOME,
   TIRED,
   SLEEPY,
+  LEMON,
+  LEMONS: LEMON,
+  COCONUT,
+  COCONUTS: COCONUT,
+  BANANA,
+  BANANAS: BANANA,
+  LIME,
+  LIMES: LIME,
+  MANGO,
+  MANGOS: MANGO,
+  MANGOES: MANGO,
+  PAPAYA,
+  PAPAYAS: PAPAYA,
+  ORANGE,
+  ORANGES: ORANGE,
+  PEAR,
+  PEARS: PEAR,
+  PINEAPPLE,
+  PINEAPPLES: PINEAPPLE,
+  PLANTAIN,
+  PLANTAINS: PLANTAIN,
+  GRAPEFRUIT,
+  GRAPEFRUITS: GRAPEFRUIT,
+  DRAGONFRUIT: DRAGON_FRUIT,
+  DRAGONFRUITS: DRAGON_FRUIT,
+  CANTALOUPE,
+  CANTALOUPES: CANTALOUPE,
+  POMEGRANATE,
+  POMEGRANATES: POMEGRANATE,
+  ASPARAGUS,
+  ARTICHOKE,
+  ARTICHOKES: ARTICHOKE,
+  ACORNSQUASH: ACORN_SQUASH,
+  ACORNSQUASHES: ACORN_SQUASH,
+  BEET: BEETS,
+  BEETS,
+  BELLPEPPER: BELL_PEPPER,
+  BELLPEPPERS: BELL_PEPPER,
+  BOKCHOY: BOK_CHOY,
+  BROCCOLI,
+  CILANTRO,
+  CHAYOTE,
+  CHAYOTES: CHAYOTE,
+  CABBAGE,
+  CABBAGES: CABBAGE,
+  CORN,
+  CUCUMBER,
+  CUCUMBERS: CUCUMBER,
+  EGGPLANT,
+  EGGPLANTS: EGGPLANT,
+  GARLIC,
+  JICAMA,
+  JICAMAS: JICAMA,
+  JALAPENO,
+  JALAPENOS: JALAPENO,
+  GREENONION: GREEN_ONION,
+  GREENONIONS: GREEN_ONION,
+  GINGER,
+  NAPACABBAGE: NAPA_CABBAGE,
+  NAPACABBAGES: NAPA_CABBAGE,
+  ONION,
+  ONIONS: ONION,
+  POTATO,
+  POTATOES: POTATO,
+  TOMATILLO,
+  TOMATILLOS: TOMATILLO,
+  TURNIPGREEN: TURNIP_GREENS,
+  TURNIPGREENS: TURNIP_GREENS,
+  TOMATO,
+  TOMATOES: TOMATO,
+  COLLARDGREEN: COLLARD_GREENS,
+  COLLARDGREENS: COLLARD_GREENS,
+  ZUCCHINI,
+  ZUCCHINIS: ZUCCHINI,
   HUNGRY,
 }
 
@@ -325,7 +442,6 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
  */
 const EXACT_ONLY_ALIASES: Record<string, string> = {
   SQUASH: CALABAZA,
-  ZUCCHINI: CALABAZA,
   CHIMP: CHIMPANZEE,
   MACAW: PARROT,
   GATOR: ALLIGATOR,
@@ -333,7 +449,7 @@ const EXACT_ONLY_ALIASES: Record<string, string> = {
   POPSICLES: LOLLIPOP,
 }
 
-const norm = (s: string) => s.toUpperCase().replace(/[^A-Z]/g, '')
+const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '')
 
 /** The built-in picture for a card whose word is exactly this text ("DOG", "dog", "blueberries", "Komodo dragon"). */
 export function builtinPhotoUrl(text: string): string | undefined {
@@ -355,6 +471,14 @@ const PHRASE_WORDS: [string, string][] = [
   ['ICE CREAMS', ICECREAM], ['ICE CREAM', ICECREAM],
   ['SODA POPS', SODAPOP], ['SODA POP', SODAPOP],
   ['BAND AIDS', BANDAID], ['BAND AID', BANDAID],
+  ['DRAGON FRUITS', DRAGON_FRUIT], ['DRAGON FRUIT', DRAGON_FRUIT],
+  ['ACORN SQUASHES', ACORN_SQUASH], ['ACORN SQUASH', ACORN_SQUASH],
+  ['BELL PEPPERS', BELL_PEPPER], ['BELL PEPPER', BELL_PEPPER],
+  ['BOK CHOY', BOK_CHOY],
+  ['GREEN ONIONS', GREEN_ONION], ['GREEN ONION', GREEN_ONION],
+  ['NAPA CABBAGES', NAPA_CABBAGE], ['NAPA CABBAGE', NAPA_CABBAGE],
+  ['TURNIP GREENS', TURNIP_GREENS], ['TURNIP GREEN', TURNIP_GREENS],
+  ['COLLARD GREENS', COLLARD_GREENS], ['COLLARD GREEN', COLLARD_GREENS],
   // SLEEPY before TIRED so a phrase that says both shows SLEEPY.
   ['SLEEPY', SLEEPY],
 ]
@@ -367,7 +491,7 @@ const PHRASE_WORDS: [string, string][] = [
 export function builtinPhotoInText(text: string): string | undefined {
   const exact = builtinPhotoUrl(text)
   if (exact) return exact
-  let hay = ' ' + text.toUpperCase().replace(/[^A-Z]+/g, ' ').trim() + ' '
+  let hay = ' ' + text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]+/g, ' ').trim() + ' '
   for (const [phrase, url] of PHRASE_WORDS) {
     if (hay.includes(' ' + phrase + ' ')) return url
   }
@@ -381,7 +505,7 @@ const blobs = new Map<string, Promise<Blob | null>>()
 /** Download a built-in picture once per session. */
 export function builtinPhotoBlob(url: string): Promise<Blob | null> {
   if (!blobs.has(url)) {
-    blobs.set(url, (typeof fetch === 'function' ? fetch(url + (url.includes('?') ? '&' : '?') + 'v=sq2') : Promise.reject(new Error('no fetch')))
+    blobs.set(url, (typeof fetch === 'function' ? fetch(url + (url.includes('?') ? '&' : '?') + 'v=sq3') : Promise.reject(new Error('no fetch')))
       .then((r) => (r.ok ? r.blob() : null))
       .catch(() => null))
   }
