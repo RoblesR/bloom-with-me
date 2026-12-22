@@ -3,12 +3,29 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { roles as defaultBackend } from '../lib/cloud/cloud'
 import type { RolesBackend } from '../lib/roles/backend'
 import { INVITE_DAYS, PARENT_CODE_ROOM_ID } from '../lib/roles/backend'
-import { canOpenStaff, studentKey, todayDateKey } from '../lib/roles/work'
-import { REVIEW_LABEL, STAFF_ROLE_LABEL, STAFF_ROLE_SHORT_LABEL, type Invite, type MyRoles, type ReviewStatus, type StaffMember, type StaffRole, type StudentRef, type StudentWork } from '../lib/roles/types'
-import { StudentWorkView, when } from '../components/roles/StudentWorkView'
+import { canOpenStaff, defaultSessionTimes, sessionStatus, studentKey, timeInputToMs, timeInputValue, todayDateKey, sessionTimesError } from '../lib/roles/work'
+import { REVIEW_LABEL, STAFF_ROLE_LABEL, STAFF_ROLE_SHORT_LABEL, type DailyWorkLog, type Invite, type MyRoles, type ReviewStatus, type SessionTimes, type StaffMember, type StaffRole, type StudentRef, type StudentWork } from '../lib/roles/types'
+import { StudentWorkView, sessionTimeRange, when } from '../components/roles/StudentWorkView'
+import { useNow } from '../lib/roles/useNow'
 import { seedDemoClass } from '../lib/roles/demoSeed'
 import { useSession } from '../lib/auth/Session'
 import './roles.css'
+
+/** Start time + end time pickers (local time). Start defaults to now, end to one hour later. */
+function SessionTimeFields({ start, end, onStart, onEnd, idPrefix }: { start: string; end: string; onStart: (v: string) => void; onEnd: (v: string) => void; idPrefix: string }) {
+  return (
+    <>
+      <label htmlFor={`${idPrefix}-start`}>Start time
+        <input id={`${idPrefix}-start`} type="time" value={start} onChange={(e) => onStart(e.target.value)} required />
+      </label>
+      <label htmlFor={`${idPrefix}-end`}>End time
+        <input id={`${idPrefix}-end`} type="time" value={end} onChange={(e) => onEnd(e.target.value)} required />
+      </label>
+    </>
+  )
+}
+const timesFrom = (start: string, end: string): SessionTimes => ({ startAt: timeInputToMs(start), endAt: timeInputToMs(end) })
+const defaultInputs = () => { const t = defaultSessionTimes(); return { start: timeInputValue(t.startAt), end: timeInputValue(t.endAt) } }
 
 const initials = (n: string) => n.trim().split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase()
 
@@ -22,6 +39,8 @@ export function StaffDashboard({ backend = defaultBackend }: { backend?: RolesBa
   const [room, setRoom] = useState('all')
   const [query, setQuery] = useState('')
   const [parentCode, setParentCode] = useState('')
+  const [connectTimes, setConnectTimes] = useState(defaultInputs)
+  const now = useNow()
   const [connecting, setConnecting] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -39,6 +58,16 @@ export function StaffDashboard({ backend = defaultBackend }: { backend?: RolesBa
     } catch (e) { setError((e as Error).message) }
   }, [backend])
   useEffect(() => { load() }, [load, parent?.id])
+  // Live check: when one of my parent-code sessions passes its end time, refresh so that student drops off my active roster.
+  const myLiveKey = useMemo(() => {
+    const meId = parent?.id
+    return roster.filter((s) => s.classroomId === PARENT_CODE_ROOM_ID).map((s) => {
+      const logs = work[studentKey(s)]?.dailyLogs
+      const live = !logs || logs.some((l) => l.staffUserId === meId && sessionStatus(l, now) !== 'signed-out')
+      return live ? '1' : '0'
+    }).join('')
+  }, [roster, work, now, parent?.id])
+  useEffect(() => { if (myLiveKey.includes('0')) load() }, [myLiveKey, load])
 
   const hasParentCodeStudents = roster.some((s) => s.classroomId === PARENT_CODE_ROOM_ID)
   const shown = useMemo(() => roster.filter((s) => (room === 'all' || s.classroomId === room) && s.displayName.toLowerCase().includes(query.trim().toLowerCase())), [roster, room, query])
@@ -78,14 +107,18 @@ export function StaffDashboard({ backend = defaultBackend }: { backend?: RolesBa
       <section className="card stack" aria-labelledby="connect-parent-code-h">
         <h2 id="connect-parent-code-h" style={{ margin: 0 }}>Connect to a student with a parent code</h2>
         <p style={{ margin: 0 }}>
-          Enter the 8-character code a parent generated on <em>My child's progress</em> to connect under your own profile and log that you worked with the student today.
+          Enter the 8-character code a parent generated on <em>My child's progress</em> to connect under your own profile, with your session's start and end time. If another BII is still in an active session with that student, their session ends at your start time as a hand-off.
         </p>
         <form className="row" onSubmit={async (e) => {
           e.preventDefault(); setError(''); setNotice(''); setConnecting(true)
           try {
-            const conn = await backend.connectWithParentCode(parentCode, todayDateKey())
+            const times = timesFrom(connectTimes.start, connectTimes.end)
+            const bad = sessionTimesError(times)
+            if (bad) { setError(bad); setConnecting(false); return }
+            const conn = await backend.connectWithParentCode(parentCode, todayDateKey(), times)
             setParentCode('')
-            setNotice(`Connected with ${conn.displayName} under your profile (${conn.staffDisplayName} · ${STAFF_ROLE_SHORT_LABEL[conn.staffRole]}) and logged today's session.`)
+            setNotice(`Connected with ${conn.displayName} under your profile (${conn.staffDisplayName} · ${STAFF_ROLE_SHORT_LABEL[conn.staffRole]}), session ${connectTimes.start}–${connectTimes.end}. You'll be signed out of ${conn.displayName} automatically when the end time passes.`)
+            setConnectTimes(defaultInputs())
             await load()
           } catch (err) {
             setError((err as Error).message)
@@ -96,6 +129,7 @@ export function StaffDashboard({ backend = defaultBackend }: { backend?: RolesBa
           <label>Parent share code
             <input value={parentCode} onChange={(e) => setParentCode(e.target.value)} placeholder="e.g. K7Q2MXPA" autoCapitalize="characters" autoComplete="off" maxLength={12} />
           </label>
+          <SessionTimeFields idPrefix="connect" start={connectTimes.start} end={connectTimes.end} onStart={(v) => setConnectTimes((t) => ({ ...t, start: v }))} onEnd={(v) => setConnectTimes((t) => ({ ...t, end: v }))} />
           <button className="btn" type="submit" disabled={connecting || parentCode.replace(/[\s-]/g, '').length < 8}>
             {connecting ? 'Connecting…' : 'Connect'}
           </button>
@@ -140,7 +174,7 @@ export function StaffDashboard({ backend = defaultBackend }: { backend?: RolesBa
                   </span>
                   {todayStaff.length > 0 && (
                     <span className="roles-student-today">
-                      🤝 Today: {todayStaff.map((l) => `${l.staffDisplayName} (${STAFF_ROLE_SHORT_LABEL[l.staffRole]})`).join(', ')}
+                      🤝 Today: {[...todayStaff].sort((a, b) => a.sessionStartAt - b.sessionStartAt).map((l) => `${l.staffDisplayName} (${STAFF_ROLE_SHORT_LABEL[l.staffRole]}) ${sessionTimeRange(l)}${sessionStatus(l, now) === 'active' ? ' · Active now' : sessionStatus(l, now) === 'signed-out' ? ' · Signed out' : ''}`).join(' · ')}
                     </span>
                   )}
                   <span className="roles-student-foot">
@@ -163,7 +197,6 @@ function StudentDetail({ backend, student, onBack }: { backend: RolesBackend; st
   const [work, setWork] = useState<StudentWork | null>(null)
   const [invites, setInvites] = useState<Invite[]>([])
   const [linked, setLinked] = useState(0)
-  const [checkingIn, setCheckingIn] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -174,32 +207,10 @@ function StudentDetail({ backend, student, onBack }: { backend: RolesBackend; st
     } catch (e) { setError((e as Error).message) }
   }, [backend, student])
 
-  // Automatically record today's daily work log when a BII or teacher opens this student.
-  useEffect(() => {
-    let alive = true
-    ;(async () => {
-      try {
-        await backend.recordDailyWorkLog(student, todayDateKey())
-      } catch { /* non-blocking if user only has read access */ }
-      if (alive) await load()
-    })()
-    return () => { alive = false }
-  }, [backend, student, load])
+  useEffect(() => { load() }, [load])
 
   const review = async (s: ReviewStatus) => {
     try { await backend.markReviewed(student, s); setNotice(`Marked “${REVIEW_LABEL[s]}”.`); load() } catch (e) { setError((e as Error).message) }
-  }
-  const checkInToday = async () => {
-    setError(''); setCheckingIn(true)
-    try {
-      const log = await backend.recordDailyWorkLog(student, todayDateKey())
-      setNotice(`Checked in as working with ${student.displayName} today (${log.staffDisplayName} · ${STAFF_ROLE_SHORT_LABEL[log.staffRole]}).`)
-      await load()
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setCheckingIn(false)
-    }
   }
   const [now] = useState(() => Date.now())
   const active = invites.filter((i) => !i.redeemedAt && i.expiresAt > now)
@@ -219,12 +230,7 @@ function StudentDetail({ backend, student, onBack }: { backend: RolesBackend; st
       {error && <p role="alert" className="roles-error">{error}</p>}
       {notice && <p role="status" className="roles-ok">{notice}</p>}
 
-      <div className="card row roles-checkin-bar">
-        <span>🤝 Working with <strong>{student.displayName}</strong> today</span>
-        <button type="button" className="btn small" disabled={checkingIn} onClick={checkInToday}>
-          {checkingIn ? 'Logging…' : `Working with ${student.displayName} today`}
-        </button>
-      </div>
+      <SessionPanel backend={backend} student={student} logs={work?.dailyLogs ?? []} onChanged={load} onError={setError} onNotice={setNotice} />
 
       <div className="card row roles-review-bar" role="group" aria-label="Mark this week">
         <strong>Mark this week:</strong>
@@ -247,6 +253,75 @@ function StudentDetail({ backend, student, onBack }: { backend: RolesBackend; st
         )}
       </section>
     </div>
+  )
+}
+
+function SessionPanel({ backend, student, logs, onChanged, onError, onNotice }: {
+  backend: RolesBackend; student: StudentRef; logs: DailyWorkLog[]; onChanged: () => Promise<void> | void
+  onError: (m: string) => void; onNotice: (m: string) => void
+}) {
+  const { parent } = useSession()
+  const now = useNow()
+  const [times, setTimes] = useState(defaultInputs)
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const mine = logs.filter((l) => !!parent && l.staffUserId === parent.id)
+  const current = mine.find((l) => sessionStatus(l, now) !== 'signed-out') ?? null
+  const viaParentCode = student.classroomId === PARENT_CODE_ROOM_ID
+
+  const start = async (e: React.FormEvent) => {
+    e.preventDefault(); onError(''); onNotice('')
+    const t = timesFrom(times.start, times.end)
+    const bad = sessionTimesError(t)
+    if (bad) { onError(bad); return }
+    setBusy(true)
+    try {
+      const log = await backend.recordDailyWorkLog(student, todayDateKey(), t)
+      onNotice(`Started a session with ${student.displayName}, ${sessionTimeRange(log)} (${log.staffDisplayName} · ${STAFF_ROLE_SHORT_LABEL[log.staffRole]}).`)
+      setTimes(defaultInputs())
+      await onChanged()
+    } catch (err) { onError((err as Error).message) } finally { setBusy(false) }
+  }
+  const end = async (handoff: boolean) => {
+    if (!current) return
+    onError(''); onNotice('')
+    setBusy(true)
+    try {
+      const log = await backend.endDailyWorkSession(current.id, handoff ? (note.trim() || 'Hand-off') : undefined)
+      onNotice(handoff ? `Signed out of ${student.displayName} and handed off.` : `Ended your session with ${student.displayName} at ${sessionTimeRange(log).split(' – ')[1]}.`)
+      setNote('')
+      await onChanged()
+    } catch (err) { onError((err as Error).message) } finally { setBusy(false) }
+  }
+
+  if (current) return (
+    <section className="card stack roles-checkin-bar" aria-labelledby="sess-h">
+      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <span id="sess-h">🤝 Working with <strong>{student.displayName}</strong> · {sessionTimeRange(current)} · <span className={`roles-session-status ${sessionStatus(current, now)}`}>{sessionStatus(current, now) === 'upcoming' ? 'Upcoming' : 'Active now'}</span></span>
+        <button type="button" className="btn small secondary" disabled={busy} onClick={() => end(false)}>End session now</button>
+      </div>
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        <label>Hand-off note (optional)
+          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="e.g. Emergency handoff" />
+        </label>
+        <button type="button" className="btn small" disabled={busy} onClick={() => end(true)}>Sign out / Hand off</button>
+      </div>
+      <p className="muted" style={{ margin: 0 }}>You're signed out of {student.displayName} automatically when the end time passes.</p>
+    </section>
+  )
+
+  return (
+    <section className="card stack" aria-labelledby="sess-h">
+      <h3 id="sess-h" style={{ margin: 0 }}>🤝 Start a session with {student.displayName}</h3>
+      {viaParentCode
+        ? <p style={{ margin: 0 }}>Your session with {student.displayName} has ended. To work with {student.displayName} again, enter the parent's share code under <strong>Connect to a student with a parent code</strong>.</p>
+        : (
+          <form className="row" style={{ flexWrap: 'wrap' }} onSubmit={start}>
+            <SessionTimeFields idPrefix="start" start={times.start} end={times.end} onStart={(v) => setTimes((t) => ({ ...t, start: v }))} onEnd={(v) => setTimes((t) => ({ ...t, end: v }))} />
+            <button className="btn small" type="submit" disabled={busy}>{busy ? 'Starting…' : `Start session`}</button>
+          </form>
+        )}
+    </section>
   )
 }
 

@@ -1,7 +1,7 @@
 import type { ConfusionEvent } from '../confusion/confusion'
 import type { TracingEvent } from '../progress/tracing'
 import type { WeekPlan, WeekProgress } from '../lessons/lessons'
-import type { DailyWorkLog, HomeworkWeek, Review, StaffMember, StudentRef, StudentWork, WorkRow } from './types'
+import type { DailyWorkLog, SessionTimes, HomeworkWeek, Review, StaffMember, StudentRef, StudentWork, WorkRow } from './types'
 
 /** Local calendar date key in YYYY-MM-DD format. */
 export function todayDateKey(at: Date | number = Date.now()): string {
@@ -47,7 +47,7 @@ export function summarizeWork(childId: string, rows: WorkRow[], reviews: Review[
     .sort((a, b) => b.week - a.week)
 
   const lastActive = Math.max(tracingLast ?? 0, confusion[0]?.timestamp ?? 0) || null
-  const sortedLogs = [...dailyLogs].sort((a, b) => b.workDate.localeCompare(a.workDate) || b.lastActiveAt - a.lastActiveAt)
+  const sortedLogs = [...dailyLogs].sort((a, b) => b.workDate.localeCompare(a.workDate) || sessionStart(b) - sessionStart(a))
   return {
     tracing: { letters, words, distinctWords, lastAt: tracingLast, recent: tracing.slice(-8).reverse().map((e) => ({ kind: e.kind, value: e.value, at: e.timestamp })) },
     homework,
@@ -84,3 +84,48 @@ export const studentKey = (s: Pick<StudentRef, 'ownerId' | 'childId'>) => `${s.o
 /** Normalize a typed link code: uppercase, no spaces or dashes. */
 export const normInviteCode = (c: string) => c.toUpperCase().replace(/[\s-]+/g, '')
 export const INVITE_RE = /^[A-Z2-9]{8}$/
+
+/** Session start, falling back to the first connection for rows saved before timed sessions. */
+export const sessionStart = (l: DailyWorkLog) => l.sessionStartAt ?? l.firstConnectedAt
+/** Scheduled session end, falling back to +1 hour for rows saved before timed sessions. */
+export const sessionEnd = (l: DailyWorkLog) => l.sessionEndAt ?? sessionStart(l) + 3_600_000
+
+/** The moment a session actually stops: the earlier of its scheduled end and an early sign-out / hand-off. */
+export function sessionActualEnd(l: DailyWorkLog): number {
+  const end = sessionEnd(l)
+  return l.endedAt != null ? Math.min(end, l.endedAt) : end
+}
+
+export type SessionStatus = 'upcoming' | 'active' | 'signed-out'
+/** Active now while the current time is between start and the actual end; signed out once the end passed or it ended early. */
+export function sessionStatus(l: DailyWorkLog, now = Date.now()): SessionStatus {
+  if (now >= sessionActualEnd(l)) return 'signed-out'
+  if (now < sessionStart(l)) return 'upcoming'
+  return 'active'
+}
+export const SESSION_STATUS_LABEL: Record<SessionStatus, string> = { upcoming: 'Upcoming', active: 'Active now', 'signed-out': 'Signed out' }
+
+/** Validate picked start/end times; returns an error message or ''. */
+export function sessionTimesError(t: SessionTimes, now = Date.now()): string {
+  if (!Number.isFinite(t.startAt) || !Number.isFinite(t.endAt)) return 'Enter a start time and an end time.'
+  if (t.endAt <= t.startAt) return 'The end time must be after the start time.'
+  if (t.endAt - t.startAt > 16 * 3_600_000) return 'A session can be at most 16 hours long.'
+  if (t.endAt <= now) return 'The end time has already passed. Pick an end time later than now.'
+  return ''
+}
+
+/** "HH:MM" for <input type="time"> in local time. */
+export function timeInputValue(at: number): string {
+  const d = new Date(at)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+/** Combine today's local date with an "HH:MM" time input value (NaN if empty). */
+export function timeInputToMs(hhmm: string, day: Date = new Date()): number {
+  const [h, m] = hhmm.split(':').map(Number)
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return NaN
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m, 0, 0).getTime()
+}
+/** Default session: now until one hour from now. */
+export function defaultSessionTimes(now = Date.now()): SessionTimes {
+  return { startAt: now, endAt: now + 3_600_000 }
+}

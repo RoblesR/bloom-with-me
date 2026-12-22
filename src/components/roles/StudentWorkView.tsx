@@ -1,6 +1,7 @@
 import type { DailyWorkLog, StudentWork } from '../../lib/roles/types'
 import { REVIEW_LABEL, STAFF_ROLE_SHORT_LABEL } from '../../lib/roles/types'
-import { todayDateKey } from '../../lib/roles/work'
+import { SESSION_STATUS_LABEL, sessionActualEnd, sessionEnd, sessionStart, sessionStatus, todayDateKey } from '../../lib/roles/work'
+import { useNow } from '../../lib/roles/useNow'
 
 const SIGNAL: Record<string, string> = { 'no-response': 'No response', 'quick-exit': 'Tapped away fast', repeat: 'Repeated' }
 export const when = (t: number | null | undefined) =>
@@ -15,21 +16,39 @@ const formatDateKey = (dateKey: string) => {
   return new Date(y, m - 1, d).toLocaleDateString([], { month: 'short', day: 'numeric' })
 }
 
-const sessionTimeRange = (log: DailyWorkLog) => {
-  const first = timeOnly(log.firstConnectedAt)
-  const last = timeOnly(log.lastActiveAt)
-  return Math.abs(log.lastActiveAt - log.firstConnectedAt) >= 60_000 && first !== last
-    ? `${first} – ${last}`
-    : first
+/** "8:30 AM – 11:30 AM": scheduled start to the actual end (earlier if signed out / handed off early). */
+export const sessionTimeRange = (log: DailyWorkLog) => `${timeOnly(sessionStart(log))} – ${timeOnly(sessionActualEnd(log))}`
+
+function SessionRow({ log, now }: { log: DailyWorkLog; now: number }) {
+  const status = sessionStatus(log, now)
+  const scheduled = sessionEnd(log)
+  const actual = sessionActualEnd(log)
+  return (
+    <li className="roles-today-item">
+      <div className="row" style={{ gap: '.5rem', flexWrap: 'wrap' }}>
+        <strong>{log.staffDisplayName}</strong>
+        <span className={`roles-role-badge ${log.staffRole}`}>{STAFF_ROLE_SHORT_LABEL[log.staffRole]}</span>
+        <span className="roles-session-time">{sessionTimeRange(log)}</span>
+        <span className={`roles-session-status ${status}`}>{SESSION_STATUS_LABEL[status]}</span>
+      </div>
+      {(log.endReason === 'handoff' || log.endReason === 'manual') && actual < scheduled && (
+        <span className="muted" style={{ fontSize: '.85rem' }}>
+          {log.endReason === 'handoff' ? 'Handed off' : 'Signed out early'} at {timeOnly(actual)}{log.endNote ? ` · ${log.endNote}` : ''} (scheduled until {timeOnly(scheduled)})
+        </span>
+      )}
+    </li>
+  )
 }
 
-/** One child's work, read-only: daily BII/teacher log, tracing, weekly homework, confusion flags and staff reviews. */
+/** One child's work, read-only: daily BII/teacher session history, tracing, weekly homework, confusion flags and staff reviews. */
 export function StudentWorkView({ work, childName }: { work: StudentWork; childName?: string }) {
   const latest = work.reviews[0]
   const today = todayDateKey()
   const logs = work.dailyLogs ?? []
-  const todayLogs = logs.filter((l) => l.workDate === today)
-  const recentLogs = logs.filter((l) => l.workDate !== today).slice(0, 10)
+  const now = useNow()
+  const byStart = (a: DailyWorkLog, b: DailyWorkLog) => sessionStart(a) - sessionStart(b)
+  const todayLogs = logs.filter((l) => l.workDate === today).sort(byStart)
+  const recentLogs = logs.filter((l) => l.workDate !== today).slice(0, 20).sort((a, b) => b.workDate.localeCompare(a.workDate) || byStart(a, b))
   const headingLabel = childName ? `Who worked with ${childName} today` : 'Who worked with this student today'
 
   return (
@@ -38,15 +57,7 @@ export function StudentWorkView({ work, childName }: { work: StudentWork; childN
         <h3 id="w-today">🤝 {headingLabel}</h3>
         {todayLogs.length > 0 ? (
           <ul className="roles-today-list" aria-label="Staff who worked with this student today">
-            {todayLogs.map((log) => (
-              <li key={log.id} className="roles-today-item">
-                <div className="row" style={{ gap: '.5rem' }}>
-                  <strong>{log.staffDisplayName}</strong>
-                  <span className={`roles-role-badge ${log.staffRole}`}>{STAFF_ROLE_SHORT_LABEL[log.staffRole]}</span>
-                </div>
-                <span className="muted">{sessionTimeRange(log)}</span>
-              </li>
-            ))}
+            {todayLogs.map((log) => <SessionRow key={log.id} log={log} now={now} />)}
           </ul>
         ) : (
           <p className="muted" style={{ margin: 0 }}>No teacher or BII has connected today yet.</p>
@@ -59,7 +70,7 @@ export function StudentWorkView({ work, childName }: { work: StudentWork; childN
                 <li key={log.id}>
                   <strong>{formatDateKey(log.workDate)}</strong> · {log.staffDisplayName}{' '}
                   <span className={`roles-role-badge small ${log.staffRole}`}>{STAFF_ROLE_SHORT_LABEL[log.staffRole]}</span>{' '}
-                  · {sessionTimeRange(log)}
+                  · {sessionTimeRange(log)} · {SESSION_STATUS_LABEL[sessionStatus(log, now)]}
                 </li>
               ))}
             </ul>

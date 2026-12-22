@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { MemoryStore, getStore, setStore } from '../storage/store'
 import { LocalClassroom } from '../classroom/backend'
 import { LocalRoles, SupabaseRoles, type RolesClient } from './backend'
-import { canOpenStaff, normInviteCode, staffScope, summarizeWork, visibleStudents } from './work'
+import { canOpenStaff, normInviteCode, sessionActualEnd, sessionStatus, staffScope, summarizeWork, visibleStudents } from './work'
 import type { StaffMember, StudentRef } from './types'
 import { seedDemoClass } from './demoSeed'
 
@@ -222,73 +222,121 @@ describe('SupabaseRoles (mocked client)', () => {
   })
 })
 
-describe('Parent share codes & daily BII/teacher work log (LocalRoles)', () => {
+describe('Parent share codes & timed BII/teacher sessions (LocalRoles)', () => {
   beforeEach(() => setStore(new MemoryStore()))
+  const H = 3_600_000
 
-  it('lets a parent generate a multi-use code that both a teacher and a BII can redeem under their own profiles', async () => {
-    let user: string | null = 'parent-1'
-    let clock = Date.parse('2026-12-21T16:00:00Z')
-    const roles = new LocalRoles(() => user, { now: () => clock, demoIsAdmin: false })
+  async function setup() {
+    const state = { user: 'parent-1' as string | null, clock: new Date(2026, 11, 21, 8, 30).getTime() }
+    const roles = new LocalRoles(() => state.user, { now: () => state.clock, demoIsAdmin: false })
     const jayden = { ownerId: 'parent-1', childId: 'c_jayden', displayName: 'Jayden' }
-
     await getStore().set('roles:staff', [
       { userId: 'teacher-1', displayName: 'Ms. Morales', role: 'teacher', allClasses: false, classroomIds: [] },
       { userId: 'bii-1', displayName: 'Alex Rivera', role: 'bii', allClasses: false, classroomIds: [] },
-    ])
-
-    const share = await roles.createParentShareCode(jayden)
-    expect(share.code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/)
-    expect(await roles.listParentShareCodes()).toHaveLength(1)
-
-    // Non-staff user cannot connect with parent code
-    user = 'random-parent'
-    await expect(roles.connectWithParentCode(share.code, '2026-12-21')).rejects.toThrow(/Only staff, BII, or teacher/)
-
-    // Teacher connects using the code
-    user = 'teacher-1'
-    const tConn = await roles.connectWithParentCode(share.code.toLowerCase(), '2026-12-21')
-    expect(tConn).toMatchObject({ ownerId: 'parent-1', childId: 'c_jayden', displayName: 'Jayden', staffDisplayName: 'Ms. Morales', staffRole: 'teacher' })
-    expect((await roles.staffRoster()).map((s) => s.displayName)).toEqual(['Jayden'])
-
-    // BII connects using the SAME code 30 minutes later
-    clock += 30 * 60_000
-    user = 'bii-1'
-    const bConn = await roles.connectWithParentCode(share.code, '2026-12-21')
-    expect(bConn).toMatchObject({ ownerId: 'parent-1', childId: 'c_jayden', displayName: 'Jayden', staffDisplayName: 'Alex Rivera', staffRole: 'bii' })
-    expect((await roles.staffRoster()).map((s) => s.displayName)).toEqual(['Jayden'])
-
-    // BII reconnects later the same day: deduplicated per staff member per day, updates lastActiveAt
-    const firstBiiAt = clock
-    clock += 45 * 60_000
-    const updated = await roles.recordDailyWorkLog(jayden, '2026-12-21')
-    expect(updated.firstConnectedAt).toBe(firstBiiAt)
-    expect(updated.lastActiveAt).toBe(clock)
-
-    // Parent checks Jayden's work and sees both BII and teacher for today
-    user = 'parent-1'
-    const work = await roles.studentWork(jayden)
-    expect(work.dailyLogs).toHaveLength(2)
-    expect(work.dailyLogs.map((l) => [l.staffDisplayName, l.staffRole, l.workDate])).toEqual([
-      ['Alex Rivera', 'bii', '2026-12-21'],
-      ['Ms. Morales', 'teacher', '2026-12-21'],
-    ])
-
-    // Next day check-in creates a new day entry
-    clock += 24 * 3600_000
-    user = 'bii-1'
-    await roles.recordDailyWorkLog(jayden, '2026-12-22')
-    user = 'parent-1'
-    const logs = await roles.listDailyWorkLogs(jayden)
-    expect(logs).toHaveLength(3)
-    expect(logs[0]).toMatchObject({ workDate: '2026-12-22', staffDisplayName: 'Alex Rivera', staffRole: 'bii' })
-
-    // Revoking the share code blocks new connections
-    await roles.revokeParentShareCode(share.code)
-    await getStore().set('roles:staff', [
       { userId: 'bii-2', displayName: 'Sam Lee', role: 'bii', allClasses: false, classroomIds: [] },
     ])
-    user = 'bii-2'
-    await expect(roles.connectWithParentCode(share.code, '2026-12-22')).rejects.toThrow(/not valid or has expired/)
+    state.user = 'parent-1'
+    const share = await roles.createParentShareCode(jayden)
+    return { state, roles, jayden, share }
+  }
+
+  it('lets a parent generate a multi-use code that a teacher and BIIs redeem under their own profiles, with start/end times', async () => {
+    const { state, roles, jayden, share } = await setup()
+    expect(share.code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/)
+
+    state.user = 'random-parent'
+    await expect(roles.connectWithParentCode(share.code, '2026-12-21')).rejects.toThrow(/Only staff, BII, or teacher/)
+
+    // Teacher 8:30–9:30 (default +1 hour)
+    state.user = 'teacher-1'
+    const t0 = state.clock
+    const tConn = await roles.connectWithParentCode(share.code.toLowerCase(), '2026-12-21')
+    expect(tConn).toMatchObject({ displayName: 'Jayden', staffDisplayName: 'Ms. Morales', staffRole: 'teacher' })
+    expect((await roles.staffRoster()).map((s) => s.displayName)).toEqual(['Jayden'])
+
+    state.user = 'parent-1'
+    let logs = await roles.listDailyWorkLogs(jayden)
+    expect(logs).toHaveLength(1)
+    expect(logs[0]).toMatchObject({ staffDisplayName: 'Ms. Morales', sessionStartAt: t0, sessionEndAt: t0 + H, endedAt: null })
+    expect(sessionStatus(logs[0], state.clock)).toBe('active')
+  })
+
+  it('rejects an end time that is not after the start time', async () => {
+    const { state, roles, share } = await setup()
+    state.user = 'bii-1'
+    await expect(roles.connectWithParentCode(share.code, '2026-12-21', { startAt: state.clock + H, endAt: state.clock })).rejects.toThrow(/after the start time/)
+  })
+
+  it('signs a BII out automatically once the end time passes, and the same code works again the next day', async () => {
+    const { state, roles, share } = await setup()
+    state.user = 'bii-1'
+    await roles.connectWithParentCode(share.code, '2026-12-21', { startAt: state.clock, endAt: state.clock + 2 * H })
+    expect((await roles.staffRoster()).map((s) => s.displayName)).toEqual(['Jayden'])
+    state.clock += 2 * H + 60_000
+    expect((await roles.staffRoster()).map((s) => s.displayName)).toEqual([])
+    state.user = 'parent-1'
+    const [log] = await roles.listDailyWorkLogs({ ownerId: 'parent-1', childId: 'c_jayden' })
+    expect(sessionStatus(log, state.clock)).toBe('signed-out')
+
+    // Next day the same BII uses the same parent code again
+    state.clock += 20 * H
+    state.user = 'bii-1'
+    await roles.connectWithParentCode(share.code, '2026-12-22')
+    expect((await roles.staffRoster()).map((s) => s.displayName)).toEqual(['Jayden'])
+  })
+
+  it('ends a session early with "Sign out / Hand off" and a note', async () => {
+    const { state, roles, jayden, share } = await setup()
+    state.user = 'bii-1'
+    await roles.connectWithParentCode(share.code, '2026-12-21', { startAt: state.clock, endAt: state.clock + 3 * H })
+    const [mine] = await roles.listDailyWorkLogs(jayden)
+    state.clock += H
+    const ended = await roles.endDailyWorkSession(mine.id, 'Emergency handoff')
+    expect(ended).toMatchObject({ endedAt: state.clock, endReason: 'manual', endNote: 'Emergency handoff' })
+    expect(sessionStatus(ended, state.clock)).toBe('signed-out')
+    expect(sessionActualEnd(ended)).toBe(state.clock)
+    expect((await roles.staffRoster()).map((s) => s.displayName)).toEqual([])
+    // another staff member cannot end my session
+    state.user = 'bii-2'
+    await expect(roles.endDailyWorkSession(mine.id)).rejects.toThrow(/not found/)
+  })
+
+  it('hands off automatically when a second BII connects with the same code, and records every shift in order', async () => {
+    const { state, roles, jayden, share } = await setup()
+    const day = '2026-12-21'
+    const at = (h: number, m = 0) => new Date(2026, 11, 21, h, m).getTime()
+
+    state.user = 'bii-1'
+    await roles.connectWithParentCode(share.code, day, { startAt: at(8, 30), endAt: at(12, 30) })
+
+    // BII #2 arrives at 11:00 while BII #1 is still active (e.g. BII #1 had to leave suddenly)
+    state.clock = at(11)
+    state.user = 'bii-2'
+    await roles.connectWithParentCode(share.code, day, { startAt: at(11), endAt: at(14, 30) })
+    expect((await roles.staffRoster()).map((s) => s.displayName)).toEqual(['Jayden'])
+    state.user = 'bii-1'
+    expect((await roles.staffRoster()).map((s) => s.displayName)).toEqual([])
+
+    // BII #1 comes back for an afternoon shift after BII #2's session ends
+    state.clock = at(14, 45)
+    await roles.connectWithParentCode(share.code, day, { startAt: at(14, 45), endAt: at(16) })
+
+    state.user = 'parent-1'
+    const logs = (await roles.studentWork(jayden)).dailyLogs
+    expect(logs.map((l) => [l.staffDisplayName, l.sessionStartAt, sessionActualEnd(l), l.endReason])).toEqual([
+      ['Alex Rivera', at(14, 45), at(16), null],
+      ['Sam Lee', at(11), at(14, 30), null],
+      ['Alex Rivera', at(8, 30), at(11), 'handoff'],
+    ])
+    expect(logs[2].endNote).toBe('Handed off to Sam Lee')
+  })
+
+  it('revoking the share code blocks new connections', async () => {
+    const { state, roles, share } = await setup()
+    state.user = 'parent-1'
+    await roles.revokeParentShareCode(share.code)
+    state.user = 'bii-2'
+    await expect(roles.connectWithParentCode(share.code, '2026-12-21')).rejects.toThrow(/not valid or has expired/)
   })
 })
 
@@ -303,6 +351,7 @@ describe('Parent share codes & daily log (SupabaseRoles)', () => {
       classrooms: [],
       classroom_students: [],
       staff_student_connections: [{ owner_id: 'p1', child_id: 'c_j', display_name: 'Jayden', connected_at: '2026-12-21T16:00:00Z' }],
+      student_daily_work_logs: [{ id: 'log-1', owner_id: 'p1', child_id: 'c_j', work_date: '2026-12-21', staff_user_id: 'bii-1', staff_display_name: 'Alex Rivera', staff_role: 'bii', first_connected_at: new Date(Date.now() - 60_000).toISOString(), last_active_at: new Date().toISOString(), session_start_at: new Date(Date.now() - 60_000).toISOString(), session_end_at: new Date(Date.now() + 3_600_000).toISOString(), ended_at: null, end_reason: null, end_note: null }],
       parent_share_codes: { code: 'ABCD2345', owner_id: 'p1', child_id: 'c_j', display_name: 'Jayden', created_at: '2026-12-21T15:00:00Z', expires_at: '2027-01-04T15:00:00Z', revoked_at: null },
     })
     client.rpc = (fn: string, params?: Record<string, unknown>) => {
@@ -324,7 +373,11 @@ describe('Parent share codes & daily log (SupabaseRoles)', () => {
     expect(conn).toMatchObject({ ownerId: 'p1', childId: 'c_j', displayName: 'Jayden', staffDisplayName: 'Alex Rivera', staffRole: 'bii' })
     expect(rpcCalls[0]).toEqual({ fn: 'connect_with_parent_code', params: { p_code: 'ABCD2345', p_work_date: '2026-12-21' } })
 
-    const log = await sb.recordDailyWorkLog({ ownerId: 'p1', childId: 'c_j' }, '2026-12-21')
+    const s0 = Date.now(), s1 = s0 + 3_600_000
+    const log = await sb.recordDailyWorkLog({ ownerId: 'p1', childId: 'c_j' }, '2026-12-21', { startAt: s0, endAt: s1 })
+    expect(rpcCalls[1]).toEqual({ fn: 'record_daily_work_log', params: { p_owner_id: 'p1', p_child_id: 'c_j', p_work_date: '2026-12-21', p_session_start: new Date(s0).toISOString(), p_session_end: new Date(s1).toISOString() } })
+    await sb.endDailyWorkSession('log-1', 'Emergency handoff')
+    expect(rpcCalls[2]).toEqual({ fn: 'end_daily_work_session', params: { p_session_id: 'log-1', p_note: 'Emergency handoff' } })
     expect(log).toMatchObject({ id: 'log-1', workDate: '2026-12-21', staffDisplayName: 'Alex Rivera', staffRole: 'bii' })
 
     const roster = await sb.staffRoster()

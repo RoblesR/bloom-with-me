@@ -73,7 +73,18 @@ export interface DailyWorkLog {
   staffRole: StaffRole
   firstConnectedAt: number
   lastActiveAt: number
+  /** Scheduled start / end of this timed session. */
+  sessionStartAt: number
+  sessionEndAt: number
+  /** When the staff member ended early (End session / Sign out / hand-off), else null. */
+  endedAt: number | null
+  endReason: SessionEndReason | null
+  endNote: string | null
 }
+export type SessionEndReason = 'manual' | 'handoff' | 'replaced'
+
+/** Start/end times a BII or teacher picks for a session (epoch ms). */
+export interface SessionTimes { startAt: number; endAt: number }
 
 export type ReviewStatus = 'on-track' | 'needs-practice' | 'great-week'
 export const REVIEW_LABEL: Record<ReviewStatus, string> = { 'on-track': 'On track', 'needs-practice': 'Needs practice', 'great-week': 'Great week' }

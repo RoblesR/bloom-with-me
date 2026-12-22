@@ -61,3 +61,8 @@
 .roles-share-item { background: var(--cream); border-radius: 16px; padding: .75rem .9rem; display: flex; flex-direction: column; gap: .6rem; }
 .roles-share-actions { flex-wrap: wrap; gap: .45rem; }
 .roles-checkin-bar { justify-content: space-between; flex-wrap: wrap; align-items: center; }
+.roles-session-time { font-weight: 700; }
+.roles-session-status { display: inline-block; border-radius: 999px; padding: .1rem .6rem; font-size: .8rem; font-weight: 700; }
+.roles-session-status.active { background: var(--sage); color: #fff; }
+.roles-session-status.upcoming { background: var(--gold); color: var(--forest); }
+.roles-session-status.signed-out { background: var(--leaf); color: var(--forest); }
