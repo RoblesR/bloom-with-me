@@ -11,6 +11,7 @@ const SRC: Record<string, string> = { A: '09', B: '10', I: '18', S: '01', V: '04
 const WORD_CLIPS = ['SODA-POP', 'SODA']
 const boy = () => AVATAR_MANIFEST.clips.filter((c) => c.avatar?.avatarId === 'bloom-boy-cartoon')
 const girlReal = () => AVATAR_MANIFEST.clips.filter((c) => c.avatar?.avatarId === 'bloom-girl-real')
+const girlCartoon = () => AVATAR_MANIFEST.clips.filter((c) => c.avatar?.avatarId === 'bloom-girl-cartoon')
 const avatarSource = () => new CompositeSignSource([new ManifestSignSource({ version: 1, clips: [], wanted: [] }, 'real'), new ManifestSignSource(AVATAR_MANIFEST, 'avatar')])
 const videoGlosses = (steps: ReturnType<typeof toSteps>) => steps.filter((s) => s.kind === 'video').map((s) => (s as { clip: SignClip }).clip.gloss)
 
@@ -105,6 +106,30 @@ describe('cartoon-boy SODA POP word sign, made from Ricardo\'s filmed SODA POP c
       const clip = (plan.items[0] as { clip: SignClip }).clip
       expect(clip.videoUrl, phrase).toBe('/avatar-clips/SODA-POP-bloom-boy-cartoon.mp4')
       expect(clip.avatar?.avatarId).toBe('bloom-boy-cartoon')
+      expect(isPlayable(clip)).toBe(true)
+    }
+  })
+})
+
+describe('shipped cartoon-girl avatar letter and word clips', () => {
+  it('ships all 26 A-Z letters plus SODA-POP and SODA for bloom-girl-cartoon with head visible', async () => {
+    expect(new Set(girlCartoon().map((c) => c.gloss)).size).toBe(26 + WORD_CLIPS.length)
+    for (const l of LIVE) {
+      const c = girlCartoon().find((x) => x.gloss === 'FS-' + l)!
+      expect(c, l).toBeTruthy()
+      expect(c.videoUrl).toBe('/avatar-clips/' + l + '-bloom-girl-cartoon.mp4')
+      expect(c.avatar?.sourceClip).toBe('ricardo-hand-clips/' + SRC[l] + '-' + l + '.mp4')
+      expect(c.avatar?.showsHead, l).toBe(true)
+      expect(c.signer).toBe('Bloom Girl')
+    }
+    const planA = await planFingerspell('A', avatarSource(), 'ASL', { avatarId: 'bloom-girl-cartoon' })
+    expect(planA.items[0]).toMatchObject({ type: 'clip', clip: { avatar: { avatarId: 'bloom-girl-cartoon' } } })
+    for (const phrase of ['soda pop', 'Soda Pop', 'soda', 'SODA']) {
+      const plan = await planSigns(phrase, avatarSource(), 'ASL', { avatarId: 'bloom-girl-cartoon' })
+      expect(plan.items.map((i) => i.type), phrase).toEqual(['clip'])
+      const clip = (plan.items[0] as { clip: SignClip }).clip
+      expect(clip.videoUrl, phrase).toBe('/avatar-clips/SODA-POP-bloom-girl-cartoon.mp4')
+      expect(clip.avatar?.avatarId).toBe('bloom-girl-cartoon')
       expect(isPlayable(clip)).toBe(true)
     }
   })
