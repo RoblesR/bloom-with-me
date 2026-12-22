@@ -4,20 +4,20 @@
  * whole card rocking. Each clip is the card itself (640x640, muted, ~4 s) with only the character moving.
  */
 export const CARD_DANCE_CLIPS: Readonly<Record<string, string>> = {
-  APPLE: '/card-animations/apple-dance.mp4',
-  PEAS: '/card-animations/peas-dance.mp4',
-  DOG: '/card-animations/dog-dance.mp4',
-  CAT: '/card-animations/cat-dance.mp4',
-  SNAKE: '/card-animations/snake-dance.mp4',
+  APPLE: '/card-animations/apple-dance.mp4?v=d2',
+  PEAS: '/card-animations/peas-dance.mp4?v=d2',
+  DOG: '/card-animations/dog-dance.mp4?v=d2',
+  CAT: '/card-animations/cat-dance.mp4?v=d2',
+  SNAKE: '/card-animations/snake-dance.mp4?v=d2',
 }
 
 /** Still square card shown as the video poster (same cache-busting version as the built-in cards). */
 export const CARD_DANCE_POSTERS: Readonly<Record<string, string>> = {
-  APPLE: '/cards/apple-card.webp?v=sq1',
-  PEAS: '/cards/peas-card.webp?v=sq1',
-  DOG: '/cards/dog-card.webp?v=sq1',
-  CAT: '/cards/cat-card.webp?v=sq1',
-  SNAKE: '/cards/snake-card.webp?v=sq1',
+  APPLE: '/cards/apple-card.webp?v=sq2',
+  PEAS: '/cards/peas-card.webp?v=sq2',
+  DOG: '/cards/dog-card.webp?v=sq2',
+  CAT: '/cards/cat-card.webp?v=sq2',
+  SNAKE: '/cards/snake-card.webp?v=sq2',
 }
 
 /** How long a dance clip plays (clips are ~4 s). */

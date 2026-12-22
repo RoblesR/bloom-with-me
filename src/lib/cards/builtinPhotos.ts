@@ -378,7 +378,7 @@ const blobs = new Map<string, Promise<Blob | null>>()
 /** Download a built-in picture once per session. */
 export function builtinPhotoBlob(url: string): Promise<Blob | null> {
   if (!blobs.has(url)) {
-    blobs.set(url, (typeof fetch === 'function' ? fetch(url + (url.includes('?') ? '&' : '?') + 'v=sq1') : Promise.reject(new Error('no fetch')))
+    blobs.set(url, (typeof fetch === 'function' ? fetch(url + (url.includes('?') ? '&' : '?') + 'v=sq2') : Promise.reject(new Error('no fetch')))
       .then((r) => (r.ok ? r.blob() : null))
       .catch(() => null))
   }

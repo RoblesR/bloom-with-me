@@ -35,7 +35,7 @@ function ParentSlot({ child, role }: { child: ChildProfile; role: ParentRole }) 
       <strong>{who}</strong>
       {url
         ? <img src={url} alt={child.name + "'s " + who} width={96} height={96} style={{ objectFit: 'contain', borderRadius: 14, background: '#FFEBD2', border: '3px solid #C8922A' }} />
-        : <img src={role === 'mom' ? '/cards/mom-card.webp?v=sq1' : '/cards/dad-card.webp?v=sq1'} alt={'Default cartoon ' + who} width={96} height={164} style={{ objectFit: 'contain', borderRadius: 10 }} />}
+        : <img src={role === 'mom' ? '/cards/mom-card.webp?v=sq2' : '/cards/dad-card.webp?v=sq2'} alt={'Default cartoon ' + who} width={96} height={164} style={{ objectFit: 'contain', borderRadius: 10 }} />}
       <span className="muted small-print">{url ? child.name + "'s own " + who + ' photo' : 'Default cartoon ' + who}</span>
       <div className="row" style={{ justifyContent: 'center', flexWrap: 'wrap', gap: '.3rem' }}>
         <button type="button" className="btn small secondary" onClick={() => camera.current?.click()}>
