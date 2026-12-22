@@ -53,14 +53,13 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
   const [away, setAway] = useState(false)
   const location = useLocation()
   const morePanel = useRef<HTMLDivElement>(null)
-  // Swipe cues for the portrait top bar: soft edge fades show when more buttons are off to the left/right.
+  // Swipe cues for the top bar (portrait and landscape): soft edge fades show when more buttons are off to the left/right.
   const updateFades = useCallback(() => {
     const inner = bar.current?.querySelector<HTMLElement>('.topbar-inner') ?? null
     if (!inner) return
-    const portrait = typeof window !== 'undefined' && !!window.matchMedia?.('(orientation: portrait)').matches
     const max = inner.scrollWidth - inner.clientWidth
-    inner.classList.toggle('can-scroll-left', portrait && max > 2 && inner.scrollLeft > 2)
-    inner.classList.toggle('can-scroll-right', portrait && max > 2 && inner.scrollLeft < max - 2)
+    inner.classList.toggle('can-scroll-left', max > 2 && inner.scrollLeft > 2)
+    inner.classList.toggle('can-scroll-right', max > 2 && inner.scrollLeft < max - 2)
   }, [])
   useEffect(() => {
     const inner = bar.current?.querySelector<HTMLElement>('.topbar-inner') ?? null

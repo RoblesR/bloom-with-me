@@ -1233,47 +1233,58 @@ form.upload-form input[type="file"], form.upload-form > .btn {
 .card-dance-replay { position: absolute; right: .35rem; bottom: .35rem; z-index: 4; border: 2px solid #C8922A; background: rgba(255, 253, 248, .9); color: #1E4A32; border-radius: 999px; font-size: .72rem; font-weight: 700; line-height: 1; padding: .25rem .5rem; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
 .card-dance-replay:focus-visible { outline: 3px solid #C8922A; outline-offset: 2px; }
 
-/* Top bar swipe strip. Everywhere except portrait the wrapper is invisible to layout (display: contents),
-   so landscape and wide screens keep exactly the previous bar. */
+/* Top bar swipe strip. The wrapper is invisible to layout (display: contents). */
 .topbar-scroll { display: contents; }
 
-/* Portrait (phones and tablets), per Ricardo (Dec 21, 2026): the single slim row stays one row with the same buttons in
-   the same order, but the whole row is one left-aligned, horizontally swipeable strip. Every button keeps its natural
-   single-line width with comfortable padding, never squished into a circle or wrapped, and nothing is pinned on top of the
-   row (no sticky logo / language group covering buttons). scrollLeft 0 starts at the left edge with the logo and first
-   buttons fully visible. The More drop-down is a sibling of the scrolling row, so it is never clipped. */
-@media (orientation: portrait) {
-  .topbar-inner {
-    display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start;
-    overflow-x: auto; overflow-y: hidden;
-    touch-action: pan-x; -webkit-overflow-scrolling: touch; scrollbar-width: none; scroll-snap-type: none;
-  }
-  .topbar-inner::-webkit-scrollbar { display: none; }
-  .topbar-inner > *, .topbar-scroll > * { flex: 0 0 auto; scroll-snap-align: none; }
-  .topbar-inner .brand { position: static; }
-  .topbar-inner .app-nav { flex: 0 0 auto; flex-wrap: nowrap; }
-  .topbar-inner .nav-link { flex: 0 0 auto; white-space: nowrap; padding: 0 .8rem; }
-  .topbar-inner .topbar-tools {
-    flex: 0 0 auto; width: auto; max-width: none; min-width: max-content;
-    flex-wrap: nowrap; gap: .4rem; overflow: visible !important;
-  }
-  .topbar-inner .topbar-tools > * { flex: 0 0 auto; }
-  .topbar-inner .topbar-tools .row { flex: 0 0 auto; flex-wrap: nowrap; gap: .4rem; }
-  .topbar-inner .topbar-tools .btn,
-  .topbar-inner .topbar-tools a,
-  .topbar-inner .topbar-tools label,
-  .topbar-inner .topbar-tools .lesson-title {
-    flex: 0 0 auto; flex-shrink: 0; width: auto; max-width: none;
-    white-space: nowrap; overflow: visible;
-  }
-  .topbar-inner .topbar-tools .btn { padding-left: .85rem; padding-right: .85rem; }
-  .topbar-inner .topbar-tools select { flex: 0 0 auto; width: auto; max-width: none; }
-  .topbar-end { position: static; flex: 0 0 auto; margin-left: 0; flex-wrap: nowrap; }
-  .topbar-end > * { flex: 0 0 auto; }
-  .topbar-end .lang-picker { flex: 0 0 auto; flex-wrap: nowrap; }
-  .topbar-end .lang-chip, .topbar-end .btn, .topbar-end .topbar-more-btn { flex: 0 0 auto; flex-shrink: 0; white-space: nowrap; }
-  /* Swipe cues: soft edge fades on the row, shown only while more buttons are hidden on that side. */
-  .topbar-inner.can-scroll-right:not(.can-scroll-left) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-  .topbar-inner.can-scroll-left:not(.can-scroll-right) { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px); mask-image: linear-gradient(to right, transparent, #000 28px); }
-  .topbar-inner.can-scroll-left.can-scroll-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+/* Phones and tablets, portrait AND landscape, per Ricardo (Dec 21, 2026): the single slim row stays one row with the same
+   buttons in the same order, but the whole row is one left-aligned, horizontally swipeable strip. Every text button keeps its
+   natural single-line width with comfortable padding, never squished into a 44px circle or wrapped, and nothing is pinned on
+   top of the row (no sticky logo / language group covering buttons). scrollLeft 0 starts at the left edge with the logo and
+   first buttons fully visible. The More drop-down is a sibling of the scrolling row, so it is never clipped. */
+.topbar-inner {
+  display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start;
+  overflow-x: auto !important; overflow-y: hidden;
+  touch-action: pan-x; -webkit-overflow-scrolling: touch; scrollbar-width: none; scroll-snap-type: none;
 }
+.topbar-inner::-webkit-scrollbar { display: none; }
+.topbar-inner > *, .topbar-scroll > * { flex: 0 0 auto; scroll-snap-align: none; }
+.topbar-inner .brand { position: static; }
+.topbar-inner .app-nav { flex: 0 0 auto; flex-wrap: nowrap; }
+.topbar-inner .nav-link { flex: 0 0 auto; white-space: nowrap; }
+.topbar-inner .topbar-tools,
+.topbar-more-panel > .topbar-tools {
+  flex: 0 0 auto; width: auto; max-width: none; min-width: max-content;
+  flex-wrap: nowrap; overflow: visible !important;
+}
+.topbar-inner .topbar-tools > * { flex: 0 0 auto; flex-shrink: 0; }
+.topbar-inner .topbar-tools .row,
+.topbar-more-panel > .topbar-tools .row { flex: 0 0 auto; flex-wrap: nowrap; }
+.topbar-inner .topbar-tools .btn,
+.topbar-inner .topbar-tools a,
+.topbar-inner .topbar-tools label,
+.topbar-inner .topbar-tools .lesson-title,
+.topbar-more-panel > .topbar-tools .btn,
+.topbar-more-panel > .topbar-tools a {
+  flex: 0 0 auto; flex-shrink: 0; width: auto !important; min-width: max(44px, max-content); max-width: none;
+  white-space: nowrap; overflow: visible; border-radius: 9999px;
+}
+.topbar-inner .topbar-tools .btn,
+.topbar-more-panel > .topbar-tools .btn { padding-left: .85rem !important; padding-right: .85rem !important; }
+.topbar-inner .topbar-tools select,
+.topbar-more-panel > .topbar-tools select { flex: 0 0 auto; width: auto; max-width: none; }
+/* The parent's "Your own word" box: noticeably wider and easy to type into, a clean oval pill. */
+@media (orientation: portrait) {
+.topbar-inner .topbar-tools input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+.topbar-more-panel > .topbar-tools input:not([type="range"]):not([type="checkbox"]):not([type="radio"]) {
+  flex: 0 0 auto; width: 190px !important; min-width: 190px !important; max-width: none !important;
+  border-radius: 9999px; padding-left: .9rem; padding-right: .9rem;
+}
+}
+.topbar-end { position: static; flex: 0 0 auto; margin-left: 0; flex-wrap: nowrap; }
+.topbar-end > * { flex: 0 0 auto; }
+.topbar-end .lang-picker { flex: 0 0 auto; flex-wrap: nowrap; }
+.topbar-end .lang-chip, .topbar-end .btn, .topbar-end .topbar-more-btn { flex: 0 0 auto; flex-shrink: 0; white-space: nowrap; }
+/* Swipe cues: soft edge fades on the row, shown only while more buttons are hidden on that side. */
+.topbar-inner.can-scroll-right:not(.can-scroll-left) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+.topbar-inner.can-scroll-left:not(.can-scroll-right) { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px); mask-image: linear-gradient(to right, transparent, #000 28px); }
+.topbar-inner.can-scroll-left.can-scroll-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
