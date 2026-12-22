@@ -38,7 +38,8 @@ describe('shipped cartoon-boy avatar letter clips', () => {
       expect(c, l).toBeTruthy()
       // N carries a ?v=n3 cache-bust so tablets fetch the corrected N clip.
       // J carries a ?v=j2 cache-bust so tablets fetch the corrected J clip (pinky already out at the start).
-      const bust = l === 'N' ? '?v=n3' : l === 'J' ? '?v=j2' : ''
+      // K carries a ?v=k2 cache-bust so tablets fetch the corrected K clip (thumb clearly tucked between index and middle).
+      const bust = l === 'N' ? '?v=n3' : l === 'J' ? '?v=j2' : l === 'K' ? '?v=k2' : ''
       expect(c.videoUrl).toBe('/avatar-clips/' + l + '-bloom-boy-cartoon.mp4' + bust)
       expect(c.avatar?.sourceClip).toBe('ricardo-hand-clips/' + SRC[l] + '-' + l + '.mp4')
       expect(c.signer).toBe('Bloom Boy')
