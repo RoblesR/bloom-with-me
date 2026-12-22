@@ -42,7 +42,10 @@ export function Trace() {
   useEffect(() => { let alive = true; getDaySet(child?.id).then((d) => { if (alive) setDaySet(d.words) }).catch(() => {}); return () => { alive = false } }, [child?.id])
   const produce = useProduceWords()
   const produceList = produce.map((p) => p.word)
-  const extra = produce.filter((p) => !TRACE_WORDS.includes(p.word))
+  const extra = produce
+  // Each word once in the picker: a starter word that is also in a section (DOG, CAT in Animals) is listed in that section only.
+  const sectionWords = new Set([...produce.map((p) => p.word), ...ZOO_ANIMAL_WORDS])
+  const starterOnly = TRACE_WORDS.filter((w) => !sectionWords.has(w))
   // Parent Practice List: when it is running, step through the parent's own words (or the teacher's words + the parent's extras).
   const { list: mine, save: saveMine } = usePracticeList(child?.id)
   const [editor, setEditor] = useState(false)
@@ -60,9 +63,9 @@ export function Trace() {
       <TopBarTools>
         <label className="row" style={{ flexDirection: 'row' }}>
           <span>Word</span>
-          <select value={TRACE_WORDS.includes(word) || extra.some((p) => p.word === word) || ZOO_ANIMAL_WORDS.includes(word) ? word : ''} onChange={(e) => e.target.value && setWord(e.target.value)} aria-label="Pick a word">
-            {!TRACE_WORDS.includes(word) && !extra.some((p) => p.word === word) && !ZOO_ANIMAL_WORDS.includes(word) && <option value="">{shownWord(word)}</option>}
-            {TRACE_WORDS.map((w) => <option key={w} value={w}>{shownWord(w)}</option>)}
+          <select value={starterOnly.includes(word) || extra.some((p) => p.word === word) || ZOO_ANIMAL_WORDS.includes(word) ? word : ''} onChange={(e) => e.target.value && setWord(e.target.value)} aria-label="Pick a word">
+            {!starterOnly.includes(word) && !extra.some((p) => p.word === word) && !ZOO_ANIMAL_WORDS.includes(word) && <option value="">{shownWord(word)}</option>}
+            {starterOnly.map((w) => <option key={w} value={w}>{shownWord(w)}</option>)}
             {(['fruits', 'vegetables'] as const).map((g) => extra.some((p) => p.group === g) && (
               <optgroup key={g} label={g === 'fruits' ? 'Fruits' : 'Vegetables'}>
                 {extra.filter((p) => p.group === g).map((p) => <option key={p.word} value={p.word}>{shownWord(p.word)}</option>)}

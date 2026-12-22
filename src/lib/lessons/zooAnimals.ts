@@ -17,7 +17,8 @@ export const ZOO_GROUPS: readonly { id: ZooGroup; label: string }[] = [
 ]
 
 export const ZOO_ANIMALS: readonly ZooAnimalWord[] = [
-  // Animals (9)
+  // Animals (10)
+  { word: 'CAT', group: 'animals' },
   { word: 'GORILLA', group: 'animals' },
   { word: 'TIGER', group: 'animals' },
   { word: 'JAGUAR', group: 'animals' },

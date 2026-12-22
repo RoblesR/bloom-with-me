@@ -16,12 +16,15 @@ export function useWordGroups(): { id: string; label: string; words: string[] }[
   return useMemo(() => {
     const food = [...new Set(FOOD_ITEMS.filter((f) => f.group === 'fast' || f.group === 'home' || f.group === 'candy').map((f) => up(f.text)))]
     const zoo = (g: string) => ZOO_ANIMALS.filter((a) => a.group === g).map((a) => a.word)
-    return [
-      { id: 'starter', label: 'Starter words', words: STARTER_WORDS },
+    const groups = [
       { id: 'produce', label: 'Fruits & Vegetables', words: [...new Set(produce.map((p) => up(p.word)))] },
       { id: 'food', label: 'Foods & Drinks', words: food },
       ...ZOO_GROUPS.map((g) => ({ id: g.id, label: g.label, words: zoo(g.id) })),
     ]
+    // Each word once: a starter word that has its own section (APPLE in Fruits, WATER in Foods & Drinks, DOG and CAT in Animals)
+    // is listed there only, not again under Starter words.
+    const inSection = new Set(groups.flatMap((g) => g.words))
+    return [{ id: 'starter', label: 'Starter words', words: STARTER_WORDS.filter((w) => !inSection.has(w)) }, ...groups]
   }, [produce])
 }
 

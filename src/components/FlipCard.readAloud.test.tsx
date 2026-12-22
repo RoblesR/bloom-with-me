@@ -124,3 +124,18 @@ describe('ELEPHANT card back reads its definition aloud', () => {
     expect(litE()).toEqual([])
   })
 })
+
+describe('CAT card back reads its definition aloud', () => {
+  const CAT_DEF = 'A furry pet that purrs and says meow.'
+  it('flipping CAT speaks its kid-friendly definition and highlights each word in turn', () => {
+    render(<FlipCard text="CAT"><p>front</p></FlipCard>)
+    fireEvent.click(screen.getByRole('button', { name: 'Flip the cat card' }))
+    settle()
+    expect(spoken.map((u) => u.text)).toEqual([CAT_DEF])
+    expect(screen.getAllByTestId('flip-word').map((e) => e.textContent)).toEqual(['A', 'furry', 'pet', 'that', 'purrs', 'and', 'says', 'meow.'])
+    const u = spoken[0]
+    act(() => { u.onboundary?.({ name: 'word', charIndex: CAT_DEF.indexOf(' purrs') + 1 }) })
+    expect(screen.getAllByTestId('flip-word').filter((e) => e.classList.contains('is-spoken')).map((e) => e.textContent)).toEqual(['purrs'])
+    act(() => { u.onend?.() })
+  })
+})

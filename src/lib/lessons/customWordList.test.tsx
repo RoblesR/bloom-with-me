@@ -146,3 +146,24 @@ describe('teacher assignment stays intact while parents add extras', () => {
     expect((await getWeeklyAssignments(monday)).plan.all.map((i) => i.value)).toEqual(['CAT', 'DOG'])
   })
 })
+
+describe('each word is listed once', () => {
+  const dupes = (xs: (string | null)[]) => { const seen = new Set<string>(); return xs.filter((x): x is string => !!x).filter((x) => (seen.has(x) ? true : (seen.add(x), false))) }
+  it('Trace & sign word picker lists WATER, APPLE, DOG and CAT only once', async () => {
+    mount(<Layout nav={[]}><Trace /></Layout>, '/trace?word=WATER')
+    const picker = await screen.findByRole('combobox', { name: 'Pick a word' })
+    const opts = within(picker).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)
+    expect(dupes(opts)).toEqual([])
+    for (const w of ['WATER', 'APPLE', 'DOG', 'CAT']) expect(opts.filter((o) => o === w), w).toHaveLength(1)
+    expect(within(picker).getByRole('group', { name: 'Animals' }).contains(within(picker).getByRole('option', { name: 'CAT' }))).toBe(true)
+  })
+  it('parent word list shows WATER, APPLE, DOG and CAT only once, in their own sections', async () => {
+    mount(<Layout nav={[]}><Trace /></Layout>, '/trace?word=WATER')
+    tap(await screen.findByTestId('open-practice-list'))
+    const editor = await screen.findByTestId('practice-list-editor')
+    const labels = within(editor).getAllByRole('button').map((b) => b.textContent?.replace(/^[+✓] /, '') ?? '')
+    for (const w of ['WATER', 'APPLE', 'DOG', 'CAT']) expect(labels.filter((l) => l === w), w).toHaveLength(1)
+    expect(within(within(editor).getByRole('group', { name: 'Foods & Drinks words' })).getByRole('button', { name: '+ WATER' })).toBeInTheDocument()
+    expect(within(within(editor).getByRole('group', { name: 'Animals words' })).getByRole('button', { name: '+ CAT' })).toBeInTheDocument()
+  })
+})

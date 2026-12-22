@@ -5,7 +5,7 @@ describe('built-in card pictures', () => {
   it('DOG has the built-in Frenchie picture; other words do not', () => {
     expect(builtinPhotoUrl('DOG')).toBe('/cards/dog-card.webp')
     expect(builtinPhotoUrl('dog')).toBe('/cards/dog-card.webp')
-    expect(builtinPhotoUrl('CAT')).toBeUndefined()
+    expect(builtinPhotoUrl('CAT')).toBe('/cards/cat-card.webp')
     expect(builtinPhotoUrl('HOT DOG')).toBe('/cards/hot-dog-card.webp')
   })
   it('a Talk board sentence about a dog gets the DOG picture; hot dog gets the HOT DOG picture', () => {
@@ -120,6 +120,7 @@ describe('LA Zoo built-in flashcards (Animals, Birds, Reptiles & Amphibians)', (
     ['KANGAROO', 'kangaroos', '/cards/kangaroo-card.webp'],
     ['SLOTH', 'sloths', '/cards/sloth-card.webp'],
     ['ELEPHANT', 'elephants', '/cards/elephant-card.webp'],
+    ['CAT', 'cats', '/cards/cat-card.webp'],
     ['PENGUIN', 'penguins', '/cards/penguin-card.webp'],
     ['FLAMINGO', 'flamingos', '/cards/flamingo-card.webp'],
     ['OSTRICH', 'ostriches', '/cards/ostrich-card.webp'],

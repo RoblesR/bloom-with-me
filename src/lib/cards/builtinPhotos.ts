@@ -26,6 +26,9 @@
  * clean warm cream card layout as DOG, with gorilla, monkey (with curling tail), chimpanzee (no tail), and orangutan as
  * distinct cards.
  *
+ * CAT (Dec 21, 2026): an adorable orange tabby kitten, sitting upright and facing straight forward with a happy smile, as a cute
+ * 3D-animated cartoon on the same clean warm cream card as DOG, per Ricardo. The plural CATS finds the same picture.
+ *
  * FRUITS (Dec 21, 2026): apricot, cherry, kiwi, melon, peach, plum, raspberry, strawberry, tangerine and watermelon, each a
  * smiling 3D-animated cartoon fruit character with white gloves and sneakers on the same theater stage as BLUEBERRY and
  * GRAPES, in the same printed-card layout, per Ricardo. Plurals (apricots, cherries, kiwis, melons, peaches, plums,
@@ -33,6 +36,7 @@
  * whole words match, so WATERMELON and WATERMELONS get the watermelon picture.
  */
 const DOG = '/cards/dog-card.webp'
+const CAT = '/cards/cat-card.webp'
 const BLUEBERRY = '/cards/blueberry-card.webp'
 const GRAPES = '/cards/grapes-card.webp'
 const CARROT = '/cards/carrot-card.webp'
@@ -96,6 +100,8 @@ const DAD = '/cards/dad-card.webp'
 
 export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   DOG,
+  CAT,
+  CATS: CAT,
   MOM,
   MOMMY: MOM,
   MAMA: MOM,
