@@ -1,15 +1,72 @@
-import type { StudentWork } from '../../lib/roles/types'
-import { REVIEW_LABEL } from '../../lib/roles/types'
+import type { DailyWorkLog, StudentWork } from '../../lib/roles/types'
+import { REVIEW_LABEL, STAFF_ROLE_SHORT_LABEL } from '../../lib/roles/types'
+import { todayDateKey } from '../../lib/roles/work'
 
 const SIGNAL: Record<string, string> = { 'no-response': 'No response', 'quick-exit': 'Tapped away fast', repeat: 'Repeated' }
 export const when = (t: number | null | undefined) =>
   t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—'
 
-/** One child's work, read-only: tracing, weekly homework, confusion flags and staff reviews. */
-export function StudentWorkView({ work }: { work: StudentWork }) {
+const timeOnly = (t: number) =>
+  new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+
+const formatDateKey = (dateKey: string) => {
+  const [y, m, d] = dateKey.split('-').map(Number)
+  if (!y || !m || !d) return dateKey
+  return new Date(y, m - 1, d).toLocaleDateString([], { month: 'short', day: 'numeric' })
+}
+
+const sessionTimeRange = (log: DailyWorkLog) => {
+  const first = timeOnly(log.firstConnectedAt)
+  const last = timeOnly(log.lastActiveAt)
+  return Math.abs(log.lastActiveAt - log.firstConnectedAt) >= 60_000 && first !== last
+    ? `${first} – ${last}`
+    : first
+}
+
+/** One child's work, read-only: daily BII/teacher log, tracing, weekly homework, confusion flags and staff reviews. */
+export function StudentWorkView({ work, childName }: { work: StudentWork; childName?: string }) {
   const latest = work.reviews[0]
+  const today = todayDateKey()
+  const logs = work.dailyLogs ?? []
+  const todayLogs = logs.filter((l) => l.workDate === today)
+  const recentLogs = logs.filter((l) => l.workDate !== today).slice(0, 10)
+  const headingLabel = childName ? `Who worked with ${childName} today` : 'Who worked with this student today'
+
   return (
     <div className="roles-work">
+      <section className="card stack roles-panel roles-panel-wide" aria-labelledby="w-today">
+        <h3 id="w-today">🤝 {headingLabel}</h3>
+        {todayLogs.length > 0 ? (
+          <ul className="roles-today-list" aria-label="Staff who worked with this student today">
+            {todayLogs.map((log) => (
+              <li key={log.id} className="roles-today-item">
+                <div className="row" style={{ gap: '.5rem' }}>
+                  <strong>{log.staffDisplayName}</strong>
+                  <span className={`roles-role-badge ${log.staffRole}`}>{STAFF_ROLE_SHORT_LABEL[log.staffRole]}</span>
+                </div>
+                <span className="muted">{sessionTimeRange(log)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted" style={{ margin: 0 }}>No teacher or BII has connected today yet.</p>
+        )}
+        {recentLogs.length > 0 && (
+          <div className="stack" style={{ gap: '.35rem' }}>
+            <strong className="muted" style={{ fontSize: '.9rem' }}>Recent days</strong>
+            <ul className="roles-history">
+              {recentLogs.map((log) => (
+                <li key={log.id}>
+                  <strong>{formatDateKey(log.workDate)}</strong> · {log.staffDisplayName}{' '}
+                  <span className={`roles-role-badge small ${log.staffRole}`}>{STAFF_ROLE_SHORT_LABEL[log.staffRole]}</span>{' '}
+                  · {sessionTimeRange(log)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+
       <section className="card stack roles-panel" aria-labelledby="w-tracing">
         <h3 id="w-tracing">✍️ Tracing</h3>
         <div className="roles-stats">

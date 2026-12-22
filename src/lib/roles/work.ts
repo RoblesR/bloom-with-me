@@ -1,13 +1,22 @@
 import type { ConfusionEvent } from '../confusion/confusion'
 import type { TracingEvent } from '../progress/tracing'
 import type { WeekPlan, WeekProgress } from '../lessons/lessons'
-import type { HomeworkWeek, Review, StaffMember, StudentRef, StudentWork, WorkRow } from './types'
+import type { DailyWorkLog, HomeworkWeek, Review, StaffMember, StudentRef, StudentWork, WorkRow } from './types'
+
+/** Local calendar date key in YYYY-MM-DD format. */
+export function todayDateKey(at: Date | number = Date.now()): string {
+  const d = typeof at === 'number' ? new Date(at) : at
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
 
 /**
  * Turn one child's synced rows into the summary staff and parents see. Pure, and strict about the child:
  * rows for any other child are ignored even if they were returned.
  */
-export function summarizeWork(childId: string, rows: WorkRow[], reviews: Review[] = []): StudentWork {
+export function summarizeWork(childId: string, rows: WorkRow[], reviews: Review[] = [], dailyLogs: DailyWorkLog[] = []): StudentWork {
   const tracingPrefix = `tracing:${childId}:`
   const tracing = rows.filter((r) => r.key.startsWith(tracingPrefix) && r.value).map((r) => r.value as TracingEvent)
     .filter((e) => e && (e.kind === 'letter' || e.kind === 'word')).sort((a, b) => a.timestamp - b.timestamp)
@@ -38,11 +47,13 @@ export function summarizeWork(childId: string, rows: WorkRow[], reviews: Review[
     .sort((a, b) => b.week - a.week)
 
   const lastActive = Math.max(tracingLast ?? 0, confusion[0]?.timestamp ?? 0) || null
+  const sortedLogs = [...dailyLogs].sort((a, b) => b.workDate.localeCompare(a.workDate) || b.lastActiveAt - a.lastActiveAt)
   return {
     tracing: { letters, words, distinctWords, lastAt: tracingLast, recent: tracing.slice(-8).reverse().map((e) => ({ kind: e.kind, value: e.value, at: e.timestamp })) },
     homework,
     confusion: { total: confusion.length, bySignal, recent: confusion.slice(0, 8) },
     reviews: [...reviews].sort((a, b) => b.at - a.at),
+    dailyLogs: sortedLogs,
     lastActive,
   }
 }

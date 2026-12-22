@@ -1,14 +1,14 @@
 import { getStore, uid } from '../storage/store'
 import type { Classroom, RosterStudent } from '../classroom/types'
-import { canOpenStaff, normInviteCode, INVITE_RE, staffScope, summarizeWork, visibleStudents } from './work'
-import type { Invite, MyRoles, ParentLink, Review, ReviewStatus, StaffMember, StaffRole, StudentRef, StudentWork, WorkRow } from './types'
+import { canOpenStaff, normInviteCode, INVITE_RE, staffScope, studentKey, summarizeWork, todayDateKey, visibleStudents } from './work'
+import type { DailyWorkLog, Invite, MyRoles, ParentLink, ParentShareCode, Review, ReviewStatus, StaffConnection, StaffMember, StaffRole, StudentRef, StudentWork, WorkRow } from './types'
 
 export interface RolesBackend {
   readonly mode: 'demo' | 'supabase'
   myRoles(): Promise<MyRoles>
   // staff
   staffClassrooms(): Promise<{ id: string; name: string }[]>
-  /** Consented students in this staff member's classes (empty for non-staff). */
+  /** Consented students in this staff member's classes plus students connected via parent share codes (empty for non-staff). */
   staffRoster(): Promise<StudentRef[]>
   studentWork(s: StudentRef): Promise<StudentWork>
   markReviewed(s: StudentRef, status: ReviewStatus): Promise<void>
@@ -19,6 +19,13 @@ export interface RolesBackend {
   redeemInvite(code: string): Promise<ParentLink>
   myLinks(): Promise<ParentLink[]>
   unlink(l: Pick<StudentRef, 'ownerId' | 'childId'>): Promise<void>
+  // parent-generated share codes (parent -> teacher & BII) + daily staff work log
+  createParentShareCode(child: Pick<StudentRef, 'ownerId' | 'childId' | 'displayName'>): Promise<ParentShareCode>
+  listParentShareCodes(): Promise<ParentShareCode[]>
+  revokeParentShareCode(code: string): Promise<void>
+  connectWithParentCode(code: string, workDate?: string): Promise<StaffConnection>
+  recordDailyWorkLog(s: Pick<StudentRef, 'ownerId' | 'childId'>, workDate?: string): Promise<DailyWorkLog>
+  listDailyWorkLogs(s: Pick<StudentRef, 'ownerId' | 'childId'>): Promise<DailyWorkLog[]>
   // admin
   listStaff(): Promise<StaffMember[]>
   addStaff(input: { email: string; displayName: string; role: StaffRole; allClasses: boolean; classroomIds: string[] }): Promise<void>
@@ -28,13 +35,17 @@ export interface RolesBackend {
 
 const day = 86_400_000
 export const INVITE_DAYS = 14
+export const PARENT_CODE_ROOM_ID = '__parent_code__'
 const makeCode = () => Array.from({ length: 8 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('')
 const BAD_CODE = "That link code is not valid or has expired. Ask your child's teacher for a new one."
+const BAD_PARENT_CODE = 'That parent share code is not valid or has expired. Ask the parent for a new one.'
 
 /* ───────────────────────── Demo (this device only) ───────────────────────── */
 
 interface LocalInvite extends Invite { createdBy: string; redeemedBy: string | null }
 interface LocalLink extends ParentLink { parentUserId: string }
+interface LocalShareCode extends ParentShareCode { parentUserId: string }
+interface LocalStaffConnection extends StaffConnection { shareCode: string; connectedByParentId: string }
 
 /**
  * Demo mode (no Supabase): everything stays on this device. Like the classroom demo, any signed-in grown-up
@@ -55,6 +66,9 @@ export class LocalRoles implements RolesBackend {
   private staffList() { return this.get<StaffMember[]>('roles:staff', []) }
   private invites() { return this.get<LocalInvite[]>('roles:invites', []) }
   private links() { return this.get<LocalLink[]>('roles:links', []) }
+  private shareCodes() { return this.get<LocalShareCode[]>('roles:parent-share-codes', []) }
+  private connections() { return this.get<LocalStaffConnection[]>('roles:staff-connections', []) }
+  private dailyLogsAll() { return this.get<DailyWorkLog[]>('roles:daily-work-logs', []) }
   private reviews(s: Pick<StudentRef, 'ownerId' | 'childId'>) { return this.get<Review[]>(`roles:reviews:${s.ownerId}:${s.childId}`, []) }
 
   /** Demo: the listed staff record if there is one, else a demo all-classes staff record. */
@@ -68,14 +82,21 @@ export class LocalRoles implements RolesBackend {
     const me = this.userId(); if (!me) return new Set<string>()
     return staffScope(me, await this.meAsStaff(), this.demoIsAdmin, await this.rooms())
   }
+  private async staffConnectedTo(me: string, s: Pick<StudentRef, 'ownerId' | 'childId'>) {
+    return (await this.connections()).some((c) => c.staffUserId === me && c.ownerId === s.ownerId && c.childId === s.childId)
+  }
   private async assertStaffSees(s: Pick<StudentRef, 'ownerId' | 'childId'>) {
-    const ok = visibleStudents(await this.scope(), await this.students()).some((x) => x.parentId === s.ownerId && x.childId === s.childId)
-    if (!ok) throw new Error('This student is not in your classes.')
+    const me = this.me()
+    const inClass = visibleStudents(await this.scope(), await this.students()).some((x) => x.parentId === s.ownerId && x.childId === s.childId)
+    if (inClass) return
+    if (await this.staffConnectedTo(me, s)) return
+    throw new Error('This student is not in your classes.')
   }
   private async assertCanView(s: Pick<StudentRef, 'ownerId' | 'childId'>) {
     const me = this.me()
     if (s.ownerId === me) return
     if ((await this.links()).some((l) => l.parentUserId === me && l.ownerId === s.ownerId && l.childId === s.childId)) return
+    if ((await this.shareCodes()).some((c) => c.parentUserId === me && c.ownerId === s.ownerId && c.childId === s.childId)) return
     await this.assertStaffSees(s)
   }
 
@@ -91,10 +112,21 @@ export class LocalRoles implements RolesBackend {
   async staffRoster() {
     const roles = await this.myRoles()
     if (!canOpenStaff(roles)) return []
+    const me = this.me()
     const rooms = await this.rooms()
-    return visibleStudents(await this.scope(), await this.students()).map((s) => ({
-      ownerId: s.parentId, childId: s.childId, displayName: s.displayName, classroomId: s.classroomId, classroomName: rooms.find((r) => r.id === s.classroomId)?.name,
+    const fromClass: StudentRef[] = visibleStudents(await this.scope(), await this.students()).map((s) => ({
+      ownerId: s.parentId, childId: s.childId, displayName: s.displayName,
+      classroomId: s.classroomId, classroomName: rooms.find((r) => r.id === s.classroomId)?.name,
     }))
+    const seen = new Set(fromClass.map(studentKey))
+    const fromCodes: StudentRef[] = (await this.connections())
+      .filter((c) => c.staffUserId === me && !seen.has(studentKey(c)))
+      .map((c) => ({
+        ownerId: c.ownerId, childId: c.childId, displayName: c.displayName,
+        classroomId: PARENT_CODE_ROOM_ID, classroomName: 'Parent code',
+        connectionSource: 'parent-code',
+      }))
+    return [...fromClass, ...fromCodes]
   }
   async studentWork(s: StudentRef) {
     await this.assertCanView(s)
@@ -104,7 +136,8 @@ export class LocalRoles implements RolesBackend {
       ...(await store.keys('confusion:')), ...(await store.keys('lessons:week:')),
     ]
     const rows: WorkRow[] = await Promise.all(keys.map(async (key) => ({ key, value: await store.get(key) })))
-    return summarizeWork(s.childId, rows.filter((r) => r.value != null), await this.reviews(s))
+    const logs = (await this.dailyLogsAll()).filter((l) => l.ownerId === s.ownerId && l.childId === s.childId)
+    return summarizeWork(s.childId, rows.filter((r) => r.value != null), await this.reviews(s), logs)
   }
   async markReviewed(s: StudentRef, status: ReviewStatus) {
     await this.assertStaffSees(s)
@@ -149,11 +182,117 @@ export class LocalRoles implements RolesBackend {
     const me = this.me()
     await getStore().set('roles:links', (await this.links()).filter((x) => !(x.parentUserId === me && x.ownerId === l.ownerId && x.childId === l.childId)))
   }
+
+  async createParentShareCode(child: Pick<StudentRef, 'ownerId' | 'childId' | 'displayName'>): Promise<ParentShareCode> {
+    const me = this.me()
+    const name = child.displayName.trim().slice(0, 40)
+    if (!name) throw new Error('Enter your child’s name first.')
+    const linked = (await this.links()).some((l) => l.parentUserId === me && l.ownerId === child.ownerId && l.childId === child.childId)
+    if (child.ownerId !== me && !linked) throw new Error('You can only create a share code for your own or linked child.')
+    const now = this.now()
+    const sc: LocalShareCode = {
+      code: makeCode(),
+      parentUserId: me,
+      ownerId: child.ownerId,
+      childId: child.childId,
+      displayName: name,
+      createdAt: now,
+      expiresAt: now + INVITE_DAYS * day,
+      revokedAt: null,
+    }
+    await getStore().set('roles:parent-share-codes', [sc, ...(await this.shareCodes())])
+    return stripShare(sc)
+  }
+  async listParentShareCodes(): Promise<ParentShareCode[]> {
+    const me = this.userId(); if (!me) return []
+    return (await this.shareCodes())
+      .filter((c) => c.parentUserId === me || c.ownerId === me)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map(stripShare)
+  }
+  async revokeParentShareCode(code: string): Promise<void> {
+    const me = this.me()
+    const c = normInviteCode(code)
+    const all = await this.shareCodes()
+    await getStore().set('roles:parent-share-codes', all.map((x) =>
+      x.code === c && (x.parentUserId === me || x.ownerId === me || this.demoIsAdmin)
+        ? { ...x, revokedAt: this.now() }
+        : x,
+    ))
+  }
+  private async upsertDailyLog(s: Pick<StudentRef, 'ownerId' | 'childId'>, staff: StaffMember, workDate: string): Promise<DailyWorkLog> {
+    const now = this.now()
+    const all = await this.dailyLogsAll()
+    const idx = all.findIndex((l) => l.ownerId === s.ownerId && l.childId === s.childId && l.staffUserId === staff.userId && l.workDate === workDate)
+    const staffName = staff.displayName.trim() || 'Bloom team'
+    if (idx >= 0) {
+      const updated: DailyWorkLog = { ...all[idx], staffDisplayName: staffName, staffRole: staff.role, lastActiveAt: now }
+      const next = [...all]; next[idx] = updated
+      await getStore().set('roles:daily-work-logs', next)
+      return updated
+    }
+    const created: DailyWorkLog = {
+      id: uid('dwl_'),
+      ownerId: s.ownerId,
+      childId: s.childId,
+      workDate,
+      staffUserId: staff.userId,
+      staffDisplayName: staffName,
+      staffRole: staff.role,
+      firstConnectedAt: now,
+      lastActiveAt: now,
+    }
+    await getStore().set('roles:daily-work-logs', [created, ...all])
+    return created
+  }
+  async connectWithParentCode(code: string, workDate = todayDateKey(this.now())): Promise<StaffConnection> {
+    const me = this.me()
+    const staff = await this.meAsStaff()
+    if (!staff) throw new Error('Only staff, BII, or teacher accounts can connect with a parent code.')
+    const c = normInviteCode(code)
+    if (!INVITE_RE.test(c)) throw new Error(BAD_PARENT_CODE)
+    const sc = (await this.shareCodes()).find((x) => x.code === c)
+    if (!sc || sc.revokedAt || sc.expiresAt < this.now()) throw new Error(BAD_PARENT_CODE)
+    const now = this.now()
+    const staffName = staff.displayName.trim() || 'Bloom team'
+    const conn: LocalStaffConnection = {
+      ownerId: sc.ownerId,
+      childId: sc.childId,
+      displayName: sc.displayName,
+      classroomId: PARENT_CODE_ROOM_ID,
+      classroomName: 'Parent code',
+      connectionSource: 'parent-code',
+      staffUserId: me,
+      staffDisplayName: staffName,
+      staffRole: staff.role,
+      connectedAt: now,
+      shareCode: sc.code,
+      connectedByParentId: sc.parentUserId,
+    }
+    const existing = (await this.connections()).filter((x) => !(x.staffUserId === me && x.ownerId === sc.ownerId && x.childId === sc.childId))
+    await getStore().set('roles:staff-connections', [conn, ...existing])
+    await this.upsertDailyLog(sc, staff, workDate)
+    const { shareCode: _sc, connectedByParentId: _cp, ...pub } = conn; void _sc; void _cp
+    return pub
+  }
+  async recordDailyWorkLog(s: Pick<StudentRef, 'ownerId' | 'childId'>, workDate = todayDateKey(this.now())): Promise<DailyWorkLog> {
+    await this.assertStaffSees(s)
+    const staff = await this.meAsStaff()
+    if (!staff) throw new Error('Only staff, BII, or teacher accounts can log work.')
+    return this.upsertDailyLog(s, staff, workDate)
+  }
+  async listDailyWorkLogs(s: Pick<StudentRef, 'ownerId' | 'childId'>): Promise<DailyWorkLog[]> {
+    await this.assertCanView(s)
+    return (await this.dailyLogsAll())
+      .filter((l) => l.ownerId === s.ownerId && l.childId === s.childId)
+      .sort((a, b) => b.workDate.localeCompare(a.workDate) || b.lastActiveAt - a.lastActiveAt)
+  }
+
   async listStaff() { this.assertAdmin(); return this.staffList() }
   async addStaff(input: { email: string; displayName: string; role: StaffRole; allClasses: boolean; classroomIds: string[] }) {
     this.assertAdmin()
     const email = input.email.trim().toLowerCase()
-    if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Enter the staff member\u2019s email.')
+    if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Enter the staff member’s email.')
     const list = (await this.staffList()).filter((s) => s.email !== email)
     await getStore().set('roles:staff', [...list, { userId: `demo:${email}`, email, displayName: input.displayName.trim().slice(0, 80), role: input.role, allClasses: input.allClasses, classroomIds: input.allClasses ? [] : input.classroomIds }])
   }
@@ -166,6 +305,7 @@ export class LocalRoles implements RolesBackend {
 }
 
 const strip = ({ createdBy: _c, redeemedBy: _r, ...i }: LocalInvite): Invite => { void _c; void _r; return i }
+const stripShare = ({ parentUserId: _p, ...c }: LocalShareCode): ParentShareCode => { void _p; return c }
 
 /* ───────────────────────── Supabase ───────────────────────── */
 
@@ -183,10 +323,13 @@ export interface RolesQuery<T = unknown> extends Res<T> {
   maybeSingle(): RolesQuery<T>
 }
 /** The slice of supabase-js used here (so tests can pass a fake). */
-export interface RolesClient { from(table: string): RolesQuery<any> } // eslint-disable-line @typescript-eslint/no-explicit-any
+export interface RolesClient {
+  from(table: string): RolesQuery<any> // eslint-disable-line @typescript-eslint/no-explicit-any
+  rpc?(fn: string, params?: Record<string, unknown>): Res<any> // eslint-disable-line @typescript-eslint/no-explicit-any
+}
 
-const ok = <T,>(r: { data: T | null; error: { message: string; code?: string } | null }): T => {
-  if (r.error) throw new Error(r.error.code === '22023' ? BAD_CODE : r.error.message)
+const ok = <T,>(r: { data: T | null; error: { message: string; code?: string } | null }, badCodeMsg = BAD_CODE): T => {
+  if (r.error) throw new Error(r.error.code === '22023' ? badCodeMsg : r.error.message)
   return r.data as T
 }
 // PostgREST LIKE: escape the LIKE wildcards inside a child id.
@@ -195,8 +338,24 @@ const likeEsc = (s: string) => s.replace(/[\\%_]/g, (m) => `\\${m}`)
 interface StaffRow { user_id: string; display_name: string | null; role: StaffRole; all_classes: boolean }
 interface InviteRow { code: string; owner_id: string; child_id: string; display_name: string; expires_at: string; redeemed_at: string | null }
 interface LinkRow { owner_id: string; child_id: string; display_name: string; created_at: string }
+interface ShareCodeRow { code: string; owner_id: string; child_id: string; display_name: string; created_at: string; expires_at: string; revoked_at: string | null }
+interface ConnectionRow { owner_id: string; child_id: string; display_name: string; staff_user_id: string; staff_display_name: string; staff_role: StaffRole; connected_at: string }
+interface DailyLogRow { id: string; owner_id: string; child_id: string; work_date: string; staff_user_id: string; staff_display_name: string; staff_role: StaffRole; first_connected_at: string; last_active_at: string }
+
 const toInvite = (r: InviteRow): Invite => ({ code: r.code, ownerId: r.owner_id, childId: r.child_id, displayName: r.display_name, expiresAt: Date.parse(r.expires_at), redeemedAt: r.redeemed_at ? Date.parse(r.redeemed_at) : null })
 const toLink = (r: LinkRow): ParentLink => ({ ownerId: r.owner_id, childId: r.child_id, displayName: r.display_name, linkedAt: Date.parse(r.created_at) })
+const toShareCode = (r: ShareCodeRow): ParentShareCode => ({ code: r.code, ownerId: r.owner_id, childId: r.child_id, displayName: r.display_name, createdAt: Date.parse(r.created_at), expiresAt: Date.parse(r.expires_at), revokedAt: r.revoked_at ? Date.parse(r.revoked_at) : null })
+const toConnection = (r: ConnectionRow): StaffConnection => ({
+  ownerId: r.owner_id, childId: r.child_id, displayName: r.display_name,
+  classroomId: PARENT_CODE_ROOM_ID, classroomName: 'Parent code', connectionSource: 'parent-code',
+  staffUserId: r.staff_user_id, staffDisplayName: r.staff_display_name, staffRole: r.staff_role,
+  connectedAt: Date.parse(r.connected_at),
+})
+const toDailyLog = (r: DailyLogRow): DailyWorkLog => ({
+  id: r.id, ownerId: r.owner_id, childId: r.child_id, workDate: r.work_date,
+  staffUserId: r.staff_user_id, staffDisplayName: r.staff_display_name, staffRole: r.staff_role,
+  firstConnectedAt: Date.parse(r.first_connected_at), lastActiveAt: Date.parse(r.last_active_at),
+})
 
 /** Every rule here is also enforced by row-level security (supabase/migrations/*_roles.sql); the app only asks. */
 export class SupabaseRoles implements RolesBackend {
@@ -227,32 +386,47 @@ export class SupabaseRoles implements RolesBackend {
     return ok<{ id: string; name: string }[]>(await this.db.from('classrooms').select('id,name').order('name')) ?? []
   }
   async staffRoster() {
-    this.me()
+    const me = this.me()
     const roles = await this.myRoles()
     if (!canOpenStaff(roles)) return []
-    const rooms = await this.staffClassrooms()
+    const [rooms, classRowsRes, connRowsRes] = await Promise.all([
+      this.staffClassrooms(),
+      this.db.from('classroom_students').select('classroom_id,child_id,parent_id,display_name').eq('parent_consent', true).order('display_name'),
+      this.db.from('staff_student_connections').select('owner_id,child_id,display_name,connected_at').eq('staff_user_id', me).order('connected_at', { ascending: false }),
+    ])
     // Classes this person teaches are in scope only if they are staff; RLS already returns just the scope.
     const scope = new Set(rooms.map((r) => r.id))
-    const rows = ok<{ classroom_id: string; child_id: string; parent_id: string; display_name: string }[]>(
-      await this.db.from('classroom_students').select('classroom_id,child_id,parent_id,display_name').eq('parent_consent', true).order('display_name'),
-    ) ?? []
-    return rows.filter((r) => scope.has(r.classroom_id)).map((r) => ({
-      ownerId: r.parent_id, childId: r.child_id, displayName: r.display_name, classroomId: r.classroom_id, classroomName: rooms.find((x) => x.id === r.classroom_id)?.name,
+    const classRows = ok<{ classroom_id: string; child_id: string; parent_id: string; display_name: string }[] | null>(classRowsRes) ?? []
+    const fromClass: StudentRef[] = classRows.filter((r) => scope.has(r.classroom_id)).map((r) => ({
+      ownerId: r.parent_id, childId: r.child_id, displayName: r.display_name,
+      classroomId: r.classroom_id, classroomName: rooms.find((x) => x.id === r.classroom_id)?.name,
     }))
+    const seen = new Set(fromClass.map(studentKey))
+    const connRows = ok<{ owner_id: string; child_id: string; display_name: string; connected_at: string }[] | null>(connRowsRes) ?? []
+    const fromCodes: StudentRef[] = connRows
+      .filter((r) => !seen.has(studentKey({ ownerId: r.owner_id, childId: r.child_id })))
+      .map((r) => ({
+        ownerId: r.owner_id, childId: r.child_id, displayName: r.display_name,
+        classroomId: PARENT_CODE_ROOM_ID, classroomName: 'Parent code',
+        connectionSource: 'parent-code',
+      }))
+    return [...fromClass, ...fromCodes]
   }
   async studentWork(s: StudentRef) {
     const q = () => this.db.from('family_kv').select('key,value').eq('parent_id', s.ownerId).eq('deleted', false)
-    const [tracing, progress, confusion, plans, reviews] = await Promise.all([
+    const [tracing, progress, confusion, plans, reviews, logs] = await Promise.all([
       q().like('key', `tracing:${likeEsc(s.childId)}:%`),
       q().eq('key', `lessons:progress:${s.childId}`),
       q().like('key', 'confusion:%'),
       q().like('key', 'lessons:week:%'),
       this.db.from('student_reviews').select('id,status,reviewer_name,reviewed_at').eq('owner_id', s.ownerId).eq('child_id', s.childId).order('reviewed_at', { ascending: false }),
+      this.db.from('student_daily_work_logs').select('id,owner_id,child_id,work_date,staff_user_id,staff_display_name,staff_role,first_connected_at,last_active_at').eq('owner_id', s.ownerId).eq('child_id', s.childId).order('work_date', { ascending: false }).order('last_active_at', { ascending: false }),
     ])
     const rows = [tracing, progress, confusion, plans].flatMap((r) => ok<WorkRow[] | null>(r) ?? [])
     const rv = (ok<{ id: string; status: ReviewStatus; reviewer_name: string | null; reviewed_at: string }[] | null>(reviews) ?? [])
       .map((r) => ({ id: r.id, status: r.status, reviewerName: r.reviewer_name ?? 'Bloom team', at: Date.parse(r.reviewed_at) }))
-    return summarizeWork(s.childId, rows, rv)
+    const dl = (ok<DailyLogRow[] | null>(logs) ?? []).map(toDailyLog)
+    return summarizeWork(s.childId, rows, rv, dl)
   }
   async markReviewed(s: StudentRef, status: ReviewStatus) {
     ok(await this.db.from('student_reviews').insert({ owner_id: s.ownerId, child_id: s.childId, status }))
@@ -283,6 +457,65 @@ export class SupabaseRoles implements RolesBackend {
   async unlink(l: Pick<StudentRef, 'ownerId' | 'childId'>) {
     ok(await this.db.from('parent_links').delete().eq('parent_user_id', this.me()).eq('owner_id', l.ownerId).eq('child_id', l.childId))
   }
+
+  async createParentShareCode(child: Pick<StudentRef, 'ownerId' | 'childId' | 'displayName'>): Promise<ParentShareCode> {
+    this.me()
+    const name = child.displayName.trim().slice(0, 40)
+    if (!name) throw new Error('Enter your child’s name first.')
+    return toShareCode(ok<ShareCodeRow>(
+      await this.db.from('parent_share_codes')
+        .insert({ owner_id: child.ownerId, child_id: child.childId, display_name: name })
+        .select('code,owner_id,child_id,display_name,created_at,expires_at,revoked_at')
+        .single(),
+    ))
+  }
+  async listParentShareCodes(): Promise<ParentShareCode[]> {
+    const me = this.userId(); if (!me) return []
+    return (ok<ShareCodeRow[] | null>(
+      await this.db.from('parent_share_codes')
+        .select('code,owner_id,child_id,display_name,created_at,expires_at,revoked_at')
+        .eq('parent_user_id', me)
+        .order('created_at', { ascending: false }),
+    ) ?? []).map(toShareCode)
+  }
+  async revokeParentShareCode(code: string): Promise<void> {
+    this.me()
+    ok(await this.db.from('parent_share_codes').update({ revoked_at: new Date().toISOString() }).eq('code', normInviteCode(code)))
+  }
+  async connectWithParentCode(code: string, workDate = todayDateKey()): Promise<StaffConnection> {
+    this.me()
+    const c = normInviteCode(code)
+    if (!INVITE_RE.test(c)) throw new Error(BAD_PARENT_CODE)
+    if (!this.db.rpc) throw new Error('Parent code connection requires Supabase RPC support.')
+    const rows = ok<ConnectionRow[] | ConnectionRow>(
+      await this.db.rpc('connect_with_parent_code', { p_code: c, p_work_date: workDate }),
+      BAD_PARENT_CODE,
+    )
+    const row = Array.isArray(rows) ? rows[0] : rows
+    if (!row) throw new Error(BAD_PARENT_CODE)
+    return toConnection(row)
+  }
+  async recordDailyWorkLog(s: Pick<StudentRef, 'ownerId' | 'childId'>, workDate = todayDateKey()): Promise<DailyWorkLog> {
+    this.me()
+    if (!this.db.rpc) throw new Error('Daily work logging requires Supabase RPC support.')
+    const rows = ok<DailyLogRow[] | DailyLogRow>(
+      await this.db.rpc('record_daily_work_log', { p_owner_id: s.ownerId, p_child_id: s.childId, p_work_date: workDate }),
+    )
+    const row = Array.isArray(rows) ? rows[0] : rows
+    if (!row) throw new Error('Could not record daily work log.')
+    return toDailyLog(row)
+  }
+  async listDailyWorkLogs(s: Pick<StudentRef, 'ownerId' | 'childId'>): Promise<DailyWorkLog[]> {
+    return (ok<DailyLogRow[] | null>(
+      await this.db.from('student_daily_work_logs')
+        .select('id,owner_id,child_id,work_date,staff_user_id,staff_display_name,staff_role,first_connected_at,last_active_at')
+        .eq('owner_id', s.ownerId)
+        .eq('child_id', s.childId)
+        .order('work_date', { ascending: false })
+        .order('last_active_at', { ascending: false }),
+    ) ?? []).map(toDailyLog)
+  }
+
   async listStaff() {
     const rows = ok<StaffRow[] | null>(await this.db.from('staff_members').select('user_id,display_name,role,all_classes').order('created_at')) ?? []
     if (!rows.length) return []

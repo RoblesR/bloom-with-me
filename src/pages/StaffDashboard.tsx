@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { roles as defaultBackend } from '../lib/cloud/cloud'
 import type { RolesBackend } from '../lib/roles/backend'
-import { INVITE_DAYS } from '../lib/roles/backend'
-import { canOpenStaff, studentKey } from '../lib/roles/work'
-import { REVIEW_LABEL, STAFF_ROLE_LABEL, type Invite, type MyRoles, type ReviewStatus, type StaffMember, type StaffRole, type StudentRef, type StudentWork } from '../lib/roles/types'
+import { INVITE_DAYS, PARENT_CODE_ROOM_ID } from '../lib/roles/backend'
+import { canOpenStaff, studentKey, todayDateKey } from '../lib/roles/work'
+import { REVIEW_LABEL, STAFF_ROLE_LABEL, STAFF_ROLE_SHORT_LABEL, type Invite, type MyRoles, type ReviewStatus, type StaffMember, type StaffRole, type StudentRef, type StudentWork } from '../lib/roles/types'
 import { StudentWorkView, when } from '../components/roles/StudentWorkView'
 import { seedDemoClass } from '../lib/roles/demoSeed'
 import { useSession } from '../lib/auth/Session'
@@ -12,7 +12,7 @@ import './roles.css'
 
 const initials = (n: string) => n.trim().split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase()
 
-/** Staff (BII, teachers, staff): roster across their classes, per-student drill-down and review. Admins also manage staff. */
+/** Staff (BII, teachers, staff): roster across their classes & parent-code connections, per-student drill-down and review. Admins also manage staff. */
 export function StaffDashboard({ backend = defaultBackend }: { backend?: RolesBackend }) {
   const { parent } = useSession()
   const [me, setMe] = useState<MyRoles | null>(null)
@@ -21,6 +21,9 @@ export function StaffDashboard({ backend = defaultBackend }: { backend?: RolesBa
   const [work, setWork] = useState<Record<string, StudentWork>>({})
   const [room, setRoom] = useState('all')
   const [query, setQuery] = useState('')
+  const [parentCode, setParentCode] = useState('')
+  const [connecting, setConnecting] = useState(false)
+  const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [params, setParams] = useSearchParams()
   const selectedKey = params.get('student')
@@ -37,8 +40,10 @@ export function StaffDashboard({ backend = defaultBackend }: { backend?: RolesBa
   }, [backend])
   useEffect(() => { load() }, [load, parent?.id])
 
+  const hasParentCodeStudents = roster.some((s) => s.classroomId === PARENT_CODE_ROOM_ID)
   const shown = useMemo(() => roster.filter((s) => (room === 'all' || s.classroomId === room) && s.displayName.toLowerCase().includes(query.trim().toLowerCase())), [roster, room, query])
   const selected = roster.find((s) => studentKey(s) === selectedKey) ?? null
+  const today = todayDateKey()
 
   if (!me) return <p>Checking your staff access…</p>
   if (!canOpenStaff(me)) return (
@@ -63,17 +68,46 @@ export function StaffDashboard({ backend = defaultBackend }: { backend?: RolesBa
       </div>
       {backend.mode === 'demo' && (
         <div className="notice stack" role="status">
-          <p style={{ margin: 0 }}>Demo mode: this dashboard reads children on this device only. With Supabase, only accounts a Bloom admin made staff can open it, and they see only consented students in their classes.</p>
+          <p style={{ margin: 0 }}>Demo mode: this dashboard reads children on this device only. With Supabase, only accounts a Bloom admin made staff can open it, and they see only consented students in their classes or connected with a parent code.</p>
           {parent && <div><button type="button" className="btn small secondary" onClick={async () => { await seedDemoClass(parent.id); load() }}>Load a sample class</button></div>}
         </div>
       )}
       {error && <p role="alert" className="roles-error">{error}</p>}
+      {notice && <p role="status" className="roles-ok">{notice}</p>}
+
+      <section className="card stack" aria-labelledby="connect-parent-code-h">
+        <h2 id="connect-parent-code-h" style={{ margin: 0 }}>Connect to a student with a parent code</h2>
+        <p style={{ margin: 0 }}>
+          Enter the 8-character code a parent generated on <em>My child's progress</em> to connect under your own profile and log that you worked with the student today.
+        </p>
+        <form className="row" onSubmit={async (e) => {
+          e.preventDefault(); setError(''); setNotice(''); setConnecting(true)
+          try {
+            const conn = await backend.connectWithParentCode(parentCode, todayDateKey())
+            setParentCode('')
+            setNotice(`Connected with ${conn.displayName} under your profile (${conn.staffDisplayName} · ${STAFF_ROLE_SHORT_LABEL[conn.staffRole]}) and logged today's session.`)
+            await load()
+          } catch (err) {
+            setError((err as Error).message)
+          } finally {
+            setConnecting(false)
+          }
+        }}>
+          <label>Parent share code
+            <input value={parentCode} onChange={(e) => setParentCode(e.target.value)} placeholder="e.g. K7Q2MXPA" autoCapitalize="characters" autoComplete="off" maxLength={12} />
+          </label>
+          <button className="btn" type="submit" disabled={connecting || parentCode.replace(/[\s-]/g, '').length < 8}>
+            {connecting ? 'Connecting…' : 'Connect'}
+          </button>
+        </form>
+      </section>
 
       <div className="card row roles-filters">
         <label className="row" style={{ flexDirection: 'row' }}>Class
           <select value={room} onChange={(e) => setRoom(e.target.value)}>
-            <option value="all">All my classes ({roster.length})</option>
+            <option value="all">All my students ({roster.length})</option>
             {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            {hasParentCodeStudents && <option value={PARENT_CODE_ROOM_ID}>Connected via parent code</option>}
           </select>
         </label>
         <label className="row" style={{ flexDirection: 'row' }}><span className="sr-only">Find a student</span>
@@ -82,15 +116,16 @@ export function StaffDashboard({ backend = defaultBackend }: { backend?: RolesBa
       </div>
 
       {shown.length === 0 ? (
-        <div className="card"><p className="muted" style={{ margin: 0 }}>No students yet. Students appear here once their parent adds them to one of your classes and gives consent.</p></div>
+        <div className="card"><p className="muted" style={{ margin: 0 }}>No students yet. Students appear here once their parent adds them to one of your classes with consent or shares a parent code with you.</p></div>
       ) : (
         <ul className="roles-roster" aria-label="Students">
           {shown.map((s) => {
             const w = work[studentKey(s)]
             const thisWeek = w?.homework[0]
             const review = w?.reviews[0]
+            const todayStaff = (w?.dailyLogs ?? []).filter((l) => l.workDate === today)
             return (
-              <li key={`${s.classroomId}-${studentKey(s)}`}>
+              <li key={`${s.classroomId ?? 'direct'}-${studentKey(s)}`}>
                 <button type="button" className="roles-student" onClick={() => { params.set('student', studentKey(s)); setParams(params) }} aria-label={`Open ${s.displayName}'s work`}>
                   <span className="roles-avatar" aria-hidden="true">{initials(s.displayName)}</span>
                   <span className="roles-student-main">
@@ -103,6 +138,11 @@ export function StaffDashboard({ backend = defaultBackend }: { backend?: RolesBa
                     <span title="Homework cards this week">📝 {thisWeek ? `${thisWeek.done}${thisWeek.total ? `/${thisWeek.total}` : ''}` : '0'}</span>
                     <span title="Confusion flags" className={w?.confusion.total ? 'flagged' : ''}>🚩 {w?.confusion.total ?? 0}</span>
                   </span>
+                  {todayStaff.length > 0 && (
+                    <span className="roles-student-today">
+                      🤝 Today: {todayStaff.map((l) => `${l.staffDisplayName} (${STAFF_ROLE_SHORT_LABEL[l.staffRole]})`).join(', ')}
+                    </span>
+                  )}
                   <span className="roles-student-foot">
                     {review ? <span className={`roles-status ${review.status}`}>{REVIEW_LABEL[review.status]}</span> : <span className="roles-status none">Not reviewed</span>}
                     <span className="muted">Active {when(w?.lastActive)}</span>
@@ -123,17 +163,43 @@ function StudentDetail({ backend, student, onBack }: { backend: RolesBackend; st
   const [work, setWork] = useState<StudentWork | null>(null)
   const [invites, setInvites] = useState<Invite[]>([])
   const [linked, setLinked] = useState(0)
+  const [checkingIn, setCheckingIn] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+
   const load = useCallback(async () => {
     try {
       const [w, inv, n] = await Promise.all([backend.studentWork(student), backend.listInvites(student), backend.linkedParentCount(student)])
       setWork(w); setInvites(inv); setLinked(n)
     } catch (e) { setError((e as Error).message) }
   }, [backend, student])
-  useEffect(() => { load() }, [load])
+
+  // Automatically record today's daily work log when a BII or teacher opens this student.
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      try {
+        await backend.recordDailyWorkLog(student, todayDateKey())
+      } catch { /* non-blocking if user only has read access */ }
+      if (alive) await load()
+    })()
+    return () => { alive = false }
+  }, [backend, student, load])
+
   const review = async (s: ReviewStatus) => {
     try { await backend.markReviewed(student, s); setNotice(`Marked “${REVIEW_LABEL[s]}”.`); load() } catch (e) { setError((e as Error).message) }
+  }
+  const checkInToday = async () => {
+    setError(''); setCheckingIn(true)
+    try {
+      const log = await backend.recordDailyWorkLog(student, todayDateKey())
+      setNotice(`Checked in as working with ${student.displayName} today (${log.staffDisplayName} · ${STAFF_ROLE_SHORT_LABEL[log.staffRole]}).`)
+      await load()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setCheckingIn(false)
+    }
   }
   const [now] = useState(() => Date.now())
   const active = invites.filter((i) => !i.redeemedAt && i.expiresAt > now)
@@ -153,14 +219,21 @@ function StudentDetail({ backend, student, onBack }: { backend: RolesBackend; st
       {error && <p role="alert" className="roles-error">{error}</p>}
       {notice && <p role="status" className="roles-ok">{notice}</p>}
 
+      <div className="card row roles-checkin-bar">
+        <span>🤝 Working with <strong>{student.displayName}</strong> today</span>
+        <button type="button" className="btn small" disabled={checkingIn} onClick={checkInToday}>
+          {checkingIn ? 'Logging…' : `Working with ${student.displayName} today`}
+        </button>
+      </div>
+
       <div className="card row roles-review-bar" role="group" aria-label="Mark this week">
         <strong>Mark this week:</strong>
-        {(Object.keys(REVIEW_LABEL) as ReviewStatus[]).map((s) => (
-          <button key={s} type="button" className={`btn small ${s === 'needs-practice' ? 'secondary' : ''} roles-review-${s}`} onClick={() => review(s)}>{REVIEW_LABEL[s]}</button>
+        {(['great-week', 'on-track', 'needs-practice'] as ReviewStatus[]).map((s) => (
+          <button key={s} type="button" className={`btn small secondary roles-review-${s}`} onClick={() => review(s)}>{REVIEW_LABEL[s]}</button>
         ))}
       </div>
 
-      {work ? <StudentWorkView work={work} /> : <p>Loading {student.displayName}'s work…</p>}
+      {work ? <StudentWorkView work={work} childName={student.displayName} /> : <p>Loading {student.displayName}'s work…</p>}
 
       <section className="card stack" aria-labelledby="p-access">
         <h3 id="p-access" style={{ margin: 0 }}>👪 Parent access</h3>

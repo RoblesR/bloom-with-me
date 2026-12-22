@@ -221,3 +221,113 @@ describe('SupabaseRoles (mocked client)', () => {
     await expect(new SupabaseRoles(client, () => 'admin').addStaff({ email: 'new@school.org', displayName: '', role: 'teacher', allClasses: true, classroomIds: [] })).rejects.toThrow(/sign in once/)
   })
 })
+
+describe('Parent share codes & daily BII/teacher work log (LocalRoles)', () => {
+  beforeEach(() => setStore(new MemoryStore()))
+
+  it('lets a parent generate a multi-use code that both a teacher and a BII can redeem under their own profiles', async () => {
+    let user: string | null = 'parent-1'
+    let clock = Date.parse('2026-12-21T16:00:00Z')
+    const roles = new LocalRoles(() => user, { now: () => clock, demoIsAdmin: false })
+    const jayden = { ownerId: 'parent-1', childId: 'c_jayden', displayName: 'Jayden' }
+
+    await getStore().set('roles:staff', [
+      { userId: 'teacher-1', displayName: 'Ms. Morales', role: 'teacher', allClasses: false, classroomIds: [] },
+      { userId: 'bii-1', displayName: 'Alex Rivera', role: 'bii', allClasses: false, classroomIds: [] },
+    ])
+
+    const share = await roles.createParentShareCode(jayden)
+    expect(share.code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/)
+    expect(await roles.listParentShareCodes()).toHaveLength(1)
+
+    // Non-staff user cannot connect with parent code
+    user = 'random-parent'
+    await expect(roles.connectWithParentCode(share.code, '2026-12-21')).rejects.toThrow(/Only staff, BII, or teacher/)
+
+    // Teacher connects using the code
+    user = 'teacher-1'
+    const tConn = await roles.connectWithParentCode(share.code.toLowerCase(), '2026-12-21')
+    expect(tConn).toMatchObject({ ownerId: 'parent-1', childId: 'c_jayden', displayName: 'Jayden', staffDisplayName: 'Ms. Morales', staffRole: 'teacher' })
+    expect((await roles.staffRoster()).map((s) => s.displayName)).toEqual(['Jayden'])
+
+    // BII connects using the SAME code 30 minutes later
+    clock += 30 * 60_000
+    user = 'bii-1'
+    const bConn = await roles.connectWithParentCode(share.code, '2026-12-21')
+    expect(bConn).toMatchObject({ ownerId: 'parent-1', childId: 'c_jayden', displayName: 'Jayden', staffDisplayName: 'Alex Rivera', staffRole: 'bii' })
+    expect((await roles.staffRoster()).map((s) => s.displayName)).toEqual(['Jayden'])
+
+    // BII reconnects later the same day: deduplicated per staff member per day, updates lastActiveAt
+    const firstBiiAt = clock
+    clock += 45 * 60_000
+    const updated = await roles.recordDailyWorkLog(jayden, '2026-12-21')
+    expect(updated.firstConnectedAt).toBe(firstBiiAt)
+    expect(updated.lastActiveAt).toBe(clock)
+
+    // Parent checks Jayden's work and sees both BII and teacher for today
+    user = 'parent-1'
+    const work = await roles.studentWork(jayden)
+    expect(work.dailyLogs).toHaveLength(2)
+    expect(work.dailyLogs.map((l) => [l.staffDisplayName, l.staffRole, l.workDate])).toEqual([
+      ['Alex Rivera', 'bii', '2026-12-21'],
+      ['Ms. Morales', 'teacher', '2026-12-21'],
+    ])
+
+    // Next day check-in creates a new day entry
+    clock += 24 * 3600_000
+    user = 'bii-1'
+    await roles.recordDailyWorkLog(jayden, '2026-12-22')
+    user = 'parent-1'
+    const logs = await roles.listDailyWorkLogs(jayden)
+    expect(logs).toHaveLength(3)
+    expect(logs[0]).toMatchObject({ workDate: '2026-12-22', staffDisplayName: 'Alex Rivera', staffRole: 'bii' })
+
+    // Revoking the share code blocks new connections
+    await roles.revokeParentShareCode(share.code)
+    await getStore().set('roles:staff', [
+      { userId: 'bii-2', displayName: 'Sam Lee', role: 'bii', allClasses: false, classroomIds: [] },
+    ])
+    user = 'bii-2'
+    await expect(roles.connectWithParentCode(share.code, '2026-12-22')).rejects.toThrow(/not valid or has expired/)
+  })
+})
+
+describe('Parent share codes & daily log (SupabaseRoles)', () => {
+  it('calls connect_with_parent_code and record_daily_work_log RPCs and merges parent-code students into roster', async () => {
+    const rpcCalls: { fn: string; params: unknown }[] = []
+    const { client } = fakeClient({
+      staff_members: { user_id: 'bii-1', display_name: 'Alex Rivera', role: 'bii', all_classes: false },
+      admins: null,
+      parent_links: [],
+      staff_classrooms: [],
+      classrooms: [],
+      classroom_students: [],
+      staff_student_connections: [{ owner_id: 'p1', child_id: 'c_j', display_name: 'Jayden', connected_at: '2026-12-21T16:00:00Z' }],
+      parent_share_codes: { code: 'ABCD2345', owner_id: 'p1', child_id: 'c_j', display_name: 'Jayden', created_at: '2026-12-21T15:00:00Z', expires_at: '2027-01-04T15:00:00Z', revoked_at: null },
+    })
+    client.rpc = (fn: string, params?: Record<string, unknown>) => {
+      rpcCalls.push({ fn, params })
+      if (fn === 'connect_with_parent_code') {
+        return Promise.resolve({
+          data: [{ owner_id: 'p1', child_id: 'c_j', display_name: 'Jayden', staff_user_id: 'bii-1', staff_display_name: 'Alex Rivera', staff_role: 'bii', connected_at: '2026-12-21T16:00:00Z' }],
+          error: null,
+        })
+      }
+      return Promise.resolve({
+        data: [{ id: 'log-1', owner_id: 'p1', child_id: 'c_j', work_date: '2026-12-21', staff_user_id: 'bii-1', staff_display_name: 'Alex Rivera', staff_role: 'bii', first_connected_at: '2026-12-21T16:00:00Z', last_active_at: '2026-12-21T16:30:00Z' }],
+        error: null,
+      })
+    }
+
+    const sb = new SupabaseRoles(client, () => 'bii-1')
+    const conn = await sb.connectWithParentCode('abcd-2345', '2026-12-21')
+    expect(conn).toMatchObject({ ownerId: 'p1', childId: 'c_j', displayName: 'Jayden', staffDisplayName: 'Alex Rivera', staffRole: 'bii' })
+    expect(rpcCalls[0]).toEqual({ fn: 'connect_with_parent_code', params: { p_code: 'ABCD2345', p_work_date: '2026-12-21' } })
+
+    const log = await sb.recordDailyWorkLog({ ownerId: 'p1', childId: 'c_j' }, '2026-12-21')
+    expect(log).toMatchObject({ id: 'log-1', workDate: '2026-12-21', staffDisplayName: 'Alex Rivera', staffRole: 'bii' })
+
+    const roster = await sb.staffRoster()
+    expect(roster).toEqual([{ ownerId: 'p1', childId: 'c_j', displayName: 'Jayden', classroomId: '__parent_code__', classroomName: 'Parent code', connectionSource: 'parent-code' }])
+  })
+})

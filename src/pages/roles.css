@@ -47,3 +47,17 @@
   .roles-table { font-size: .85rem; }
   .roles-stats > div { min-width: 70px; padding: .4rem .6rem; }
 }
+
+.roles-panel-wide { grid-column: 1 / -1; }
+.roles-today-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.roles-today-item { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; background: var(--cream); border-radius: 14px; padding: .55rem .85rem; }
+.roles-role-badge { display: inline-block; border-radius: 999px; padding: .12rem .6rem; font-size: .8rem; font-weight: 700; background: var(--leaf); color: var(--forest); }
+.roles-role-badge.bii { background: #e3f2fd; color: #154c79; }
+.roles-role-badge.teacher { background: var(--gold); color: var(--forest); }
+.roles-role-badge.small { font-size: .75rem; padding: .05rem .45rem; }
+.roles-student-today { font-size: .85rem; color: var(--forest); background: var(--cream); border-radius: 10px; padding: .25rem .55rem; width: 100%; text-align: left; }
+.roles-parent-cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
+.roles-share-list { gap: .75rem; }
+.roles-share-item { background: var(--cream); border-radius: 16px; padding: .75rem .9rem; display: flex; flex-direction: column; gap: .6rem; }
+.roles-share-actions { flex-wrap: wrap; gap: .45rem; }
+.roles-checkin-bar { justify-content: space-between; flex-wrap: wrap; align-items: center; }
