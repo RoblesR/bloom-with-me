@@ -75,12 +75,12 @@ describe('fruits and vegetables for practice', () => {
 })
 
 describe('foods, drinks and treats in Trace & sign', () => {
-  it('offers all 19 foods, drinks and treats plus PEAS, LETTUCE and GREEN BEANS, each only once', async () => {
+  it('offers all 21 foods, drinks and treats plus PEAS, LETTUCE and GREEN BEANS, each only once', async () => {
     mount(<Trace />)
     const picker = screen.getByRole('combobox', { name: 'Pick a word' })
     const foods = within(picker).getByRole('group', { name: 'Foods & Drinks' })
-    const foodNames = ['water', 'juice', 'milk', 'sandwich', 'soup', 'rice', 'eggs', 'hot dog', 'french fries', 'pizza', 'chicken nuggets', 'hamburger', 'taco', 'candy', 'chocolate', 'cookie', 'ice cream', 'lollipop', 'gummy bears']
-    expect(foodNames).toHaveLength(19)
+    const foodNames = ['water', 'juice', 'milk', 'coffee', 'soda', 'sandwich', 'soup', 'rice', 'eggs', 'hot dog', 'french fries', 'pizza', 'chicken nuggets', 'hamburger', 'taco', 'candy', 'chocolate', 'cookie', 'ice cream', 'lollipop', 'gummy bears']
+    expect(foodNames).toHaveLength(21)
     for (const w of foodNames) expect(within(foods).getAllByRole('option', { name: new RegExp(`^${w}$`, 'i') })).toHaveLength(1)
     const veggies = within(picker).getByRole('group', { name: 'Vegetables' })
     for (const w of ['peas', 'lettuce', 'green beans']) expect(within(veggies).getAllByRole('option', { name: new RegExp(`^${w}$`, 'i') })).toHaveLength(1)

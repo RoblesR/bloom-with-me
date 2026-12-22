@@ -92,6 +92,8 @@ export const DEFINITIONS: Record<string, string> = {
   EGGS: 'Eggs come from chickens, and we cook them scrambled, fried or boiled.',
   JUICE: 'Juice is a sweet drink made by squeezing fruit.',
   MILK: 'Milk is a white drink that helps build strong bones and teeth.',
+  COFFEE: 'A warm brown drink that grown-ups like to sip in the morning.',
+  SODA: 'A sweet, fizzy drink with tiny bubbles.',
   CANDY: 'Candy is a sweet treat we eat only a little of, sometimes.',
   CHOCOLATE: 'Chocolate is a sweet brown treat made from cocoa beans.',
   COOKIE: 'A cookie is a small, sweet baked treat, sometimes with chocolate chips.',

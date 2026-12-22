@@ -49,6 +49,8 @@ export const WORDS: Record<string, Tr> = {
   book: { es: 'libro', zh: '书' },
   ball: { es: 'pelota', zh: '球' },
   milk: { es: 'leche', zh: '牛奶' },
+  coffee: { es: 'café', zh: '咖啡' },
+  soda: { es: 'refresco', zh: '汽水' },
   juice: { es: 'jugo', zh: '果汁' },
   banana: { es: 'plátano', zh: '香蕉' },
   orange: { es: 'naranja', zh: '橙子' },
