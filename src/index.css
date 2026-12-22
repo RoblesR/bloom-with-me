@@ -111,8 +111,8 @@ main {
   max-width: 1200px; margin: 0 auto; width: 100%; box-sizing: border-box;
 }
 
-/* Phones and short landscape: one compact scrolling row, 44px taps, bar stays short. */
-@media (max-width: 768px), (max-height: 500px), (orientation: landscape) {
+/* Phones, portrait tablets, and short landscape: one compact scrolling row, 44px taps, bar stays short. */
+@media (max-width: 768px), (max-height: 500px), (orientation: landscape), (orientation: portrait) {
   :root { --dead-zone: 12px; }
   .topbar { gap: 0; padding: calc(.12rem + env(safe-area-inset-top, 0px)) calc(.35rem + env(safe-area-inset-right, 0px)) .12rem calc(.35rem + env(safe-area-inset-left, 0px)); }
   .topbar-inner {
@@ -1142,3 +1142,64 @@ form.upload-form input[type="file"], form.upload-form > .btn {
   width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
 }
 .upload-fields select { text-overflow: ellipsis; }
+
+/* Landscape tablets, per Ricardo (Dec 21, 2026): the word card and the signer are two matching PORTRAIT card frames (3:4,
+   the shape of the flashcard picture on the front and of the signer clips), centred side by side above a slim tracing strip.
+   The flashcard picture fills its gold frame edge to edge, so there is no blurred copy behind it, and the signer fills the
+   same frame with no empty side wings. */
+@media (orientation: landscape) and (min-height: 501px) {
+  .wordloop { grid-template-rows: minmax(0, 1fr) minmax(0, 34%); }
+  .wordloop > .wordloop-top {
+    container-type: size; display: flex; justify-content: center; align-items: center; gap: 1.2rem;
+  }
+  .wordloop > .wordloop-top > .flip-word-card,
+  .wordloop > .wordloop-top > .sign-panel {
+    flex: 0 0 auto; height: 100% !important; width: auto !important;
+    aspect-ratio: 3 / 4; max-width: calc(50% - .6rem);
+    max-height: calc((50cqw - .6rem) * 4 / 3);
+  }
+  .wordloop > .wordloop-top > .flip-word-card > .flip-inner { width: 100%; height: 100%; }
+  /* No blurred backdrop on the word card; the picture fills the portrait frame. */
+  .wordloop .word-card-art > img.card-photo-bg { display: none !important; }
+  .wordloop .word-card .word-card-art > img:not([aria-hidden="true"]) { object-fit: cover !important; }
+  .wordloop .flip-front-bleed > .word-card > .word-card-art > svg { width: 100% !important; height: 100% !important; aspect-ratio: auto; }
+  /* Signer fills the matching portrait frame. Avatar clips are 3:4, so they fill it exactly. */
+  .wordloop .sign-stage > .avatar-soon-fill img { object-fit: cover; object-position: 50% 40%; }
+  .wordloop .sign-stage video.avatar-hand-zoom { object-fit: cover; object-position: 50% 40%; }
+  .wordloop .sign-stage > .stack.avatar-shows-head video.avatar-hand-zoom { object-fit: contain; object-position: 50% 50%; }
+  .wordloop .sign-stage .avatar-sign-hand video.avatar-hand-zoom { object-fit: contain; object-position: 50% 0%; }
+}
+
+/* Portrait tablets, per Ricardo (Dec 21, 2026): same two matching 3:4 portrait card frames as landscape tablets, centred side
+   by side, with no blurred backdrop behind the flashcard and no empty side wings beside the signer. */
+@media (orientation: portrait) and (min-width: 701px) {
+  .wordloop > .wordloop-top {
+    container-type: size; display: flex; justify-content: center; align-items: flex-start; gap: 1rem;
+  }
+  .wordloop > .wordloop-top > .flip-word-card,
+  .wordloop > .wordloop-top > .sign-panel {
+    flex: 0 0 auto; height: 100% !important; width: auto !important;
+    aspect-ratio: 3 / 4; max-width: calc(50% - .5rem);
+    max-height: calc((50cqw - .5rem) * 4 / 3);
+  }
+  .wordloop > .wordloop-top > .flip-word-card > .flip-inner { width: 100%; height: 100%; }
+  .wordloop > .wordloop-top > .sign-panel > .sign-stage-wrap { flex: 1 1 auto; min-height: 0; height: 100%; }
+  .wordloop .word-card-art > img.card-photo-bg { display: none !important; }
+  .wordloop .word-card .word-card-art > img:not([aria-hidden="true"]) { object-fit: cover !important; }
+  .wordloop .flip-front-bleed > .word-card > .word-card-art > svg { width: 100% !important; height: 100% !important; }
+  .wordloop .sign-stage > .avatar-soon-fill img { object-fit: cover; object-position: 50% 40%; }
+  .wordloop .sign-stage video.avatar-hand-zoom { object-fit: cover; object-position: 50% 40%; }
+  .wordloop .sign-stage > .stack.avatar-shows-head video.avatar-hand-zoom { object-fit: contain; object-position: 50% 50%; }
+}
+
+/* Portrait: page tools moved into the More drop-down (Layout.tsx) show as a wrapping row at the top of the panel. */
+@media (orientation: portrait) {
+  .topbar-more-panel > .topbar-tools {
+    display: flex; flex: 0 0 auto; flex-wrap: wrap; width: 100%; max-height: none; min-height: 0; gap: .4rem .5rem;
+    align-items: center; overflow: visible; padding-bottom: .5rem; border-bottom: 2px solid rgba(30,74,50,.12);
+  }
+  .topbar-more-panel > .topbar-tools:empty { display: none; }
+  .topbar-more-panel > .topbar-tools > * { flex: 0 0 auto; }
+  .topbar-more-panel > .topbar-tools .row { flex-wrap: wrap; }
+  .topbar-more-panel > .topbar-tools .lesson-title { flex: 0 0 auto; }
+}

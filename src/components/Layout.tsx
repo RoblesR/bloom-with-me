@@ -52,6 +52,30 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
   const [moreOpen, setMoreOpen] = useState(false)
   const [away, setAway] = useState(false)
   const location = useLocation()
+  const morePanel = useRef<HTMLDivElement>(null)
+  // Portrait (phones and portrait tablets), per Ricardo (Dec 21, 2026): the bar is one slim row, and the page tools
+  // (Word, Pick my words, Replay, ...) live in the More drop-down instead of being squeezed out of the row.
+  useLayoutEffect(() => {
+    const tools = slot
+    if (!tools || typeof window === 'undefined' || !window.matchMedia) return
+    const mq = window.matchMedia('(orientation: portrait)')
+    const place = () => {
+      const panel = morePanel.current
+      const end = bar.current?.querySelector('.topbar-end') ?? null
+      if (mq.matches && moreOpen && panel) {
+        if (tools.parentElement !== panel) panel.insertBefore(tools, panel.firstChild)
+      } else if (end && end.parentElement && tools.nextElementSibling !== end) {
+        end.parentElement.insertBefore(tools, end)
+      }
+    }
+    place()
+    mq.addEventListener?.('change', place)
+    return () => {
+      mq.removeEventListener?.('change', place)
+      const end = bar.current?.querySelector('.topbar-end') ?? null
+      if (end && end.parentElement && tools.nextElementSibling !== end) end.parentElement.insertBefore(tools, end)
+    }
+  }, [slot, moreOpen])
   useDeliberateTaps(bar)
 
   const primary = nav.filter((n) => PRIMARY.has(n.to))
@@ -197,7 +221,7 @@ export function Layout({ nav, children, right, kiosk = false }: { nav: NavItem[]
             </div>
           </div>
           {moreOpen && !kiosk && (
-            <div id="topbar-more" className="topbar-more-panel" role="region" aria-label="More">
+            <div id="topbar-more" ref={morePanel} className="topbar-more-panel" role="region" aria-label="More">
               {secondary.length > 0 && (
                 <nav className="topbar-more-nav" aria-label="More pages">
                   {secondary.map(link)}
