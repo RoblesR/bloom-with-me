@@ -7,7 +7,7 @@ import { LETTER_CARD_MS } from '../lib/sign/steps'
 import { WORD_MISSING_HOLD_MS } from '../lib/wordloop/useWordLoop'
 import type { SignSource } from '../lib/sign/signSource'
 import type { SignClip } from '../lib/sign/types'
-import { traceLetter, finishLetterSign, traceWordLetters } from '../test/traceLetter'
+import { traceLetter, finishLetterSign, traceWordLetters, finishWordFingerspelling } from '../test/traceLetter'
 
 // Tracing itself is covered by the tracer tests; here a button stands in for "letter traced".
 vi.mock('./WordTraceLine', () => ({
@@ -79,6 +79,7 @@ describe('WordLoopView (real sign panel)', () => {
       seen.push(`card ${l}`)
       await finishLetterSign()
     }
+    await finishWordFingerspelling('APPLE') // then the avatar fingerspells the whole word, A-P-P-L-E
     expect(spoken).toEqual(['You just spelled apple, great job!'])
     expect(screen.queryByTestId('word-missing')).toBeNull() // the sign waits for praise to finish
     await finishSpeech()
@@ -136,6 +137,7 @@ describe('WordLoopView (real sign panel)', () => {
     await tick(2 * LETTER_CARD_MS - 100) // twice as long at 0.5x: not done yet
     expect(spoken).toEqual([])
     await tick(400)
+    await finishWordFingerspelling('PE') // then the whole word is fingerspelled
     expect(spoken).toEqual(['You just spelled pe, great job!'])
   })
 
@@ -196,7 +198,10 @@ describe('lesson title and celebration', () => {
     await mount('DOG')
     const art = () => screen.getByTestId('word-card-art')
     expect(art()).not.toHaveClass('is-celebrating')
-    await traceWord('DOG') // each letter's sign played right after its trace; praise follows
+    await traceWord('DOG') // each letter's sign played right after its trace
+    // then the whole word is fingerspelled, D-O-G (letter cards here, which finish by themselves); praise follows
+    expect(document.querySelector('.wordloop')).toHaveAttribute('data-phase', 'fingerspell')
+    await finishWordFingerspelling('DOG')
     expect(spoken[0]).toMatch(/great job/i)
     expect(art()).toHaveClass('is-celebrating')
     await tick(1600)

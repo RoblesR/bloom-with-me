@@ -12,6 +12,7 @@ import { WordAnimationControls } from './WordAnimationControls'
 import { I18N_TEXTS, useWordLoop, type PanelView, type UseWordLoopOptions } from '../lib/wordloop/useWordLoop'
 import type { LoopState } from '../lib/wordloop/wordLoop'
 import { loadSettings } from '../lib/settings'
+import { fingerspellLetterRate } from '../lib/sign/steps'
 import { useLanguages } from '../lib/i18n/langPrefs'
 import { KID_RATE, speakChain } from '../lib/i18n/voice'
 import { LANGUAGES, isLangCode, signLanguageOf, type SignLanguageCode } from '../lib/i18n/languages'
@@ -63,7 +64,10 @@ export const STALL_MS = 8000
 
 function MediaInner({ view, speed, onEnded, avatarId, word, phase }: { view: PanelView & { canAdd?: boolean }; speed: number; onEnded: () => void; avatarId?: string; word?: string; phase?: string }) {
   const ref = useRef<HTMLVideoElement>(null)
-  useEffect(() => { if (ref.current) ref.current.playbackRate = speed }, [view, speed])
+  // End-of-word fingerspelling pass: medium pace (each letter clip about 1 s). Letter signs answered while tracing keep the chosen speed.
+  const medium = phase === 'fingerspell' && view.kind === 'letter'
+  const rateFor = (v: HTMLVideoElement) => (medium ? fingerspellLetterRate(v.duration, speed) : speed)
+  useEffect(() => { if (ref.current) ref.current.playbackRate = rateFor(ref.current) }, [view, speed, medium])
   // A clip that never loads, never starts (autoplay refused) or freezes must not hold the lesson: no progress for STALL_MS = it has "ended".
   const clipUrl = view.kind === 'word' ? view.clip.videoUrl : view.kind === 'letter' && view.clip && view.clip.kind !== 'diagram' ? view.clip.videoUrl : ''
   useEffect(() => {
@@ -81,7 +85,7 @@ function MediaInner({ view, speed, onEnded, avatarId, word, phase }: { view: Pan
     const { clip, letter } = view
     if (clip && clip.kind !== 'diagram') return (
       <video key={`l${view.index}`} ref={ref} src={clip.videoUrl} autoPlay muted playsInline data-testid="letter-clip" className={clip.avatar ? 'avatar-hand-zoom' : undefined}
-        onLoadedMetadata={(e) => { e.currentTarget.playbackRate = speed; if (clip.startSec != null) e.currentTarget.currentTime = clip.startSec }}
+        onLoadedMetadata={(e) => { e.currentTarget.playbackRate = rateFor(e.currentTarget); if (clip.startSec != null) e.currentTarget.currentTime = clip.startSec }}
         onTimeUpdate={(e) => { if (clip.endSec != null && e.currentTarget.currentTime >= clip.endSec) { e.currentTarget.pause(); onEnded() } }}
         onEnded={onEnded} onError={onEnded} aria-label={`Fingerspelling ${letter}, by ${clip.signer}`} />
     )

@@ -29,3 +29,23 @@ export async function finishLetterSign(holdToo = false) {
 export async function traceWordLetters(word: string) {
   for (const l of word.replace(/[^A-Za-z]/g, '').toUpperCase()) await traceLetter(l)
 }
+
+/**
+ * After the whole word is traced (and the last letter's own sign finished), the avatar fingerspells the whole word again,
+ * first letter to last, at the medium pace. Let that pass finish, so praise follows. Stops as soon as fingerspelling is over,
+ * so the praise that follows is not run past.
+ */
+export async function finishWordFingerspelling(word: string) {
+  const phase = () => document.querySelector('.wordloop')?.getAttribute('data-phase')
+  for (let n = 0; n < word.replace(/[^A-Za-z]/g, '').length + 2 && phase() === 'fingerspell'; n++) {
+    const v = document.querySelector('[data-testid="sign-stage"] video[data-testid="letter-clip"]')
+    if (v) await act(async () => { fireEvent.ended(v); await vi.advanceTimersByTimeAsync(0) })
+    for (let t = 0; t < 40 && phase() === 'fingerspell' && document.querySelector('[data-testid="sign-stage"] video[data-testid="letter-clip"]') === v; t++) {
+      if (v && document.querySelector('[data-testid="sign-stage"] video[data-testid="letter-clip"]')) break
+      await act(async () => { await vi.advanceTimersByTimeAsync(100) })
+      if (v) break
+    }
+    if (v) await act(async () => { await vi.advanceTimersByTimeAsync(450) }) // the medium-pace hold before the next letter
+  }
+  await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+}

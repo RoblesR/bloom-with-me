@@ -1,6 +1,7 @@
 import { praiseFor } from '../trace/praise'
 import { fingerspellLetters } from '../sign/gloss'
 import { SIGN_LANGUAGE_FOLLOWS_SPOKEN, spokenLangsForSignSteps } from '../i18n/languages'
+import { FINGERSPELL_GAP_MS } from '../sign/steps'
 
 /**
  * WordLoop: the one spelling-and-signing sequence used for every word in the app
@@ -99,7 +100,8 @@ export interface WordLoopOptions {
   letterHoldMs?: number
   /**
    * Ricardo: each letter's sign plays right after that letter's trace is finished (never before), as the response to it.
-   * Then the end-of-word fingerspelling pass is skipped on the first run (Replay still fingerspells the whole word).
+   * After the word is finished, the end-of-word fingerspelling pass still runs (Ricardo, Dec 21: the avatar spells out the whole
+   * word once the child is done spelling it), at the medium pace below.
    */
   signEachLetter?: boolean
   /** Override SIGN_LANGUAGE_FOLLOWS_SPOKEN (tests, or a future settings toggle). */
@@ -186,7 +188,8 @@ export class WordLoop {
     const advance = () => {
       const traced = this.s.traced + 1
       this.set({ traced, index: traced, announcing: false })
-      if (traced >= this.s.letters.length) return this.play(this.langsNow(), this.o.signEachLetter)
+      // Ricardo (Dec 21): once the word is spelled, the avatar fingerspells the whole word again, first letter to last, at a medium pace.
+      if (traced >= this.s.letters.length) return this.play(this.langsNow())
     }
     const last = this.s.traced + 1 >= this.s.letters.length
     const hold = last ? 0 : this.o.letterHoldMs
@@ -304,13 +307,13 @@ export class WordLoop {
           for (let i = 0; i < letters.length; i++) {
             this.set({ phase: 'fingerspell', index: i, lang: signLangs[k], langs, announcing: false })
             await r.step(this.o.letterTimeoutMs, (ctx) => this.deps.fingerspellLetter(letters[i], i, ctx, signLangs[k]))
-            if (i < letters.length - 1) await r.beat(short) // short beat between letters
+            // Medium pace: hold the finished handshape briefly so each letter reads clearly before the next one.
+            if (i < letters.length - 1) await r.beat(FINGERSPELL_GAP_MS * this.o.speed * (this.o.speed <= 0.5 ? 0.75 / 0.5 : 1))
           }
         }
         await r.beat(pauseMs)
       }
       // 2-3. normally fingerspell then praise; in the daily-set flow the celebration (praise) comes first, then the signer
-      // Letters already signed one by one while tracing: no second fingerspelling pass.
       if (skipFingerspell) await praiseStep()
       else if (this.o.praiseFirst) { await praiseStep(); await fingerStep() } else { await fingerStep(); await praiseStep() }
       // 4. the word sign: ASL once (flag off), or each spoken language's sign language (flag on)

@@ -7,7 +7,7 @@ import { wordAnimationKeys } from './CelebrationAnimation'
 import { MemoryStore, setStore } from '../lib/storage/store'
 import { saveCardAnimation } from '../lib/board/cardMedia'
 import { LETTER_CARD_MS } from '../lib/sign/steps'
-import { finishLetterSign } from '../test/traceLetter'
+import { finishLetterSign, finishWordFingerspelling } from '../test/traceLetter'
 import { WORD_MISSING_HOLD_MS } from '../lib/wordloop/useWordLoop'
 import { resetLanguageStore, setLanguages } from '../lib/i18n/langPrefs'
 import type { SignSource } from '../lib/sign/signSource'
@@ -68,9 +68,11 @@ describe('WordLoopView, English + Spanish', () => {
       } else expect(screen.getByRole('img', { name: `Fingerspell letter ${l}. Letter clip needed.` })).toBeInTheDocument()
       await finishLetterSign()
     }
-    expect(spoken).toEqual(['en:C', 'es:ce', 'en:A', 'es:a', 'en:T', 'es:te', 'en:You just spelled cat, great job!'])
+    // Ricardo (Dec 21): once the word is spelled, the avatar fingerspells the whole word again, C-A-T, before praise
+    expect(document.querySelector('.wordloop')).toHaveAttribute('data-phase', 'fingerspell')
+    await finishWordFingerspelling('CAT')
+    expect(spoken.slice(0, 7)).toEqual(['en:C', 'es:ce', 'en:A', 'es:a', 'en:T', 'es:te', 'en:You just spelled cat, great job!'])
     spoken = ['en:You just spelled cat, great job!']
-    // letters were signed one by one while tracing: no second fingerspelling pass
     expect(screen.queryByText(/LSM/)).toBeNull()
     expect(spoken).toEqual(['en:You just spelled cat, great job!'])
 
@@ -119,6 +121,7 @@ describe('WordLoopView, English + Spanish', () => {
       if (l === 'A') expect(screen.getByTestId('letter-clip').getAttribute('src')).toContain('ASL-FS-A')
       await finishLetterSign()
     }
+    await finishWordFingerspelling('AT') // the whole word is fingerspelled first
     expect(spoken).toEqual(['es:a', 'es:te', 'es:¡Muy bien, lo deletreaste, buen trabajo!'])
     await finishSpeech()
     // AT has no ASL word clip: the usual ASL "sign clip needed" state, not an LSM placeholder

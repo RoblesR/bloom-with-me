@@ -11,7 +11,7 @@ import type { ChildProfile } from '../lib/profile/types'
 import type { SignSource } from '../lib/sign/signSource'
 import type { SignClip } from '../lib/sign/types'
 import { LETTER_CARD_MS } from '../lib/sign/steps'
-import { traceLetter, finishLetterSign } from '../test/traceLetter'
+import { traceLetter, finishLetterSign, finishWordFingerspelling } from '../test/traceLetter'
 
 // Tracing itself is covered by the tracer tests; here a button stands in for "letter traced".
 vi.mock('./WordTraceLine', () => ({
@@ -75,6 +75,11 @@ describe('the sign square beside the word card (WordLoopView: Trace & sign, Home
       // right after this letter is traced, its sign clip plays in the square
       expect(stage.querySelector('video[data-testid="letter-clip"]')?.getAttribute('src')).toBe(`https://cdn.example/FS-${l}.mp4`)
       expect(within(stage).queryByTestId('avatar-soon')).toBeNull()
+      await finishLetterSign()
+    }
+    // then the avatar fingerspells the whole word D-O-G in the same square
+    for (const l of 'DOG') {
+      expect(stage.querySelector('video[data-testid="letter-clip"]')?.getAttribute('src')).toBe(`https://cdn.example/FS-${l}.mp4`)
       await finishLetterSign()
     }
     await tick(3 * (LETTER_CARD_MS + 300))
