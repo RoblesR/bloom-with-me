@@ -13,6 +13,7 @@ import { FOOD_ITEMS } from '../lib/board/foodGroups'
 import { CustomWordListEditor } from '../components/CustomWordListEditor'
 import { combinedWords, nextInSequence, usePracticeList } from '../lib/lessons/customWordList'
 import { getTodaysAssignment } from '../lib/lessons/weeklyAssignments'
+import { ABC_PAIRS, isAbcPair } from '../lib/lessons/abc'
 
 export const TRACE_WORDS = ['APPLE', 'WATER', 'MOM', 'DAD', 'DOG', 'CAT', 'HELP', 'YES', 'NO', 'PLAY']
 
@@ -25,7 +26,7 @@ export const TRACE_FOOD_WORDS = [...new Set(FOOD_ITEMS.filter((f) => f.group ===
  * the list, has no next word (the finished screen stays).
  */
 export function nextTraceWord(word: string, daySet: readonly string[] = [], produce: readonly string[] = [], zoo: readonly string[] = [], foods: readonly string[] = []): string | null {
-  const seq = [daySet, TRACE_WORDS, produce, foods, zoo].find((s) => s.includes(word))
+  const seq = [daySet, TRACE_WORDS, produce, foods, zoo, ABC_PAIRS].find((s) => s.includes(word))
   if (!seq) return null
   return seq[seq.indexOf(word) + 1] ?? null
 }
@@ -40,7 +41,7 @@ export function Trace() {
   const { child } = useCurrentChild()
   const settings = useMemo(loadSettings, [])
   const [params] = useSearchParams()
-  const [word, setWord] = useState(() => { const w = (params.get('word') ?? '').trim().toUpperCase().replace(/\s+/g, ' '); return /^[A-Z ]{1,24}$/.test(w) ? w : 'APPLE' })
+  const [word, setWord] = useState(() => { const raw = (params.get('word') ?? '').trim(); if (isAbcPair(raw)) return raw; const w = raw.toUpperCase().replace(/\s+/g, ' '); return /^[A-Z ]{1,24}$/.test(w) ? w : 'APPLE' })
   const [custom, setCustom] = useState('')
   const [daySet, setDaySet] = useState<string[]>([])
   useEffect(() => { let alive = true; getDaySet(child?.id).then((d) => { if (alive) setDaySet(d.words) }).catch(() => {}); return () => { alive = false } }, [child?.id])
@@ -60,15 +61,16 @@ export function Trace() {
   const sequence = listMode === 'combined' ? combined : listMode === 'mine' ? mine.words : []
   const listIndex = sequence.indexOf(word)
   const next = listMode !== 'off' && listIndex >= 0 ? nextInSequence(sequence, word) : nextTraceWord(word, daySet, produceList, ZOO_ANIMAL_WORDS, TRACE_FOOD_WORDS)
-  const shownWord = (w: string) => (settings.traceCase === 'lower' ? w.toLowerCase() : w)
+  const shownWord = (w: string) => (isAbcPair(w) ? w : settings.traceCase === 'lower' ? w.toLowerCase() : w)
+  const inPicker = (w: string) => starterOnly.includes(w) || extra.some((p) => p.word === w) || ZOO_ANIMAL_WORDS.includes(w) || TRACE_FOOD_WORDS.includes(w) || isAbcPair(w)
 
   return (
     <div className="stack">
       <TopBarTools>
         <label className="row" style={{ flexDirection: 'row' }}>
           <span>Word</span>
-          <select value={starterOnly.includes(word) || extra.some((p) => p.word === word) || ZOO_ANIMAL_WORDS.includes(word) || TRACE_FOOD_WORDS.includes(word) ? word : ''} onChange={(e) => e.target.value && setWord(e.target.value)} aria-label="Pick a word">
-            {!starterOnly.includes(word) && !extra.some((p) => p.word === word) && !ZOO_ANIMAL_WORDS.includes(word) && !TRACE_FOOD_WORDS.includes(word) && <option value="">{shownWord(word)}</option>}
+          <select value={inPicker(word) ? word : ''} onChange={(e) => e.target.value && setWord(e.target.value)} aria-label="Pick a word">
+            {!inPicker(word) && <option value="">{shownWord(word)}</option>}
             {starterOnly.map((w) => <option key={w} value={w}>{shownWord(w)}</option>)}
             {(['fruits', 'vegetables'] as const).map((g) => extra.some((p) => p.group === g) && (
               <optgroup key={g} label={g === 'fruits' ? 'Fruits' : 'Vegetables'}>
@@ -83,6 +85,9 @@ export function Trace() {
                 {ZOO_ANIMALS.filter((a) => a.group === g.id).map((a) => <option key={a.word} value={a.word}>{shownWord(a.word)}</option>)}
               </optgroup>
             ))}
+            <optgroup label="Alphabet (Aa–Zz)">
+              {ABC_PAIRS.map((p) => <option key={p} value={p}>{p}</option>)}
+            </optgroup>
           </select>
         </label>
         <button type="button" className="btn small" onClick={() => setEditor(true)} data-testid="open-practice-list">
@@ -97,7 +102,7 @@ export function Trace() {
             <button type="button" className="btn small secondary" onClick={() => saveMine({ words: mine.words, mode: 'off' })} aria-label="Stop practicing my list">Stop my list</button>
           </span>
         )}
-        <form className="row" onSubmit={(e) => { e.preventDefault(); const w = custom.toUpperCase().replace(/[^A-Z]/g, ''); if (w) setWord(w) }}>
+        <form className="row" onSubmit={(e) => { e.preventDefault(); const w = isAbcPair(custom.trim()) ? custom.trim() : custom.toUpperCase().replace(/[^A-Z]/g, ''); if (w) setWord(w) }}>
           <label><span className="sr-only">Your own word</span><input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Your own word" size={12} /></label>
           <button className="btn small" type="submit">Use word</button>
         </form>

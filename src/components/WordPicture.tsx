@@ -10,6 +10,7 @@ import { phrasePhotoKey, photoKey } from '../lib/board/plan'
 import { pictogramFor } from '../lib/board/concepts'
 import { builtinPhotoBlob, builtinPhotoUrl } from '../lib/cards/builtinPhotos'
 import { parentPictureFor, parentRoleForWord } from '../lib/cards/parentPhotos'
+import { isAbcPair } from '../lib/lessons/abc'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 
 const F = '#1E4A32', S = '#6E8F62', C = '#B84332', G = '#C8922A', W = '#FFFDF8'
@@ -110,6 +111,18 @@ export function WordPicture({ word, size = 160 }: { word: string; size?: number 
     return () => { alive = false; if (made) URL.revokeObjectURL(made) }
   }, [word, version, sv, childId])
   if (photoUrl) return <><img className="card-photo-bg" src={photoUrl} alt="" aria-hidden="true" /><img className="card-photo-fg" src={photoUrl} alt={label} width={size} height={size} style={{ objectFit: 'cover', borderRadius: 18 }} data-testid="word-photo" />{printed && <span className="printed-card-photo" hidden aria-hidden="true" />}</>
+  // Alphabet pair Aa–Zz: a clear letter card with the capital and the lowercase letter.
+  if (isAbcPair(word.trim())) {
+    const [cap, low] = word.trim().split('')
+    return (
+      <svg viewBox="0 0 120 120" width={size} height={size} role="img" aria-label={`Letter ${cap}, capital ${cap} and small ${low}`} data-testid="abc-pair-card">
+        <rect x="6" y="6" width="108" height="108" rx="18" fill="#FFFDF8" stroke="#C8922A" strokeWidth="5" />
+        <text x="40" y="80" textAnchor="middle" fontFamily="'Andika', 'Comic Sans MS', sans-serif" fontSize="62" fontWeight="700" fill="#1E4A32">{cap}</text>
+        <text x="84" y="80" textAnchor="middle" fontFamily="'Andika', 'Comic Sans MS', sans-serif" fontSize="54" fontWeight="700" fill="#C4473A">{low}</text>
+        <line x1="18" y1="92" x2="102" y2="92" stroke="#C4473A" strokeWidth="2.5" />
+      </svg>
+    )
+  }
   const num = numberOfWord(word)
   if (num) return <NumberPicture n={num} size={size} label={label} />
   const key = word.toUpperCase().replace(/[^A-Z]/g, '')

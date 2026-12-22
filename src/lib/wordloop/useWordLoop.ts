@@ -7,6 +7,7 @@ import { loadSettings } from '../settings'
 import { getActiveLanguage, getLanguages, setActiveLanguage } from '../i18n/langPrefs'
 import { DEFAULT_SIGN_LANGUAGE, isLangCode, signLanguageOf, type LangCode, type SignLanguageCode } from '../i18n/languages'
 import { stringsFor } from '../i18n/strings'
+import { isAbcPair } from '../lessons/abc'
 import { GENERIC_PRAISE, loadPraiseLines } from '../i18n/praiseLines'
 import { translate } from '../i18n/translations'
 import { KID_RATE, kidPitchFor, speakOne } from '../i18n/voice'
@@ -38,14 +39,14 @@ export const I18N_TEXTS: LoopTexts = {
     if (!isLangCode(lang)) return null
     if (lang === 'en') return stringsFor('en').praise(w)
     // A single letter (e.g. the card "Y") is praised by its letter name in that language ("i griega" in Spanish).
-    if (isSingleLetter(w)) return stringsFor(lang).praise(stringsFor(lang).letter(w))
+    if (isSingleLetter(w) || isAbcPair(w.trim())) return stringsFor(lang).praise(stringsFor(lang).letter(w))
     const t = translate(w.toLowerCase(), lang)
     return t ? stringsFor(lang).praise(sayable(t)) : GENERIC_PRAISE[lang]
   },
   // The final word uses the translation; a word with no translation is skipped in that language.
   say: (w, lang) => {
     if (!isLangCode(lang)) return null
-    if (lang !== 'en' && isSingleLetter(w)) return stringsFor(lang).letter(w)
+    if (lang !== 'en' && (isSingleLetter(w) || isAbcPair(w.trim()))) return stringsFor(lang).letter(w)
     const t = translate(w.toLowerCase(), lang); return t ? sayable(t) : null
   },
 }
@@ -119,7 +120,8 @@ export function useWordLoop(word: string, opts: UseWordLoopOptions = {}) {
       return p
     }
     const wordFromLibrary = async (sl: SignLanguageCode, avatarId?: string) => {
-      const sp = await planSigns(word.toLowerCase(), source, sl, { avatarId })
+      // An alphabet pair ("Aa") has no word sign: its sign is the letter's own ASL fingerspelled sign.
+      const sp = await planSigns(isAbcPair(word.trim()) ? word.trim()[0] : word.toLowerCase(), source, sl, { avatarId })
       return sp.items.length && sp.items.every((i) => i.type === 'clip') ? sp.items.map((i) => (i as { clip: SignClip }).clip) : null
     }
 

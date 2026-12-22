@@ -28,6 +28,7 @@ import { useChosenAvatarId } from '../lib/sign/avatarChoice'
 import { takeClipResume } from '../lib/sign/clipAccess'
 import { DEFAULT_AVATAR_ID } from '../lib/sign/avatarChoice'
 import { CardPictureControls, useGrownUpAccount } from './CardPictureControls'
+import { abcPairLabel, isAbcPair } from '../lib/lessons/abc'
 import { phrasePhotoKey, photoKey } from '../lib/board/plan'
 import { pictogramFor } from '../lib/board/concepts'
 import { setGateRequester, setGrownUpMode } from '../lib/board/boardAccess'
@@ -204,10 +205,12 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
   }, [autoNext, state?.phase, state?.runs, overlayOpen])
   const bilingual = langs.length > 1
   const lower = loadSettings().traceCase === 'lower'
+  // Alphabet pair (Aa–Zz): keep each letter's own case, whatever the tracing-case setting says.
+  const pair = isAbcPair(word)
   if (!state) return <p className="muted">Getting the word ready…</p>
   const { letters, phase, index } = state
   const tracing = phase === 'trace'
-  const show = (l: string) => (lower ? l.toLowerCase() : l)
+  const show = (l: string) => (pair || !lower ? l : l.toLowerCase())
   const shownLetters = letters.map(show)
   const title = lessonHeading(word, lessonTitle)
   const letterCls = (k: number) => tracing ? (k < index ? 'done' : k === index ? 'now' : 'pending') : phase === 'fingerspell' ? (k === index ? 'now spelling' : k < index ? 'done' : 'pending') : 'done'
@@ -277,7 +280,7 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
           {phase === 'done' && <p className="phrase-text">{word.charAt(0) + word.slice(1).toLowerCase()} ✓</p>}
           {phase === 'done' && (
             <div className="word-complete stack" data-testid="word-complete">
-              <p className="phrase-text" role="status">Great job, you just spelled {word.toLowerCase()}!</p>
+              <p className="phrase-text" role="status">Great job, you just spelled {pair ? abcPairLabel(word) : word.toLowerCase()}!</p>
               <div className="row" style={{ flexWrap: 'wrap' }}>
                 <button type="button" className="btn secondary" onClick={loop.replay}>↻ Watch the sign again</button>
                 {onNext && <button type="button" className="btn" onClick={onNext}>{nextLabel ?? 'Next word'} →</button>}
@@ -291,7 +294,7 @@ export function WordLoopView({ word, label, backTo, lessonTitle, onNext, nextLab
       </div>
       <div className="trace-section">
         <div className="trace-section-bar">
-          <p className="trace-label">{tracing ? `Trace the word:` : PHASE_TEXT[phase]}</p>
+          <p className="trace-label">{tracing ? (pair ? `Trace the letters:` : `Trace the word:`) : PHASE_TEXT[phase]}</p>
           {tracing && <p className="muted small-print">Letter {show(letters[index])}, {index + 1} of {letters.length}. Start at the gold dot and follow the arrow.</p>}
           {tracing && (
             <button type="button" className="btn retry-letter" disabled={state.announcing} onClick={() => setRetryLetter((n) => n + 1)}

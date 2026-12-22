@@ -3,6 +3,7 @@ import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { useProduceWords } from '../lib/lessons/produce'
 import { ZOO_ANIMALS, ZOO_GROUPS } from '../lib/lessons/zooAnimals'
 import { FOOD_ITEMS } from '../lib/board/foodGroups'
+import { ABC_PAIRS, isAbcPair } from '../lib/lessons/abc'
 import {
   addToList, combinedWords, moveInList, parseTypedWords, removeFromList, usePracticeList, type TeacherItemLike,
 } from '../lib/lessons/customWordList'
@@ -24,7 +25,12 @@ export function useWordGroups(): { id: string; label: string; words: string[] }[
     // Each word once: a starter word that has its own section (APPLE in Fruits, WATER in Foods & Drinks, DOG and CAT in Animals)
     // is listed there only, not again under Starter words.
     const inSection = new Set(groups.flatMap((g) => g.words))
-    return [{ id: 'starter', label: 'Starter words', words: STARTER_WORDS.filter((w) => !inSection.has(w)) }, ...groups]
+    return [
+      { id: 'starter', label: 'Starter words', words: STARTER_WORDS.filter((w) => !inSection.has(w)) },
+      ...groups,
+      // Alphabet pairs Aa–Zz, each once, in alphabet order.
+      { id: 'alphabet', label: 'Alphabet (Aa–Zz)', words: [...ABC_PAIRS] },
+    ]
   }, [produce])
 }
 
@@ -55,6 +61,9 @@ export function CustomWordListEditor({ onClose, onPractice, teacherItems = [] }:
 
   const setWords = (next: string[]) => save({ words: next, mode: list.mode })
   const toggle = (w: string) => setWords(words.includes(w) ? removeFromList(words, w) : addToList(words, [w]))
+  const abcAll = ABC_PAIRS.every((p) => words.includes(p))
+  const selectAllAbc = () => setWords(addToList(words, ABC_PAIRS))
+  const clearAbc = () => setWords(words.filter((w) => !isAbcPair(w)))
   const addTyped = () => { const add = parseTypedWords(typed); if (add.length) setWords(addToList(words, add)); setTyped('') }
   const who = child ? `${child.name}’s` : 'My child’s'
 
@@ -98,13 +107,19 @@ export function CustomWordListEditor({ onClose, onPractice, teacherItems = [] }:
 
         {groups.map((g) => (
           <section key={g.id} className="stack" aria-label={g.label} style={{ gap: '.3rem' }}>
-            <strong>{g.label}</strong>
+            {g.id === 'alphabet' ? (
+              <div className="row" style={{ alignItems: 'center', flexWrap: 'wrap', gap: '.35rem' }}>
+                <strong>{g.label}</strong>
+                <button type="button" className="btn small secondary" data-testid="abc-select-all" disabled={abcAll} onClick={selectAllAbc}>Select all A–Z</button>
+                <button type="button" className="btn small secondary" data-testid="abc-clear" disabled={!ABC_PAIRS.some((p) => words.includes(p))} onClick={clearAbc}>Clear A–Z</button>
+              </div>
+            ) : <strong>{g.label}</strong>}
             <div className="row" role="group" aria-label={`${g.label} words`} style={{ flexWrap: 'wrap', gap: '.35rem' }}>
               {g.words.map((w) => {
                 const on = words.includes(w)
                 return (
                   <button key={w} type="button" className={`btn small ${on ? '' : 'secondary'}`} aria-pressed={on} onClick={() => toggle(w)}
-                    style={{ minHeight: 36 }}>{on ? '✓ ' : '+ '}{w}</button>
+                    style={{ minHeight: 36 }} aria-label={isAbcPair(w) ? w[0] + ' ' + w[1] : undefined}>{on ? '✓ ' : '+ '}{w}</button>
                 )
               })}
             </div>

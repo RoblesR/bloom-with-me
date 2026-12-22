@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { cleanWord } from './customWords'
+import { isAbcPair } from './abc'
 
 /**
  * Parent Practice List: the exact words a parent wants their child to trace, spell and sign.
@@ -9,7 +10,8 @@ import { cleanWord } from './customWords'
  */
 export const PRACTICE_LIST_PREFIX = 'bloom:parent-practice-list:'
 export const PRACTICE_LIST_EVENT = 'bloom:parent-practice-list'
-export const MAX_LIST_WORDS = 40
+/** Words plus the 26 alphabet pairs (Aa–Zz), so picking the whole alphabet never pushes out the parent's words. */
+export const MAX_LIST_WORDS = 66
 
 /** off = normal Trace order; mine = step through the parent's list; combined = teacher's assignment words, then the parent's extras. */
 export type PracticeMode = 'off' | 'mine' | 'combined'
@@ -17,8 +19,11 @@ export interface PracticeList { words: string[]; mode: PracticeMode }
 
 export const practiceListKey = (childId?: string | null) => PRACTICE_LIST_PREFIX + (childId || 'device')
 
-/** Letters and single spaces, upper case, up to 24 characters (same rules as the Trace screen). */
-export const cleanListWord = (s: string) => cleanWord(s)
+/**
+ * Letters and single spaces, upper case, up to 24 characters (same rules as the Trace screen),
+ * except an alphabet pair "Aa"–"Zz" (capital + the same letter in lowercase), which keeps its mixed case.
+ */
+export const cleanListWord = (s: string) => { const t = s.trim(); return isAbcPair(t) ? t : cleanWord(s) }
 
 /** Split typed text on commas, new lines or semicolons so a parent can add several words at once. */
 export function parseTypedWords(text: string): string[] {

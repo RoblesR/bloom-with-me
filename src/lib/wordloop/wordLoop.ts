@@ -1,5 +1,6 @@
 import { praiseFor } from '../trace/praise'
 import { fingerspellLetters } from '../sign/gloss'
+import { isAbcPair } from '../lessons/abc'
 import { SIGN_LANGUAGE_FOLLOWS_SPOKEN, spokenLangsForSignSteps } from '../i18n/languages'
 import { FINGERSPELL_GAP_MS } from '../sign/steps'
 
@@ -150,10 +151,12 @@ export class WordLoop {
   private run: AbortController | null = null
 
   constructor(word: string, deps: WordLoopDeps, opts: WordLoopOptions = {}) {
-    const letters = fingerspellLetters(word)
+    // An alphabet pair ("Aa") keeps its mixed case and traces the capital first, then the lowercase letter.
+    const pair = isAbcPair(word.trim())
+    const letters = pair ? word.trim().split('') : fingerspellLetters(word)
     const languages = opts.languages ?? (() => ['en'])
     const first = languages()[0] ?? 'en'
-    this.s = { word: word.trim().toUpperCase(), letters, phase: letters.length ? 'trace' : 'done', index: 0, traced: 0, runs: 0, lang: first, langs: languages(), announcing: false }
+    this.s = { word: pair ? word.trim() : word.trim().toUpperCase(), letters, phase: letters.length ? 'trace' : 'done', index: 0, traced: 0, runs: 0, lang: first, langs: languages(), announcing: false }
     this.deps = deps
     this.o = {
       pauseMs: opts.pauseMs ?? DEFAULT_PAUSE_MS,
