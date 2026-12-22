@@ -407,6 +407,426 @@
         "sourceClip": "ricardo-hand-clips/soda-pop.mp4",
         "showsHead": true
       }
+    },
+    {
+      "gloss": "FS-A",
+      "videoUrl": "/avatar-clips/A-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/09-A.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-B",
+      "videoUrl": "/avatar-clips/B-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/10-B.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-I",
+      "videoUrl": "/avatar-clips/I-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/18-I.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-S",
+      "videoUrl": "/avatar-clips/S-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/01-S.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-V",
+      "videoUrl": "/avatar-clips/V-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/04-V.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-W",
+      "videoUrl": "/avatar-clips/W-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/05-W.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-L",
+      "videoUrl": "/avatar-clips/L-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/21-L.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-D",
+      "videoUrl": "/avatar-clips/D-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/12-D.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-F",
+      "videoUrl": "/avatar-clips/F-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/14-F.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-C",
+      "videoUrl": "/avatar-clips/C-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/11-C.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-H",
+      "videoUrl": "/avatar-clips/H-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/17-H.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-O",
+      "videoUrl": "/avatar-clips/O-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/23-O.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-Y",
+      "videoUrl": "/avatar-clips/Y-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/07-Y.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-E",
+      "videoUrl": "/avatar-clips/E-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/13-E.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-P",
+      "videoUrl": "/avatar-clips/P-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/clip-0155-P.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-G",
+      "videoUrl": "/avatar-clips/G-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/15-G.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-J",
+      "videoUrl": "/avatar-clips/J-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/20-J.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-K",
+      "videoUrl": "/avatar-clips/K-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/03-K.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-Q",
+      "videoUrl": "/avatar-clips/Q-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/26-Q.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-R",
+      "videoUrl": "/avatar-clips/R-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/27-R.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-U",
+      "videoUrl": "/avatar-clips/U-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/31-U.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-X",
+      "videoUrl": "/avatar-clips/X-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/06-X.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-Z",
+      "videoUrl": "/avatar-clips/Z-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/08-Z.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-T",
+      "videoUrl": "/avatar-clips/T-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/29-T.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-M",
+      "videoUrl": "/avatar-clips/M-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/22-M.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "FS-N",
+      "videoUrl": "/avatar-clips/N-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip",
+      "verified": true,
+      "synthetic": true,
+      "kind": "fingerspell",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/24-N.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "SODA-POP",
+      "videoUrl": "/avatar-clips/SODA-POP-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip (SODA POP, Dec 21, 2026)",
+      "verified": true,
+      "synthetic": true,
+      "kind": "word",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/soda-pop.mp4",
+        "showsHead": true
+      }
+    },
+    {
+      "gloss": "SODA",
+      "videoUrl": "/avatar-clips/SODA-POP-bloom-girl-real.mp4",
+      "signer": "Bloom Girl (realistic)",
+      "license": "Performed from Ricardo Robles's own recording",
+      "source": "Avatar-performed from Ricardo's hand clip (SODA POP, Dec 21, 2026)",
+      "verified": true,
+      "synthetic": true,
+      "kind": "word",
+      "avatar": {
+        "avatarId": "bloom-girl-real",
+        "sourceClip": "ricardo-hand-clips/soda-pop.mp4",
+        "showsHead": true
+      }
     }
   ],
   "wanted": []
