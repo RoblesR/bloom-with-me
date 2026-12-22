@@ -10,6 +10,7 @@ import { useSession } from '../lib/auth/Session'
 import { listChildren } from '../lib/profile/children'
 import type { ChildProfile } from '../lib/profile/types'
 import { uid } from '../lib/storage/store'
+import { LearnedIndependentlyCard } from '../components/LearnedIndependentlyCard'
 import './roles.css'
 
 const NEW_CHILD_VALUE = '__new__'
@@ -162,6 +163,8 @@ export function ParentProgress({ backend = defaultBackend }: { backend?: RolesBa
       )}
 
       {child && (work ? <StudentWorkView work={work} childName={child.displayName} /> : <p>Loading {child.displayName}'s progress…</p>)}
+
+      {child && <LearnedIndependentlyCard key={studentKey(child)} childKey={studentKey(child)} childId={child.childId} childName={child.displayName} />}
 
       <div className="roles-parent-cards">
         <section className="card stack roles-share-card" aria-labelledby="share-code-h">
