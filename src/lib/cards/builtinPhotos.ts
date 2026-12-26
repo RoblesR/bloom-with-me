@@ -156,6 +156,15 @@ const PARK = '/cards/park-card.webp'
 const THIRSTY = '/cards/thirsty-card.webp'
 const PLAY = '/cards/play-card.webp'
 
+// Feelings flashcards — matching 1024x1024 theater-stage 3D cartoon cards (Dec 26, 2026)
+const HAPPY = '/cards/happy-card.webp'
+const SAD = '/cards/sad-card.webp'
+const MAD = '/cards/mad-card.webp'
+const ANGRY = '/cards/angry-card.webp'
+const SCARED = '/cards/scared-card.webp'
+const EXCITED = '/cards/excited-card.webp'
+const SICK = '/cards/sick-card.webp'
+
 
 // Shared library produce — theater stage (Dec 21, 2026)
 const LEMON = '/cards/lemon-card.webp'
@@ -369,6 +378,13 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   HOME,
   TIRED,
   SLEEPY,
+  HAPPY,
+  SAD,
+  MAD,
+  ANGRY,
+  SCARED,
+  EXCITED,
+  SICK,
   LEMON,
   LEMONS: LEMON,
   COCONUT,
