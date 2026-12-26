@@ -125,6 +125,18 @@ export const DEFINITIONS: Record<string, string> = {
   TIMETOGOHOME: 'Home is the place where you live with your family.',
   TIMEFORSCHOOL: 'School is the place where kids go to learn and play with friends.',
   WEAREGOINGINTHECAR: 'A car is how we ride from one place to another.',
+  HAPPY: 'Happy means you feel glad, smiling, and good inside.',
+  SAD: 'Sad means your heart feels heavy and you might want a hug or to cry.',
+  MAD: 'Mad means you feel upset or frustrated when something does not go your way.',
+  ANGRY: 'Angry means you feel very upset, even stronger than mad, and you may need space or help to calm down.',
+  TIRED: 'Tired means your body feels worn out and needs a rest.',
+  SLEEPY: 'Sleepy means your eyes feel heavy and your body wants to go to sleep.',
+  HUNGRY: 'Hungry means your tummy is empty and wants food.',
+  THIRSTY: 'Thirsty means your mouth feels dry and you want a drink.',
+  SCARED: 'Scared means something feels too big, loud, or unsafe, and you want help or comfort.',
+  EXCITED: 'Excited means you feel full of happy energy about something fun.',
+  SICK: 'Sick means your body does not feel well and needs extra care and rest.',
+  HURT: 'Hurt means a part of your body feels sore or has pain.',
 }
 
 const DEF = 'carddef:'

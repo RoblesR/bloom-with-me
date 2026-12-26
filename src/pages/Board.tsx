@@ -314,16 +314,23 @@ export function Board() {
           return (
             <div className="stack" data-testid="i-want-items" style={{ gap: '.45rem', paddingTop: '.35rem', borderTop: '1px solid rgba(30,74,50,.12)' }}>
               {items.length > 0 && (
-                <div className="row" style={{ flexWrap: 'wrap', gap: '.4rem' }}>
+                <div className="phrase-grid" role="list" aria-label={`${st.label} flashcards`}>
                   {items.map((item) => (
-                    <span key={item} className="row" style={{ gap: '.2rem', alignItems: 'center' }}>
-                      <button type="button" className="btn small" onClick={() => playStarterItem(st.id, item)}>
-                        {item}
-                      </button>
-                      {parentMode && customSet.has(item) && (
-                        <button type="button" className="btn small secondary" aria-label={`Remove ${item}`} onClick={() => removeStarterItem(st.id, item)}>×</button>
-                      )}
-                    </span>
+                    <div key={item} role="listitem" className="stack" style={{ gap: '.25rem' }}>
+                      <div className="phrase-box">
+                        <FlipCard text={item} className="flip-phrase">
+                          <button type="button" className="phrase-btn" data-card-word={item} onClick={() => playStarterItem(st.id, item)} style={{ width: '100%' }}>
+                            <PhrasePicture text={item} sex={sex} fallback={pictureId(item)} />
+                            <span className="phrase-label">
+                              <span>{item}</span>
+                            </span>
+                          </button>
+                        </FlipCard>
+                        {parentMode && customSet.has(item) && (
+                          <button type="button" className="phrase-pencil" aria-label={`Remove ${item}`} title={`Remove ${item}`} onClick={() => removeStarterItem(st.id, item)}>×</button>
+                        )}
+                      </div>
+                    </div>
                   ))}
                 </div>
               )}
