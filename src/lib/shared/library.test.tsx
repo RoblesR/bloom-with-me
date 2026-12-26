@@ -44,7 +44,7 @@ describe('the built-in library list', () => {
     for (const p of ABC_PAIRS) expect(words).toContain(norm(p))
     for (const p of SEED_PHRASES) expect(words, p).toContain(norm(p))
     // every hand-written definition belongs to some card (older spellings of "bell pepper" and "McDonald's" are aliases)
-    for (const k of Object.keys(DEFINITIONS)) if (!['GREENBELLPEPPER', 'PEPPER', 'DOYOUWANTTOGOTOMCDONALDSORBURGERKING', 'DOYOUWANTTOGOTOMCDONALDS', 'DOYOUWANTTOGOTOBURGERKING', 'MCDONALDS', 'BURGERKING', 'AVOCADO', 'HAPPY', 'SAD', 'MAD', 'ANGRY', 'TIRED', 'SLEEPY', 'HUNGRY', 'THIRSTY', 'SCARED', 'EXCITED', 'SICK', 'HURT'].includes(k)) expect(words, k).toContain(k)
+    for (const k of Object.keys(DEFINITIONS)) if (!['GREENBELLPEPPER', 'PEPPER', 'DOYOUWANTTOGOTOMCDONALDSORBURGERKING', 'DOYOUWANTTOGOTOMCDONALDS', 'DOYOUWANTTOGOTOBURGERKING', 'MCDONALDS', 'BURGERKING', 'WIENERSCHNITZEL', 'RAISINGCANES', 'DOYOUWANTTOGOTOWIENERSCHNITZEL', 'DOYOUWANTTOGOTORAISINGCANES', 'AVOCADO', 'HAPPY', 'SAD', 'MAD', 'ANGRY', 'TIRED', 'SLEEPY', 'HUNGRY', 'THIRSTY', 'SCARED', 'EXCITED', 'SICK', 'HURT'].includes(k)) expect(words, k).toContain(k)
     const g = (id: string) => cards.filter((c) => c.group === id).length
     expect(g('numbers')).toBe(20); expect(g('letters')).toBe(26); expect(g('pets')).toBe(2); expect(g('animals')).toBe(11); expect(g('farm')).toBe(10); expect(g('birds')).toBe(5); expect(g('reptiles')).toBe(6); expect(g('places')).toBe(5)
     expect(cards.find((c) => c.word === 'DOG')).toMatchObject({ group: 'pets' })
@@ -61,7 +61,7 @@ describe('the built-in library list', () => {
       expect(c.word.length).toBeLessThanOrEqual(MAX_SHARED_WORD)
       expect(c.definition.trim().length).toBeGreaterThan(0) // a definition is required to publish, so a built-in one is pre-filled
     }
-    expect(builtInLibrary().filter((c) => c.blocked).map((c) => c.display).sort()).toEqual(['Do you need to go to the restroom?', 'Do you want to go outside?', 'Do you want to go to Burger King?', "Do you want to go to McDonald's?"])
+    expect(builtInLibrary().filter((c) => c.blocked).map((c) => c.display).sort()).toEqual(['Do you need to go to the restroom?', 'Do you want to go outside?', 'Do you want to go to Burger King?', "Do you want to go to McDonald's?", "Do you want to go to Raising Cane's?", 'Do you want to go to Wienerschnitzel?'])
   })
   it('merges shared_cards rows by word; rows with no built-in card stay in the list under their food group', async () => {
     await lib.save({ word: 'water', definition: 'Wet.', category: 'home', published: true })

@@ -168,6 +168,8 @@ const SICK = '/cards/sick-card.webp'
 // Restaurant building flashcards (Dec 26, 2026)
 const MCDONALDS = '/cards/mcdonalds-card.webp'
 const BURGER_KING = '/cards/burger-king-card.webp'
+const WIENERSCHNITZEL = '/cards/wienerschnitzel-card.webp'
+const RAISING_CANES = '/cards/raising-canes-card.webp'
 
 
 // Shared library produce — theater stage (Dec 21, 2026)
@@ -394,6 +396,11 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   DOYOUWANTTOGOTOMCDONALDS: MCDONALDS,
   BURGERKING: BURGER_KING,
   DOYOUWANTTOGOTOBURGERKING: BURGER_KING,
+  WIENERSCHNITZEL,
+  DOYOUWANTTOGOTOWIENERSCHNITZEL: WIENERSCHNITZEL,
+  RAISINGCANES: RAISING_CANES,
+  CANES: RAISING_CANES,
+  DOYOUWANTTOGOTORAISINGCANES: RAISING_CANES,
   LEMON,
   LEMONS: LEMON,
   COCONUT,
@@ -529,6 +536,9 @@ const PHRASE_WORDS: [string, string][] = [
   ['MCDONALDS', MCDONALDS],
   ['MCDONALD', MCDONALDS],
   ['BURGER KING', BURGER_KING],
+  ['WIENERSCHNITZEL', WIENERSCHNITZEL],
+  ['RAISING CANE', RAISING_CANES],
+  ['CANES', RAISING_CANES],
 ]
 
 /**

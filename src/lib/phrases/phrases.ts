@@ -40,6 +40,7 @@ const KEY = 'phrases'
 const SLEEPY_PHRASE = 'Are you sleepy?'
 const SLEEPY_ADDED_KEY = 'phrases:sleepy-starter-added'
 const MCDONALDS_BK_SPLIT_KEY = 'phrases:mcdonalds-bk-split'
+const EXTRA_RESTAURANTS_KEY = 'phrases:wienerschnitzel-canes-added'
 export const normalizePhrase = (t: string) => t.trim().replace(/\s+/g, ' ')
 
 export async function listPhrases(): Promise<SavedPhrase[]> {
@@ -51,6 +52,7 @@ export async function listPhrases(): Promise<SavedPhrase[]> {
     await store.set(KEY, list)
     await store.set(SLEEPY_ADDED_KEY, true)
     await store.set(MCDONALDS_BK_SPLIT_KEY, true)
+    await store.set(EXTRA_RESTAURANTS_KEY, true)
   } else if (list.some((p) => !p.seedOf && SEED_PHRASES.some((t) => t.toLowerCase() === p.text.toLowerCase()))) {
     list = list.map((p) => p.seedOf ? p : (SEED_PHRASES.find((t) => t.toLowerCase() === p.text.toLowerCase()) ? { ...p, seedOf: SEED_PHRASES.find((t) => t.toLowerCase() === p.text.toLowerCase()) } : p))
     await store.set(KEY, list)
@@ -88,6 +90,25 @@ export async function listPhrases(): Promise<SavedPhrase[]> {
       if (changed) await store.set(KEY, list)
     }
     await store.set(MCDONALDS_BK_SPLIT_KEY, true)
+  }
+  // Add Wienerschnitzel and Raising Cane's cards beside Burger King & McDonald's (Dec 26, 2026)
+  if (!(await store.get<boolean>(EXTRA_RESTAURANTS_KEY))) {
+    const anchor = list.find((p) => phraseMatchKey(p.text) === 'do you want to go to burger king') ?? list.find((p) => phraseMatchKey(p.text) === 'do you want to go to mcdonalds')
+    if (anchor) {
+      const additions = [
+        { text: 'Do you want to go to Wienerschnitzel?', offset: 0.2 },
+        { text: "Do you want to go to Raising Cane's?", offset: 0.4 },
+      ]
+      let changed = false
+      for (const add of additions) {
+        if (!list.some((p) => phraseMatchKey(p.text) === phraseMatchKey(add.text))) {
+          list = [...list, { id: uid('p_'), text: add.text, uses: 0, lastUsed: null, createdAt: anchor.createdAt - add.offset, seedOf: add.text }]
+          changed = true
+        }
+      }
+      if (changed) await store.set(KEY, list)
+    }
+    await store.set(EXTRA_RESTAURANTS_KEY, true)
   }
   const deduped = dedupePhrases(list)
   if (deduped.length !== list.length) { list = deduped; await store.set(KEY, list) }
