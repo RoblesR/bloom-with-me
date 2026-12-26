@@ -27,13 +27,35 @@ import { greeting } from '../lib/profile/children'
 import { deletePhrase, isSeedPhrase, listPhrases, onPhrasesChange, rankPhrases, recordUse, resetSeedPhrases, undoDeletePhrase, updatePhrase, type SavedPhrase } from '../lib/phrases/phrases'
 
 const I_WANT_STARTERS = [
-  { id: 'want', label: 'I want', prefix: 'I want' },
-  { id: 'eat', label: 'I want to eat', prefix: 'I want to eat' },
-  { id: 'drink', label: 'I want to drink', prefix: 'I want to drink' },
-  { id: 'watch', label: 'I want to watch', prefix: 'I want to watch' },
-  { id: 'play', label: 'I want to play', prefix: 'I want to play' },
-  { id: 'go', label: 'I want to go to', prefix: 'I want to go to' },
+  { id: 'want', label: 'I want', prefix: 'I want', placeholder: 'Add an item (e.g. blanket, toy)' },
+  { id: 'eat', label: 'I want to eat', prefix: 'I want to eat', placeholder: 'Add a favorite food' },
+  { id: 'drink', label: 'I want to drink', prefix: 'I want to drink', placeholder: 'Add a favorite drink' },
+  { id: 'watch', label: 'I want to watch', prefix: 'I want to watch', placeholder: 'Add a favorite show (e.g. Tom and Jerry)' },
+  { id: 'see', label: 'I want to see', prefix: 'I want to see', placeholder: 'Add a person or place (e.g. Grandma)' },
+  { id: 'play', label: 'I want to play', prefix: 'I want to play', placeholder: 'Add a game or toy' },
+  { id: 'go', label: 'I want to go', prefix: 'I want to go to', placeholder: 'Add a place (e.g. playground, library)' },
 ] as const
+
+type StarterId = (typeof I_WANT_STARTERS)[number]['id']
+
+const DEFAULT_STARTER_ITEMS: Partial<Record<StarterId, string[]>> = {
+  go: ['Park', 'Store', 'School', 'Home'],
+}
+
+function starterItemsKey(childId: string | null | undefined) {
+  return `bloom:i-want-items:${childId ?? 'device'}`
+}
+
+function loadStarterItems(childId: string | null | undefined): Record<string, string[]> {
+  try {
+    const raw = localStorage.getItem(starterItemsKey(childId))
+    return raw ? JSON.parse(raw) : {}
+  } catch { return {} }
+}
+
+function saveStarterItems(childId: string | null | undefined, map: Record<string, string[]>) {
+  try { localStorage.setItem(starterItemsKey(childId), JSON.stringify(map)) } catch { /* ignore */ }
+}
 
 const MASS_NOUNS = new Set([
   'water', 'milk', 'juice', 'soda', 'soda pop', 'coffee', 'rice', 'pasta',
@@ -50,7 +72,7 @@ function combineStarterWithCard(prefix: string, cardText: string): string {
     if (lower === 'home') return 'I want to go home'
     return `I want to go to the ${lower}`
   }
-  if (prefix === 'I want to watch' || prefix === 'I want to play') return `${prefix} ${lower}`
+  if (prefix === 'I want to watch' || prefix === 'I want to see' || prefix === 'I want to play') return `${prefix} ${clean}`
   if (MASS_NOUNS.has(lower) || lower.endsWith('s')) return `${prefix} ${lower}`
   const article = /^[aeiou]/i.test(lower) ? 'an' : 'a'
   return `${prefix} ${article} ${lower}`
@@ -93,7 +115,10 @@ export function Board() {
   const [undo, setUndo] = useState<string | null>(null)
   const [newWord, setNewWord] = useState(false)
   const [foodTab, setFoodTab] = useState<'all' | FoodGroupId>('all')
-  const [activeStarter, setActiveStarter] = useState<string | null>(null)
+  const [activeStarter, setActiveStarter] = useState<StarterId | null>(null)
+  const [starterItems, setStarterItems] = useState<Record<string, string[]>>(() => loadStarterItems(child?.id))
+  const [newStarterItem, setNewStarterItem] = useState('')
+  useEffect(() => { setStarterItems(loadStarterItems(child?.id)) }, [child?.id])
   const [cheer, setCheer] = useState<{ word: string; n: number }>({ word: '', n: 0 })
 
   const [loaded, setLoaded] = useState(false)
@@ -117,7 +142,8 @@ export function Board() {
 
   const play = async (p: SavedPhrase) => {
     window.dispatchEvent(new Event(SAVED_CARD_PLAYED))
-    const spoken = activeStarter ? combineStarterWithCard(activeStarter, p.text) : p.text
+    const activeObj = activeStarter ? I_WANT_STARTERS.find((x) => x.id === activeStarter) : null
+    const spoken = activeObj ? combineStarterWithCard(activeObj.prefix, p.text) : p.text
     if (activeStarter) setActiveStarter(null)
     // Cards with a saved celebration animation dance inside their own card (kid mode and locked cards too). Speech is unchanged.
     setCheer((c) => ({ word: p.text, n: c.n + 1 }))
@@ -128,10 +154,42 @@ export function Board() {
     refresh()
   }
 
-  const pickStarter = (prefix: string) => {
-    const next = activeStarter === prefix ? null : prefix
+  const pickStarter = (id: StarterId) => {
+    const st = I_WANT_STARTERS.find((x) => x.id === id)!
+    const next = activeStarter === id ? null : id
     setActiveStarter(next)
-    if (next) setCurrent({ phrase: next, nonce: Date.now() })
+    setNewStarterItem('')
+    if (next) setCurrent({ phrase: st.label, nonce: Date.now() })
+  }
+
+  const itemsForStarter = (id: StarterId): string[] => {
+    const custom = starterItems[id] ?? []
+    const defaults = DEFAULT_STARTER_ITEMS[id] ?? []
+    return [...defaults, ...custom.filter((x) => !defaults.some((d) => d.toLowerCase() === x.toLowerCase()))]
+  }
+
+  const addStarterItem = (id: StarterId) => {
+    const trimmed = newStarterItem.trim()
+    if (!trimmed) return
+    const existing = starterItems[id] ?? []
+    if (existing.some((x) => x.toLowerCase() === trimmed.toLowerCase())) { setNewStarterItem(''); return }
+    const next = { ...starterItems, [id]: [...existing, trimmed] }
+    setStarterItems(next)
+    saveStarterItems(child?.id, next)
+    setNewStarterItem('')
+  }
+
+  const removeStarterItem = (id: StarterId, item: string) => {
+    const next = { ...starterItems, [id]: (starterItems[id] ?? []).filter((x) => x !== item) }
+    setStarterItems(next)
+    saveStarterItems(child?.id, next)
+  }
+
+  const playStarterItem = (id: StarterId, item: string) => {
+    const st = I_WANT_STARTERS.find((x) => x.id === id)!
+    const spoken = combineStarterWithCard(st.prefix, item)
+    setCurrent({ phrase: spoken, nonce: Date.now() })
+    setActiveStarter(null)
   }
 
   // Keyboard Speak is handled in Layout (no auto-save). This only lets the board notice the text.
@@ -227,7 +285,7 @@ export function Board() {
           <h2 style={{ margin: 0 }}>I want</h2>
           {activeStarter && (
             <div className="row" style={{ alignItems: 'center', gap: '.4rem' }}>
-              <span className="badge" data-testid="i-want-active">{activeStarter} — tap any card below</span>
+              <span className="badge" data-testid="i-want-active">{I_WANT_STARTERS.find((x) => x.id === activeStarter)?.label} — tap a choice or any card below</span>
               <button type="button" className="btn small secondary" onClick={() => setActiveStarter(null)}>Clear</button>
             </div>
           )}
@@ -237,15 +295,51 @@ export function Board() {
             <button
               key={st.id}
               type="button"
-              className={`btn small${activeStarter === st.prefix ? '' : ' secondary'}`}
-              aria-pressed={activeStarter === st.prefix}
+              className={`btn small${activeStarter === st.id ? '' : ' secondary'}`}
+              aria-pressed={activeStarter === st.id}
               data-testid={`i-want-${st.id}`}
-              onClick={() => pickStarter(st.prefix)}
+              onClick={() => pickStarter(st.id)}
             >
               {st.label}…
             </button>
           ))}
         </div>
+        {activeStarter && (() => {
+          const st = I_WANT_STARTERS.find((x) => x.id === activeStarter)!
+          const items = itemsForStarter(st.id)
+          const customSet = new Set(starterItems[st.id] ?? [])
+          return (
+            <div className="stack" data-testid="i-want-items" style={{ gap: '.45rem', paddingTop: '.35rem', borderTop: '1px solid rgba(30,74,50,.12)' }}>
+              {items.length > 0 && (
+                <div className="row" style={{ flexWrap: 'wrap', gap: '.4rem' }}>
+                  {items.map((item) => (
+                    <span key={item} className="row" style={{ gap: '.2rem', alignItems: 'center' }}>
+                      <button type="button" className="btn small" onClick={() => playStarterItem(st.id, item)}>
+                        {item}
+                      </button>
+                      {parentMode && customSet.has(item) && (
+                        <button type="button" className="btn small secondary" aria-label={`Remove ${item}`} onClick={() => removeStarterItem(st.id, item)}>×</button>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {allowed && (
+                <form className="row" style={{ gap: '.4rem', flexWrap: 'wrap' }} onSubmit={(e) => { e.preventDefault(); edit(() => addStarterItem(st.id)) }}>
+                  <input
+                    type="text"
+                    value={newStarterItem}
+                    onChange={(e) => setNewStarterItem(e.target.value)}
+                    placeholder={st.placeholder}
+                    aria-label={`Add item to ${st.label}`}
+                    style={{ flex: '1 1 200px', minWidth: 0 }}
+                  />
+                  <button type="submit" className="btn small secondary">＋ Add to {st.label}</button>
+                </form>
+              )}
+            </div>
+          )
+        })()}
       </section>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 className="sr-only">Saved phrases, most used first</h2>
