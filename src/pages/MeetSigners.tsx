@@ -3,23 +3,7 @@ import { Link } from 'react-router-dom'
 import { listPublicSessions, listPublicSigners } from '../lib/signers/store'
 import type { FeaturedSigner, SignerSession } from '../lib/signers/types'
 import { useBlobUrl } from '../components/BlobMedia'
-import { avatarClipsFor, BUILT_IN_AVATARS, getAvatar, type BuiltInAvatar } from '../lib/sign/avatars'
-import { isPlayable } from '../lib/sign/signSource'
-
-/** One of the four built-in avatar signers: its picture, and either its avatar-performed signs or "Sign coming soon". */
-function AvatarCard({ avatar }: { avatar: BuiltInAvatar }) {
-  const clips = avatarClipsFor(avatar.id).filter(isPlayable)
-  return (
-    <article className="card stack signer-card" aria-labelledby={`av-${avatar.id}`} data-testid="avatar-signer">
-      <img src={avatar.image} alt={avatar.alt} className="signer-photo is-avatar" loading="lazy" decoding="async" />
-      <h2 id={`av-${avatar.id}`}>{avatar.name}</h2>
-      <p className="badge" style={{ alignSelf: 'flex-start' }}>Bloom avatar</p>
-      {clips.length > 0
-        ? <p data-testid="avatar-sign-count">{clips.length} {clips.length === 1 ? 'sign' : 'signs'} performed, made from Ricardo's own recorded hand signs.</p>
-        : <p className="muted" data-testid="avatar-sign-soon">Sign coming soon</p>}
-    </article>
-  )
-}
+import { getAvatar } from '../lib/sign/avatars'
 
 function SignerCard({ signer, sessions }: { signer: FeaturedSigner; sessions: SignerSession[] }) {
   const photo = useBlobUrl(signer.photo)
@@ -50,8 +34,8 @@ function SignerCard({ signer, sessions }: { signer: FeaturedSigner; sessions: Si
   )
 }
 
-/** Public "Meet our signers" page: real Deaf creators and sign language educators who teach in Bloom. */
-export function MeetSigners() {
+/** Volunteer human signers (published profiles and sessions). Shown inside the unified Signers hub. */
+export function VolunteerSigners() {
   const [signers, setSigners] = useState<FeaturedSigner[]>([])
   const [sessions, setSessions] = useState<SignerSession[]>([])
   useEffect(() => {
@@ -59,9 +43,9 @@ export function MeetSigners() {
     listPublicSessions().then(setSessions)
   }, [])
   return (
-    <div className="stack">
-      <section className="card">
-        <h1>Meet our signers</h1>
+    <section className="stack" aria-labelledby="volunteer-signers-h" data-testid="volunteer-signers">
+      <div className="card">
+        <h2 id="volunteer-signers-h">Volunteer signers</h2>
         <p className="muted">Our signers are volunteers who donate their time to help kids learn to sign.</p>
         <p style={{ fontSize: '1.2rem' }}>
           Every sign in Bloom With Me starts with a real person's recording. Our signers are Deaf creators and sign language
@@ -69,18 +53,17 @@ export function MeetSigners() {
           Our four Bloom avatars perform signs too, and each avatar sign is made from Ricardo's own recorded hands. Until a
           sign is ready, you will see "Sign coming soon".
         </p>
-      </section>
-      <section className="stack" aria-labelledby="avatars-h">
-        <h2 id="avatars-h">Our Bloom avatars</h2>
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
-          {BUILT_IN_AVATARS.map((a) => <AvatarCard key={a.id} avatar={a} />)}
-        </div>
-      </section>
-      {signers.length === 0 ? <p className="muted">Our first featured signers are coming soon.</p> : (
+      </div>
+      {signers.length === 0 ? <p className="muted">Our first featured volunteer signers are coming soon.</p> : (
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
           {signers.map((s) => <SignerCard key={s.id} signer={s} sessions={sessions.filter((x) => x.signerId === s.id)} />)}
         </div>
       )}
-    </div>
+    </section>
   )
+}
+
+/** Kept so older imports still resolve; the public route now uses the unified Signers hub. */
+export function MeetSigners() {
+  return <VolunteerSigners />
 }

@@ -98,11 +98,11 @@ const realClip = (gloss: string): SignClip => ({ gloss, videoUrl: `https://cdn.e
 const manifest = (clips: SignClip[]): SignManifest => ({ version: 1, clips, wanted: [] })
 
 describe('playback order with a chosen avatar', () => {
-  it("prefers the chosen avatar's clip, and falls back to another avatar's clip when the chosen one has none", () => {
+  it("prefers the chosen avatar's clip, and never borrows another avatar when the chosen one has none", () => {
     const clips = [avatarClip('APPLE', 'bloom-girl-cartoon'), avatarClip('APPLE', 'bloom-boy-real')]
     expect(pickBestClip(clips, 'bloom-boy-real')?.avatar?.avatarId).toBe('bloom-boy-real')
     expect(pickBestClip(clips, 'bloom-girl-cartoon')?.avatar?.avatarId).toBe('bloom-girl-cartoon')
-    expect(pickBestClip(clips, 'bloom-boy-cartoon')?.avatar?.avatarId).toBe('bloom-girl-cartoon') // chosen one has no clip: another avatar still signs
+    expect(pickBestClip(clips, 'bloom-boy-cartoon')).toBeNull() // chosen one has no clip: do not swap in another signer
     expect(pickBestClip(clips)?.avatar?.avatarId).toBe('bloom-girl-cartoon') // no preference: unchanged order
   })
   it('a real verified clip always plays first, even when the chosen avatar has a clip', async () => {

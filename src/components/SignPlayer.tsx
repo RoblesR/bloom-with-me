@@ -6,7 +6,9 @@ import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { avatarChoiceVersion, effectiveAvatarId, onAvatarChoiceChange } from '../lib/sign/avatarChoice'
 import { DEFAULT_SIGN_LANGUAGE, type SignLanguageCode } from '../lib/i18n/languages'
 import { AvatarSoon } from './AvatarSoon'
+import { AvatarFace } from './AvatarFace'
 import { DEFAULT_AVATAR_ID } from '../lib/sign/avatarChoice'
+import { avatarClipNeedsFace } from '../lib/sign/avatarPlayback'
 import { LETTER_CARD_MS, loadSpeed, saveSpeed, SPEEDS, toSteps, type PlaybackStep, type SignSpeed } from '../lib/sign/steps'
 
 export interface SignPlayerProps {
@@ -98,6 +100,30 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
           </button>
         )}
         {step?.kind === 'video' && (
+          avatarClipNeedsFace(step.clip) ? (
+            <div className="stack avatar-sign-stack">
+              <AvatarFace avatarId={step.clip.avatar?.avatarId ?? avatarId} word={text} />
+              <div className="avatar-sign-hand">
+                <video
+                  key={`${idx}-${step.clip.videoUrl}`}
+                  ref={video}
+                  src={step.clip.videoUrl}
+                  autoPlay
+                  muted
+                  playsInline
+                  className="avatar-hand-zoom"
+                  onLoadedMetadata={(e) => {
+                    e.currentTarget.playbackRate = speed
+                    if (step.clip.startSec != null) e.currentTarget.currentTime = step.clip.startSec
+                  }}
+                  onTimeUpdate={(e) => { if (step.clip.endSec != null && e.currentTarget.currentTime >= step.clip.endSec) { e.currentTarget.pause(); next() } }}
+                  onEnded={next}
+                  onError={next}
+                  aria-label={`Sign: ${step.label}, by ${step.clip.signer}`}
+                />
+              </div>
+            </div>
+          ) : (
           <video
             key={`${idx}-${step.clip.videoUrl}`}
             ref={video}
@@ -114,6 +140,7 @@ export function SignPlayer({ text, nonce = 0, onDone, compact = false, mode = 'p
             onError={next}
             aria-label={`Sign: ${step.label}, by ${step.clip.signer}`}
           />
+          )
         )}
         {step?.kind === 'diagram' && (
           <figure className="letter-card" style={{ margin: 0 }}>

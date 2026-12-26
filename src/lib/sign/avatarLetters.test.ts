@@ -74,6 +74,14 @@ describe('shipped cartoon-boy avatar letter clips', () => {
     expect(plan.items[0]).toMatchObject({ type: 'clip', clip: { signer: 'Maria' } })
     expect(isPlayable(real)).toBe(true)
   })
+  it('APPLE fingerspelling uses each chosen avatar\'s own letter clips, never another signer', async () => {
+    for (const id of AVATAR_IDS) {
+      const plan = await planFingerspell('APPLE', avatarSource(), 'ASL', { avatarId: id })
+      const clips = plan.items.flatMap((it) => (it.type === 'clip' ? [it.clip] : it.type === 'fingerspell' ? it.letters.map((l) => l.clip) : []))
+      expect(clips.map((c) => c?.gloss), id).toEqual(['FS-A', 'FS-P', 'FS-P', 'FS-L', 'FS-E'])
+      for (const c of clips) expect(c?.avatar?.avatarId, id).toBe(id)
+    }
+  })
 })
 
 describe('shipped realistic-girl avatar letter & SODA POP clips', () => {

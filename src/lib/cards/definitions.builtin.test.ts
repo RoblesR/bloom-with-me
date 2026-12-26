@@ -19,6 +19,10 @@ describe('every built-in card has a definition for its flip side', () => {
     expect(d, text).toBeTruthy()
     expect(d!.trim().length).toBeGreaterThan(10)
   })
+  it('STORE uses “people buy”, never the old “people buys” typo', () => {
+    expect(builtInDefinition('STORE')).toBe('A place where people buy food, clothes and toys.')
+    expect(builtInDefinition('STORE')).not.toMatch(/people buys/)
+  })
   it('the bell pepper card uses Ricardo’s definition', () => {
     const want = 'A bell pepper is eaten raw or cooked, in red, yellow, or green. It makes food colorful and delicious.'
     for (const t of ['Bell pepper', 'green bell pepper', 'PEPPER']) expect(builtInDefinition(t)).toBe(want)

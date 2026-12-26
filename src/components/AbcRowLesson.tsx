@@ -13,28 +13,29 @@ import type { SignClip } from '../lib/sign/types'
 import { DEFAULT_AVATAR_ID, effectiveAvatarId, useChosenAvatarId } from '../lib/sign/avatarChoice'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { letterColor, LETTER_PENDING } from '../lib/trace/letterColors'
+import { avatarClipNeedsFace } from '../lib/sign/avatarPlayback'
 
-/** Pause on the finished row before the next row pops up (the letters INSIDE a row never wait). */
-export const ABC_ROW_DONE_MS = 1200
+/** Pause on the finished row before the next row pops up (the letters INSIDE a row never wait). Skip jumps immediately. */
+export const ABC_ROW_DONE_MS = 5000
 
 /** The ASL fingerspelled clip for one capital letter, performed by the student's chosen avatar when there is one. */
 function useLetterClip(letter: string | null): { clip: SignClip | null; avatarId: string } {
   const { child } = useCurrentChild()
   const chosen = useChosenAvatarId(child?.id)
-  const [clip, setClip] = useState<SignClip | null>(null)
+  const [ready, setReady] = useState<{ letter: string | null; clip: SignClip | null }>({ letter: null, clip: null })
   useEffect(() => {
     let alive = true
-    setClip(null)
-    if (!letter) return
+    if (!letter) { setReady({ letter: null, clip: null }); return }
     ;(async () => {
-      const avatarId = await effectiveAvatarId(child?.id).catch(() => undefined)
+      const avatarId = await effectiveAvatarId(child?.id).catch(() => DEFAULT_AVATAR_ID)
       const plan = await planFingerspell(letter, defaultSignSource(), 'ASL', { avatarId })
       const it = plan.items[0]
       const c = it?.type === 'clip' ? it.clip : it?.type === 'fingerspell' ? it.letters[0]?.clip ?? null : null
-      if (alive) setClip(c ?? null)
-    })().catch(() => {})
+      if (alive) setReady({ letter, clip: c ?? null })
+    })().catch(() => { if (alive) setReady({ letter, clip: null }) })
     return () => { alive = false }
   }, [letter, child?.id, chosen])
+  const clip = ready.letter === letter ? ready.clip : null
   return { clip, avatarId: chosen ?? DEFAULT_AVATAR_ID }
 }
 
@@ -47,8 +48,8 @@ function LetterSign({ letter, clip, avatarId }: { letter: string; clip: SignClip
         onLoadedMetadata={(e) => { if (clip.startSec != null) e.currentTarget.currentTime = clip.startSec }}
         aria-label={`Fingerspelling ${letter}, by ${clip.signer}`} />
     )
-    if (clip.avatar && !clip.avatar.showsHead) {
-      return <div className="stack avatar-sign-stack"><AvatarFace avatarId={avatarId} word={letter} /><div className="avatar-sign-hand">{video}</div></div>
+    if (avatarClipNeedsFace(clip)) {
+      return <div className="stack avatar-sign-stack"><AvatarFace avatarId={clip.avatar?.avatarId ?? avatarId} word={letter} /><div className="avatar-sign-hand">{video}</div></div>
     }
     return video
   }
@@ -83,9 +84,9 @@ export interface AbcRowLessonProps {
 }
 
 /**
- * ABC rows: the lined tracing paper holds a whole row of letters (e.g. A B C D). The child traces the active letter (gold
- * start dot and arrow) and moves straight on to the next letter of the same row; finished letters stay filled. The cartoon
- * boy signs the letter that is active right now. After the row's last letter, the next row pops up.
+ * ABC rows: the lined tracing paper holds a whole row of letters (e.g. A B C D). The child traces the active letter
+ * in order. The signer shows that letter's sign before writing, and stays on the letter just finished. After the
+ * row's last letter, the next row pops up after ABC_ROW_DONE_MS unless Skip is tapped.
  */
 export function AbcRowLesson({ letters = ABC_CAPITALS, start, title, backTo, onLetterDone, onAllDone, onNext, nextLabel }: AbcRowLessonProps) {
   const size = useAbcRowSize()
@@ -96,18 +97,20 @@ export function AbcRowLesson({ letters = ABC_CAPITALS, start, title, backTo, onL
   const [rowDone, setRowDone] = useState(false)
   const [allDone, setAllDone] = useState(false)
   const [retry, setRetry] = useState(0)
-  /** True right after a letter was finished: the card and signer stay on that letter until the child picks another one. */
+  /** True right after a letter was finished: the card and signer stay on that letter until the child starts the next one. */
   const [waiting, setWaiting] = useState(false)
   const timer = useRef<number | undefined>(undefined)
   const doneRef = useRef(done)
   doneRef.current = done
+  const letterRef = useRef(letter)
+  letterRef.current = letter
 
-  // Turned the device: rows regroup; keep the current letter, and if it is already done move to the next unfinished one.
+  // Turned the device: rows regroup; keep the current letter. Never jump ahead just because the letter is already done.
   useEffect(() => {
-    if (allDone || waiting) return
-    if (done.has(letter)) {
-      const next = letters.find((l) => !done.has(l))
-      if (next) { setLetter(next); setRowDone(false) }
+    if (allDone) return
+    if (!rows.some((r) => r.includes(letter))) {
+      const next = letters.find((l) => !done.has(l)) ?? letters[0]
+      if (next) setLetter(next)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows])
@@ -129,13 +132,13 @@ export function AbcRowLesson({ letters = ABC_CAPITALS, start, title, backTo, onL
     setRetry((n) => n + 1)
   }, [start])
 
-  /**
-   * Tap (or a stroke started) on any letter of the row: make it the active letter, shown on the card and signed,
-   * ready to trace (even if it was already done). It stays shown after it is finished.
-   */
-  const selectLetter = (slotIndex: number) => {
-    const target = row[slotIndex]
-    if (!target) return
+  const rowIdx = rowIndexOfLetter(rows, letter)
+  const row = rows[rowIdx] ?? [letter]
+  const index = Math.max(0, row.indexOf(letter))
+  const nextInRow = row.find((l, i) => i > index && !done.has(l)) ?? row.find((l) => !done.has(l))
+  const { clip, avatarId } = useLetterClip(allDone ? null : letter)
+
+  const goToLetter = (target: string) => {
     window.clearTimeout(timer.current)
     const d = new Set(doneRef.current); d.delete(target)
     doneRef.current = d
@@ -145,21 +148,48 @@ export function AbcRowLesson({ letters = ABC_CAPITALS, start, title, backTo, onL
     setRetry((n) => n + 1)
   }
 
-  const rowIdx = rowIndexOfLetter(rows, letter)
-  const row = rows[rowIdx] ?? [letter]
-  const index = Math.max(0, row.indexOf(letter))
-  const { clip, avatarId } = useLetterClip(allDone ? null : letter)
+  /**
+   * Forward progress is locked in order: only the current letter, or the next unfinished letter after a finish,
+   * can be selected. Later letters in the row stay locked.
+   */
+  const selectLetter = (slotIndex: number) => {
+    const target = row[slotIndex]
+    if (!target) return
+    if (target === letter && !waiting) return
+    if (waiting) {
+      if (target !== nextInRow && target !== letter) return
+      goToLetter(target)
+      return
+    }
+    if (target !== letter) return
+  }
 
   const advanceRow = useCallback(() => {
     window.clearTimeout(timer.current)
     const d = doneRef.current
-    // Next row after this one (e.g. K–O -> P), else any earlier unfinished letter, else finished.
-    const idx = rowIndexOfLetter(rows, letter)
-    const next = rows.slice(idx + 1).flat().find((l) => !d.has(l)) ?? letters.find((l) => !d.has(l))
+    const current = letterRef.current
+    const idx = rowIndexOfLetter(rows, current)
+    // Always step to the next row after this one (P Q R S T -> U V W X Y), never skip a letter inside the finished row.
+    const nextRow = rows[idx + 1]
+    const next = nextRow?.find((l) => !d.has(l)) ?? nextRow?.[0] ?? letters.find((l) => !d.has(l))
     setRowDone(false); setWaiting(false)
     if (next) setLetter(next)
     else { setAllDone(true); onAllDone?.() }
-  }, [letters, onAllDone, rows, letter])
+  }, [letters, onAllDone, rows])
+
+  const goBackRow = () => {
+    window.clearTimeout(timer.current)
+    const idx = rowIndexOfLetter(rows, letter)
+    if (idx <= 0) return
+    const prev = rows[idx - 1]
+    const d = new Set(doneRef.current)
+    prev.forEach((l) => d.delete(l))
+    doneRef.current = d
+    setDone(d)
+    setAllDone(false); setRowDone(false); setWaiting(false)
+    setLetter(prev[0])
+    setRetry((n) => n + 1)
+  }
 
   const finished = () => {
     if (rowDone || allDone) return
@@ -167,7 +197,7 @@ export function AbcRowLesson({ letters = ABC_CAPITALS, start, title, backTo, onL
     const d = new Set(doneRef.current); d.add(letter)
     doneRef.current = d
     setDone(d)
-    // Stay on the letter just written (card + signer) until the child taps or starts another letter of the row.
+    // Stay on the letter just written (card + signer) until the child starts the next letter of the row.
     if (!row.every((l) => d.has(l))) { setWaiting(true); return }
     setWaiting(false)
     setRowDone(true)
@@ -181,15 +211,25 @@ export function AbcRowLesson({ letters = ABC_CAPITALS, start, title, backTo, onL
   const skip = () => {
     window.clearTimeout(timer.current)
     if (allDone) { onNext?.(); return }
-    // Skip the rest of this row and go to the next row (or finish).
     const d = new Set(doneRef.current); row.forEach((l) => d.add(l))
     doneRef.current = d
     setDone(d)
-    const next = letters.find((l) => !d.has(l))
+    const idx = rowIndexOfLetter(rows, letter)
+    const nextRow = rows[idx + 1]
+    const next = nextRow?.[0] ?? letters.find((l) => !d.has(l))
     setRowDone(false); setWaiting(false)
     if (next) setLetter(next)
     else if (onNext) onNext()
     else { setAllDone(true); onAllDone?.() }
+  }
+
+  const retryLetter = () => {
+    window.clearTimeout(timer.current)
+    const d = new Set(doneRef.current); d.delete(letter)
+    doneRef.current = d
+    setDone(d)
+    setAllDone(false); setRowDone(false); setWaiting(false)
+    setRetry((n) => n + 1)
   }
 
   const traceAgain = () => {
@@ -204,13 +244,10 @@ export function AbcRowLesson({ letters = ABC_CAPITALS, start, title, backTo, onL
 
   const idle = allDone || rowDone || waiting
   const lineIndex = idle ? row.length : index
-  // Hint: gold dot + arrow on the next unfinished letter of the row while waiting for the child to pick one.
-  const at = row.indexOf(letter)
-  const hintLetter = waiting && !rowDone && !allDone
-    ? (row.slice(at + 1).find((l) => !done.has(l)) ?? row.slice(0, at).find((l) => !done.has(l)))
-    : undefined
+  const hintLetter = waiting && !rowDone && !allDone ? nextInRow : undefined
   const guideIndex = hintLetter ? row.indexOf(hintLetter) : undefined
   const rowText = row.join('')
+  const canGoBack = rowIdx > 0 && !allDone
 
   return (
     <div className="wordloop abc-rows" data-phase={allDone ? 'done' : 'trace'} data-testid="abc-rows" data-row={row.join(' ')} data-letter={allDone ? '' : letter}>
@@ -242,6 +279,7 @@ export function AbcRowLesson({ letters = ABC_CAPITALS, start, title, backTo, onL
               {allDone ? <AvatarSoon word={letter} avatarId={avatarId} fill /> : <LetterSign letter={letter} clip={clip} avatarId={avatarId} />}
             </div>
           </div>
+          {canGoBack && <button type="button" className="btn small back-row" data-testid="back-row" onClick={goBackRow}>← Back</button>}
           {(onNext || !allDone) && <button type="button" className="btn small skip-next" data-testid="skip-next" onClick={skip}>Skip →</button>}
           {allDone && (
             <div className="word-complete stack" data-testid="word-complete">
@@ -258,10 +296,10 @@ export function AbcRowLesson({ letters = ABC_CAPITALS, start, title, backTo, onL
         <div className="trace-section-bar">
           <p className="trace-label">{allDone ? 'All done!' : rowDone ? `Great job writing ${row.join(' ')}!` : 'Trace the letters:'}</p>
           {!allDone && !rowDone && <p className="muted small-print">{waiting
-              ? "Great job writing " + letter + "! Now tap or trace any letter in this row."
+              ? "Great job writing " + letter + "! Now trace the next letter in this row."
               : "Letter " + letter + ", " + (index + 1) + " of " + row.length + " in this row. Start at the gold dot and follow the arrow."}</p>}
           {!allDone && !rowDone && (
-            <button type="button" className="btn retry-letter" onClick={() => setRetry((n) => n + 1)} aria-label={`Try the letter ${letter} again`}>↺ Try this letter again</button>
+            <button type="button" className="btn retry-letter" onClick={retryLetter} aria-label={`Try the letter ${letter} again`}>↺ Try this letter again</button>
           )}
           {rowDone && !allDone && <button type="button" className="btn small" onClick={advanceRow}>Next row →</button>}
         </div>

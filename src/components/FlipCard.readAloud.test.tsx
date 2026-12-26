@@ -30,7 +30,7 @@ describe('flip back reads the definition aloud', () => {
     fireEvent.click(flipBtn())
     settle()
     expect(spoken.map((u) => u.text)).toEqual([APPLE_DEF])
-    expect(spoken[0].rate).toBe(0.8)
+    expect(spoken[0].rate).toBe(0.62)
     expect(spoken[0].lang).toMatch(/^en/)
   })
   it('tapping "🔊 Hear it" speaks the definition again without unflipping the card', () => {

@@ -136,9 +136,11 @@ export const avatarManifestSource = () => new ManifestSignSource(AVATAR_MANIFEST
  * Among playable avatar clips, the one by `preferAvatarId` (the student's chosen avatar) comes first.
  */
 export function pickBestClip(clips: SignClip[], preferAvatarId?: string | null): SignClip | null {
+  // A chosen avatar only ever plays that avatar's own clips. Never borrow another signer's clip as a silent fallback.
+  const pool = preferAvatarId ? clips.filter((c) => !c.avatar || c.avatar.avatarId === preferAvatarId) : clips
   const rank = (c: SignClip) => { const ok = refusalReason(c) === null; return ok && !c.avatar ? 0 : ok ? (preferAvatarId && c.avatar?.avatarId === preferAvatarId ? 1 : 1.5) : c.verified ? 2 : 3 }
   let best: SignClip | null = null
-  for (const c of clips) if (!best || rank(c) < rank(best)) best = c
+  for (const c of pool) if (!best || rank(c) < rank(best)) best = c
   return best
 }
 

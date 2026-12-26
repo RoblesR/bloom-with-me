@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
-import { AbcRowLesson } from './AbcRowLesson'
+import { AbcRowLesson, ABC_ROW_DONE_MS } from './AbcRowLesson'
 import { MemoryStore, setStore } from '../lib/storage/store'
 
 vi.mock('./WordTraceLine', () => ({
@@ -39,31 +39,26 @@ const pick = async (name: string) => { await act(async () => { fireEvent.click(s
 beforeEach(() => { vi.useFakeTimers(); localStorage.clear(); setStore(new MemoryStore()) })
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
-describe('ABC rows: pick any letter, and never jump ahead', () => {
-  it('tapping M in the K L M N O row while K is active switches the active letter, card and signer to M', async () => {
+describe('ABC rows: locked forward order, stay on the letter just written', () => {
+  it('shows the current letter sign before writing', async () => {
     render(<MemoryRouter><AbcRowLesson start="Kk" /></MemoryRouter>)
     await tick(10)
-    expect(screen.getByTestId('abc-rows').getAttribute('data-row')).toBe('K L M N O')
     expect(active()).toBe('K')
+    expect(card()).toBe('Letter K')
+    const signed = signerLetter()
+    if (signed) expect(signed).toBe('K')
+  })
+
+  it('tapping M while K is active does not skip ahead', async () => {
+    render(<MemoryRouter><AbcRowLesson start="Kk" /></MemoryRouter>)
+    await tick(10)
     await pick('Trace the letter M')
     await tick(10)
-    expect(active()).toBe('M')
-    expect(card()).toBe('Letter M')
-    expect(screen.getByRole('button', { name: 'trace M' })).toBeInTheDocument()
-    const signed = signerLetter()
-    if (signed) expect(signed).toBe('M')
+    expect(active()).toBe('K')
+    expect(card()).toBe('Letter K')
   })
 
-  it('starting a stroke on a letter on the paper (paper M) switches straight to M', async () => {
-    render(<MemoryRouter><AbcRowLesson start="Kk" /></MemoryRouter>)
-    await tick(10)
-    await pick('paper M')
-    await tick(10)
-    expect(active()).toBe('M')
-    expect(card()).toBe('Letter M')
-  })
-
-  it('finishing K keeps the card and signer on K (no jump to L); finishing M keeps M', async () => {
+  it('finishing K keeps the card and signer on K; only L can be chosen next', async () => {
     render(<MemoryRouter><AbcRowLesson start="Kk" /></MemoryRouter>)
     await tick(10)
     await traceActive()
@@ -72,28 +67,77 @@ describe('ABC rows: pick any letter, and never jump ahead', () => {
     expect(card()).toBe('Letter K')
     const signed = signerLetter()
     if (signed) expect(signed).toBe('K')
-    expect(screen.getByTestId('trace-line').getAttribute('data-guide')).toBe('1') // hint on L, the next unfinished letter
+    expect(screen.getByTestId('trace-line').getAttribute('data-guide')).toBe('1')
     await pick('Trace the letter M')
     await tick(10)
-    await traceActive()
+    expect(active()).toBe('K')
+    await pick('Trace the letter L')
     await tick(10)
-    expect(active()).toBe('M')
-    expect(card()).toBe('Letter M')
+    expect(active()).toBe('L')
+    expect(card()).toBe('Letter L')
   })
 
-  it('letters can be finished in any order; once the whole row is done the next row pops up after the pause', async () => {
+  it('letters are finished in order; once the whole row is done the next row pops up after 5 seconds', async () => {
     render(<MemoryRouter><AbcRowLesson start="Kk" /></MemoryRouter>)
     await tick(10)
-    for (const l of ['O', 'K', 'N', 'M', 'L']) {
-      await pick('paper ' + l)
+    for (const l of ['K', 'L', 'M', 'N', 'O']) {
+      if (active() !== l) {
+        await pick('Trace the letter ' + l)
+        await tick(0)
+      }
+      expect(active()).toBe(l)
+      await traceActive()
       await tick(0)
+      expect(active()).toBe(l)
+    }
+    expect(ABC_ROW_DONE_MS).toBe(5000)
+    await tick(4999)
+    expect(screen.getByTestId('abc-rows').getAttribute('data-row')).toBe('K L M N O')
+    await tick(1)
+    expect(screen.getByTestId('abc-rows').getAttribute('data-row')).toBe('P Q R S T')
+  })
+
+  it('P Q R S T finishes T before U V W X Y, never skipping T', async () => {
+    render(<MemoryRouter><AbcRowLesson start="P" /></MemoryRouter>)
+    await tick(10)
+    expect(screen.getByTestId('abc-rows').getAttribute('data-row')).toBe('P Q R S T')
+    for (const l of ['P', 'Q', 'R', 'S', 'T']) {
+      if (active() !== l) {
+        await pick('Trace the letter ' + l)
+        await tick(0)
+      }
       expect(active()).toBe(l)
       await traceActive()
       await tick(0)
       expect(active()).toBe(l)
     }
     await tick(5000)
-    expect(screen.getByTestId('abc-rows').getAttribute('data-row')).toBe('P Q R S T')
+    expect(screen.getByTestId('abc-rows').getAttribute('data-row')).toBe('U V W X Y')
+    expect(active()).toBe('U')
+  })
+
+  it('Try this letter again stays on the same letter and row', async () => {
+    render(<MemoryRouter><AbcRowLesson start="Kk" /></MemoryRouter>)
+    await tick(10)
+    await traceActive()
+    await tick(10)
+    expect(active()).toBe('K')
+    await pick('Try the letter K again')
+    await tick(10)
+    expect(active()).toBe('K')
+    expect(screen.getByTestId('abc-rows').getAttribute('data-row')).toBe('K L M N O')
+    expect(screen.getByRole('button', { name: 'trace K' })).toBeInTheDocument()
+  })
+
+  it('Back sits opposite Skip and returns to the previous row', async () => {
+    render(<MemoryRouter><AbcRowLesson start="P" /></MemoryRouter>)
+    await tick(10)
+    expect(screen.getByTestId('back-row')).toBeInTheDocument()
+    expect(screen.getByTestId('skip-next')).toBeInTheDocument()
+    await pick('← Back')
+    await tick(10)
+    expect(screen.getByTestId('abc-rows').getAttribute('data-row')).toBe('K L M N O')
+    expect(active()).toBe('K')
   })
 
   it('picking a new start letter switches straight to that letter', async () => {

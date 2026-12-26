@@ -40,7 +40,7 @@ export function Flashcards() {
   return (
     <div className="stack">
       <TopBarTools>
-        <Link className="btn small secondary" to="/signers">← Meet our signers</Link>
+        <Link className="btn small secondary" to="/signers">← Signers</Link>
         <button type="button" className="btn small secondary" onClick={() => go(-1)}>← Back</button>
         <button type="button" className="btn small" onClick={() => go(1)}>Next →</button>
       </TopBarTools>

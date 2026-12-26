@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ForgotPassword } from './pages/ForgotPassword'
 import { ResetPassword } from './pages/ResetPassword'
 import { useT } from './lib/i18n/ui'
-import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Layout, type NavItem } from './components/Layout'
 import { ModeToggle } from './components/ModeToggle'
 import { SharedLibraryPage } from './components/SharedCards'
@@ -15,9 +15,8 @@ import { Login } from './pages/Login'
 import { SignerLogin } from './pages/SignerLogin'
 import { KidsSignIn } from './pages/KidsSignIn'
 import { Profiles } from './pages/Profiles'
-import { MyAvatar } from './pages/MyAvatar'
 import { Review } from './pages/Review'
-import { MeetSigners } from './pages/MeetSigners'
+import { Signers } from './pages/Signers'
 import { Flashcards } from './pages/Flashcards'
 import { SignersAdmin } from './pages/SignersAdmin'
 import { Settings } from './pages/Settings'
@@ -49,8 +48,7 @@ const nav: NavItem[] = [
   { to: '/board', label: 'Talk board' },
   { to: '/trace', label: 'Trace & sign' },
   { to: '/homework', label: 'Homework' },
-  { to: '/signers', label: 'Meet our signers' },
-  { to: '/my-avatar', label: 'My signer' },
+  { to: '/signers', label: 'Signers' },
   { to: '/shared-cards', label: 'Flashcard Library' },
 ]
 const parentNav: NavItem[] = [
@@ -222,7 +220,7 @@ export default function App() {
   }, [])
 
   const right = (
-    <div className="row" style={{ gap: '.5rem' }}>
+    <div className="row" style={{ gap: '.5rem' }} data-testid="grownup-top-controls">
       <span className="badge" role="status" aria-live="polite" title={cloudConfigured ? 'Cloud sync status' : 'Supabase not configured'}>{SYNC_LABEL[sync]}</span>
       {parent ? (
         <>
@@ -262,8 +260,8 @@ export default function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/kids" element={<KidsSignIn />} />
             <Route path="/profiles" element={<Profiles />} />
-            <Route path="/my-avatar" element={<MyAvatar />} />
-            <Route path="/signers" element={<MeetSigners />} />
+            <Route path="/my-avatar" element={<Navigate to="/signers" replace />} />
+            <Route path="/signers" element={<Signers />} />
             <Route path="/signers/:signerId/sessions/:sessionId" element={<Flashcards />} />
             <Route path="/review" element={parent ? <Review /> : <Login />} />
             <Route path="/settings" element={parent ? <Settings /> : <Login />} />

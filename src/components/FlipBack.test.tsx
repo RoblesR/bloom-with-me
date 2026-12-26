@@ -51,4 +51,9 @@ describe('flip back layout CSS: neon name in its own row, definition readable', 
     for (const [, , body] of rules) expect(body).not.toMatch(/position:\s*absolute/)
     expect(rules.some(([, , body]) => /position:\s*static/.test(body))).toBe(true)
   })
+  it('centers the written definition on the flipped back', async () => {
+    const css = (await import('node:fs')).readFileSync('src/index.css', 'utf8')
+    expect(css).toMatch(/\.flip-back \.flip-definition \{[^}]*text-align:\s*center/)
+    expect(css).toMatch(/\.flip-definition > span \{[^}]*text-align:\s*center/)
+  })
 })

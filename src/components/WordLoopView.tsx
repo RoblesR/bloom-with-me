@@ -29,6 +29,7 @@ import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { useChosenAvatarId } from '../lib/sign/avatarChoice'
 import { takeClipResume } from '../lib/sign/clipAccess'
 import { DEFAULT_AVATAR_ID } from '../lib/sign/avatarChoice'
+import { avatarClipNeedsFace } from '../lib/sign/avatarPlayback'
 import { CardPictureControls, useGrownUpAccount } from './CardPictureControls'
 import { abcPairLabel, isAbcPair } from '../lib/lessons/abc'
 import { phrasePhotoKey, photoKey } from '../lib/board/plan'
@@ -51,9 +52,10 @@ export function lessonHeading(_word: string, lessonTitle?: string): string {
 
 function Media(props: { view: PanelView & { canAdd?: boolean }; speed: number; onEnded: () => void; avatarId?: string; word?: string; phase?: string }) {
   const { view, avatarId, word } = props
-  if ((view.kind === 'letter' || view.kind === 'word') && 'clip' in view && view.clip && view.clip.kind !== 'diagram' && view.clip.avatar && !view.clip.avatar.showsHead) {
-    // Avatar-performed sign: the hand clip plus the avatar's face, so the head stays visible while the hand signs.
-    return <div className="stack avatar-sign-stack"><AvatarFace avatarId={avatarId ?? DEFAULT_AVATAR_ID} word={word} /><div className="avatar-sign-hand"><SlBadge sl={view.signLanguage} /><MediaInner {...props} /></div></div>
+  if ((view.kind === 'letter' || view.kind === 'word') && 'clip' in view && avatarClipNeedsFace(view.clip)) {
+    // Hand close-up clip: keep THIS avatar's face on screen with their own hand. Never swap in another signer.
+    const faceId = view.clip?.avatar?.avatarId ?? avatarId ?? DEFAULT_AVATAR_ID
+    return <div className="stack avatar-sign-stack"><AvatarFace avatarId={faceId} word={word} /><div className="avatar-sign-hand"><SlBadge sl={view.signLanguage} /><MediaInner {...props} /></div></div>
   }
   if (view.kind === 'letter' || view.kind === 'word' || view.kind === 'word-missing') {
     const showsHead = (view.kind === 'letter' || view.kind === 'word') && 'clip' in view && !!view.clip && view.clip.kind !== 'diagram' && !!view.clip.avatar?.showsHead
@@ -115,7 +117,7 @@ function MediaInner({ view, speed, onEnded, avatarId, word, phase }: { view: Pan
       <span className="badge">{view.signLanguage === 'ASL' ? 'sign clip needed' : `${view.signLanguage} clip not yet recorded`}</span>
       <AvatarSoon word={view.word} avatarId={view.avatarId ?? DEFAULT_AVATAR_ID} size={88} />
       <p style={{ margin: 0 }} data-testid="sign-coming-soon">Sign video coming soon.{view.canAdd && <> <Link to="/signs">Add a recorded clip</Link></>}</p>
-      {view.avatarId && <Link className="small-print" to="/my-avatar" data-testid="change-avatar-link">Change who signs</Link>}
+      {view.avatarId && <Link className="small-print" to="/signers" data-testid="change-avatar-link">Change who signs</Link>}
     </div>
   )
   // The chosen avatar says it (a letter, praise, the word): the avatar fills the card with a speech bubble, not a black screen with a speaker icon.

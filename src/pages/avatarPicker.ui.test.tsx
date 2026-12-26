@@ -107,7 +107,7 @@ describe('WordLoopView uses the student\'s avatar when the sign clip is missing'
 
   it('shows the cartoon boy for a student with no saved choice (the son\'s default)', async () => {
     expect((await run({ child: child('son', 'Leo') })).getAttribute('data-avatar')).toBe('bloom-boy-cartoon')
-    expect(screen.getByTestId('change-avatar-link')).toHaveAttribute('href', '/my-avatar')
+    expect(screen.getByTestId('change-avatar-link')).toHaveAttribute('href', '/signers')
   })
   it('shows the avatar the student chose', async () => {
     const { setAvatarChoice } = await import('../lib/sign/avatarChoice')
