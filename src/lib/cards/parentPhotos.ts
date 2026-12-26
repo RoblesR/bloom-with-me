@@ -6,7 +6,7 @@ import { builtinPhotoBlob, builtinPhotoUrl } from './builtinPhotos'
  * Each student's own Mom and Dad photos (Dec 21, 2026), per Ricardo. A grown-up adds a photo of the child's real mom or dad,
  * either on the student's profile ("Who's here?" -> Add or edit children) or with the card's own grown-up picture buttons
  * ("Take a photo" / "Choose a picture") on the MOM or DAD card. The photo is saved for that one student only, keyed by the
- * student's id, and stays on this device (never synced). A student with no photo of their own sees the default 3D cartoon
+ * student's id, and syncs privately within the family account so a parent can add it from their phone for that child's tablet. A student with no photo of their own sees the default 3D cartoon
  * MOM / DAD card. With no student picked, MOM and DAD always show the default cartoon, so one child's parents never show to
  * another child or to a signed-out visitor.
  */

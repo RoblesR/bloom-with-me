@@ -57,7 +57,7 @@ function ParentSlot({ child, role }: { child: ChildProfile; role: ParentRole }) 
   )
 }
 
-/** A grown-up adds each student's own Mom and Dad photos. Saved per student, on this device only. */
+/** A grown-up adds each student's own Mom and Dad photos. Saved per student and synced privately within the family account. */
 export function ParentPhotosEditor({ child }: { child: ChildProfile }) {
   return (
     <fieldset className="card stack parent-photos-editor" style={{ padding: '.6rem' }} data-testid="parent-photos-editor">

@@ -74,9 +74,9 @@ describe('per-student Mom and Dad photos', () => {
     expect(await getParentPhoto('child_b', 'mom')).toBeUndefined()
   })
 
-  it('saving needs a student, and parent photos stay on this device (never synced)', async () => {
+  it('saving needs a student, and parent photos sync privately within the family account (keyed per student)', async () => {
     await expect(saveParentPhoto('', 'mom', pic('x'))).rejects.toThrow()
-    expect(scopeOf('parentphoto:child_a:mom')).toBe('local')
+    expect(scopeOf('parentphoto:child_a:mom')).toBe('family')
   })
 
   it('other words are not parent cards', async () => {
