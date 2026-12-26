@@ -31,3 +31,12 @@ describe('Home footer (Bloom)', () => {
     expect(links[0]).toHaveAttribute('rel', 'noopener noreferrer')
   })
 })
+
+describe('Home front hero logo', () => {
+  it('shows the Bloom With Me watercolor logo above the title', () => {
+    render(<MemoryRouter><Home /></MemoryRouter>)
+    const logo = screen.getByRole('img', { name: 'Bloom With Me' })
+    expect(logo).toHaveAttribute('src', '/bloom-logo.webp')
+    expect(logo.compareDocumentPosition(screen.getByRole('heading', { level: 1 })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})

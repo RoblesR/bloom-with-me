@@ -145,6 +145,17 @@ const TIRED = '/cards/tired-card.webp'
 const SLEEPY = '/cards/sleepy-card.webp'
 const HUNGRY = '/cards/hungry-card.webp'
 
+// FISH, BIRD, STORE, PARK, THIRSTY, PLAY (Dec 26, 2026): matching full-square theater-stage 3D cartoon cards with the cream-and-gold
+// frame and rainbow neon title, no definition on the front, per Ricardo. FISH is a smiling fish, BIRD a happy blue bird, STORE a
+// smiling little shop, PARK a playground with swings, jungle gym and spider climber, THIRSTY a smiling water cup with a straw, and
+// PLAY two little boys tossing a ball. Plurals (fishes, birds, stores, parks) find the same picture. WATER keeps its water bottle.
+const FISH = '/cards/fish-card.webp'
+const BIRD = '/cards/bird-card.webp'
+const STORE = '/cards/store-card.webp'
+const PARK = '/cards/park-card.webp'
+const THIRSTY = '/cards/thirsty-card.webp'
+const PLAY = '/cards/play-card.webp'
+
 
 // Shared library produce — theater stage (Dec 21, 2026)
 const LEMON = '/cards/lemon-card.webp'
@@ -433,6 +444,16 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   ZUCCHINI,
   ZUCCHINIS: ZUCCHINI,
   HUNGRY,
+  FISH,
+  FISHES: FISH,
+  BIRD,
+  BIRDS: BIRD,
+  STORE,
+  STORES: STORE,
+  PARK,
+  PARKS: PARK,
+  THIRSTY,
+  PLAY,
 }
 
 /**

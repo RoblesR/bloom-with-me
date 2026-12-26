@@ -1312,3 +1312,6 @@ form.upload-form input[type="file"], form.upload-form > .btn {
 .topbar-inner.can-scroll-right:not(.can-scroll-left) { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
 .topbar-inner.can-scroll-left:not(.can-scroll-right) { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px); mask-image: linear-gradient(to right, transparent, #000 28px); }
 .topbar-inner.can-scroll-left.can-scroll-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+
+/* Home front hero: the Bloom With Me watercolor logo, full artwork, scaling down gracefully on small screens. */
+.home-logo { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto 0.75rem; border-radius: 18px; }

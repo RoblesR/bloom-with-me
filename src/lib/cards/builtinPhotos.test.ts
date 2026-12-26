@@ -252,3 +252,35 @@ describe('shared library produce theater-stage flashcards', () => {
     expect(builtinPhotoInText('I want napa cabbage')).toBe('/cards/napa-cabbage-card.webp')
   })
 })
+
+describe('Dec 26 theater-stage flashcards: FISH, BIRD, STORE, PARK, THIRSTY, PLAY', () => {
+  const NEW: [string, string, string[]][] = [
+    ['FISH', 'fish', ['fishes']],
+    ['BIRD', 'bird', ['birds']],
+    ['STORE', 'store', ['stores']],
+    ['PARK', 'park', ['parks']],
+    ['THIRSTY', 'thirsty', []],
+    ['PLAY', 'play', []],
+  ]
+  it('each new card has its own built-in picture, with natural plurals', () => {
+    for (const [word, slug, plurals] of NEW) {
+      expect(builtinPhotoUrl(word), word).toBe('/cards/' + slug + '-card.webp')
+      expect(builtinPhotoUrl(word.toLowerCase()), word).toBe('/cards/' + slug + '-card.webp')
+      for (const pl of plurals) expect(builtinPhotoUrl(pl), pl).toBe('/cards/' + slug + '-card.webp')
+    }
+  })
+  it('Talk board sentences find the new pictures', () => {
+    expect(builtinPhotoInText('I see a fish')).toBe('/cards/fish-card.webp')
+    expect(builtinPhotoInText('I see a bird')).toBe('/cards/bird-card.webp')
+    expect(builtinPhotoInText('I want to go to the store')).toBe('/cards/store-card.webp')
+    expect(builtinPhotoInText('I want to go to the park')).toBe('/cards/park-card.webp')
+    expect(builtinPhotoInText('Are you thirsty?')).toBe('/cards/thirsty-card.webp')
+    expect(builtinPhotoInText('I want to play')).toBe('/cards/play-card.webp')
+  })
+  it('WATER stays the water bottle, and WATERMELON keeps its own picture', () => {
+    expect(builtinPhotoUrl('WATER')).toBe('/cards/water-card.webp')
+    expect(builtinPhotoInText('I want water')).toBe('/cards/water-card.webp')
+    expect(builtinPhotoInText('Do you want some water?')).toBe('/cards/water-card.webp')
+    expect(builtinPhotoUrl('WATERMELON')).toBe('/cards/watermelon-card.webp')
+  })
+})
