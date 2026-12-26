@@ -53,12 +53,12 @@ export function wordIndexForBoundary(def: string, tokens: DefToken[], charIndex:
 }
 
 /** How long to wait after speech starts before the fallback timer takes over on devices that send no word events. */
-export const BOUNDARY_WAIT_MS = 450
+export const BOUNDARY_WAIT_MS = 260
 /** If the browser never fires onstart, the fallback starts this long after speak(). */
-export const NO_START_GRACE_MS = 700
+export const NO_START_GRACE_MS = 400
 /** Rough per-character speaking time at rate 1 (ms), plus a small fixed time per word. */
-const MS_PER_CHAR = 62
-const MS_PER_WORD = 80
+const MS_PER_CHAR = 44
+const MS_PER_WORD = 55
 /** If onboundary events stop for this long mid-read, the fallback timer carries on from the current word. */
 const BOUNDARY_STALL_MIN_MS = 1400
 
@@ -68,7 +68,7 @@ export interface ReadAloudHandle { cancel: () => void }
 let latestRun = 0
 
 const wordMs = (text: string) => {
-  const pause = /[.!?…]["'”’)]?$/.test(text) ? 260 : /[,;:]["'”’)]?$/.test(text) ? 140 : 0
+  const pause = /[.!?…]["'”’)]?$/.test(text) ? 170 : /[,;:]["'”’)]?$/.test(text) ? 90 : 0
   return (MS_PER_WORD + text.replace(/[^\p{L}\p{N}]/gu, '').length * MS_PER_CHAR + pause) / READ_ALOUD_RATE
 }
 
@@ -173,6 +173,7 @@ export function readDefinitionAloud(def: string, onWord: (i: number | null) => v
     utterance = s
     s.rate = READ_ALOUD_RATE
     s.pitch = 1.05
+    s.volume = 1
     const voice = withVoice ? pickVoiceFor('en', synth.getVoices()) : undefined
     s.lang = voice?.lang ?? LANGUAGES.en.voiceLangs[0]
     if (voice) s.voice = voice
@@ -194,7 +195,27 @@ export function readDefinitionAloud(def: string, onWord: (i: number | null) => v
       light(idx)
       armStallWatch()
     }
-    s.onend = () => { if (mine()) finish() }
+    s.onend = () => {
+      if (!mine()) return
+      // If speech ended before the highlight reached the final word (common on Android Chrome where onboundary
+      // doesn't fire or skips the last word), swiftly walk through the remaining words so the last word always lights up.
+      if (current < words.length - 1 && (fallbackRunning || current >= words.length - 3)) {
+        clearTimers()
+        const catchUp = () => {
+          if (!live()) return
+          const next = current + 1
+          light(next)
+          if (next < words.length - 1) {
+            step = setTimeout(catchUp, 110)
+          } else {
+            step = setTimeout(() => { step = undefined; finish() }, 240)
+          }
+        }
+        catchUp()
+        return
+      }
+      finish()
+    }
     s.onerror = (e) => {
       if (!mine()) return
       const why = (e as { error?: string } | undefined)?.error

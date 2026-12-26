@@ -95,6 +95,7 @@ export function speakOne(u: Utterance, opts: { rate?: number; pitch?: number; si
       const s = new SpeechSynthesisUtterance(u.text)
       s.rate = opts.rate ?? KID_RATE
       s.pitch = opts.pitch ?? 1.05
+      s.volume = 1
       const voice = withVoice ? pickVoiceFor(u.lang, synth.getVoices()) : undefined
       // With no matching voice we still tag the language; Android Chrome then picks an engine voice for that language.
       s.lang = voice?.lang ?? LANGUAGES[u.lang].voiceLangs[0]

@@ -19,6 +19,7 @@ export function speak(text: string, opts: SpeakOptions = {}): boolean {
   const u = new SpeechSynthesisUtterance(text)
   u.rate = opts.rate ?? KID_RATE
   u.pitch = opts.pitch ?? 1.05
+  u.volume = 1
   u.lang = 'en-US'
   const voice = pickVoice(synth.getVoices())
   if (voice) u.voice = voice
