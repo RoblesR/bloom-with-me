@@ -1,5 +1,8 @@
 import { LANGUAGES } from '../i18n/languages'
-import { KID_RATE, pickVoiceFor, speechAvailable, stopSpeaking, voicesReady } from '../i18n/voice'
+import { pickVoiceFor, speechAvailable, stopSpeaking, voicesReady } from '../i18n/voice'
+
+/** Slower than the usual kid rate so children can follow a flipped flashcard definition word by word. */
+export const READ_ALOUD_RATE = 0.62
 
 export interface DefToken { text: string; word: boolean; start: number }
 
@@ -66,7 +69,7 @@ let latestRun = 0
 
 const wordMs = (text: string) => {
   const pause = /[.!?…]["'”’)]?$/.test(text) ? 260 : /[,;:]["'”’)]?$/.test(text) ? 140 : 0
-  return (MS_PER_WORD + text.replace(/[^\p{L}\p{N}]/gu, '').length * MS_PER_CHAR + pause) / KID_RATE
+  return (MS_PER_WORD + text.replace(/[^\p{L}\p{N}]/gu, '').length * MS_PER_CHAR + pause) / READ_ALOUD_RATE
 }
 
 /**
@@ -168,7 +171,7 @@ export function readDefinitionAloud(def: string, onWord: (i: number | null) => v
     if (!live()) return
     const s = new SpeechSynthesisUtterance(def)
     utterance = s
-    s.rate = KID_RATE
+    s.rate = READ_ALOUD_RATE
     s.pitch = 1.05
     const voice = withVoice ? pickVoiceFor('en', synth.getVoices()) : undefined
     s.lang = voice?.lang ?? LANGUAGES.en.voiceLangs[0]

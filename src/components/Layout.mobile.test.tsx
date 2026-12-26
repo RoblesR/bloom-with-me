@@ -12,7 +12,7 @@ const NAV: NavItem[] = [
   { to: '/board', label: 'Talk board' },
   { to: '/trace', label: 'Trace & sign' },
   { to: '/homework', label: 'Homework' },
-  { to: '/signers', label: 'Meet our signers' },
+  { to: '/signers', label: 'Signers' },
   { to: '/profiles', label: 'Children' },
   { to: '/review', label: 'Review' },
   { to: '/settings', label: 'Settings' },
@@ -40,7 +40,7 @@ describe('compact top bar structure', () => {
     expect(header).toContainElement(screen.getByRole('link', { name: 'Talk board' }))
     expect(header).toContainElement(screen.getByRole('link', { name: 'Trace & sign' }))
     expect(header).toContainElement(screen.getByRole('link', { name: 'Homework' }))
-    expect(header).toContainElement(screen.getByRole('link', { name: 'Meet our signers' }))
+    expect(header).toContainElement(screen.getByRole('link', { name: 'Signers' }))
     expect(header).toContainElement(screen.getByRole('button', { name: /type a phrase/i }))
     expect(header).toContainElement(screen.getByRole('button', { name: 'Clear' }))
     expect(header.querySelector('.lang-picker')).toBeTruthy()
@@ -62,6 +62,7 @@ describe('compact top bar structure', () => {
     expect(inMore.getByRole('link', { name: 'Settings' })).toBeTruthy()
     expect(inMore.getByRole('link', { name: 'Classroom' })).toBeTruthy()
     expect(inMore.getByRole('button', { name: 'Grown-up sign in' })).toBeTruthy()
+    expect(document.getElementById('main')!.contains(inMore.getByRole('button', { name: 'Grown-up sign in' }))).toBe(false)
   })
 
   it('hides the bar on short-landscape scroll and brings it back with one tap', () => {

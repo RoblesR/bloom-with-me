@@ -60,7 +60,7 @@ function SignerEditor({ signer, onSave }: { signer: FeaturedSigner; onSave: (s: 
       </div>
       <label style={{ flexDirection: 'row', alignItems: 'center' }}>
         <input type="checkbox" checked={s.published} onChange={(e) => set('published', e.target.checked)} style={{ width: 28, minHeight: 28 }} />
-        Show on "Meet our signers" (only once the release is signed)
+        Show on Signers (only once the release is signed)
       </label>
       <button className="btn" type="submit">Save signer</button>
     </form>

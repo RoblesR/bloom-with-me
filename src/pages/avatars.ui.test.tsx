@@ -1,41 +1,48 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { fireEvent, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { MeetSigners } from './MeetSigners'
+import { Signers } from './Signers'
 import { SignersAdmin } from './SignersAdmin'
 import { AvatarSignChip, AvatarSoon, avatarClipForWord } from '../components/AvatarSoon'
-import { BUILT_IN_AVATARS, avatarClipsFor, avatarForWord } from '../lib/sign/avatars'
-import { isPlayable } from '../lib/sign/signSource'
+import { BUILT_IN_AVATARS, avatarForWord } from '../lib/sign/avatars'
 import { listPublicSigners, listSigners, newSigner, upsertSigner } from '../lib/signers/store'
 import { MemoryStore, setStore } from '../lib/storage/store'
+import { SessionContext } from '../lib/auth/Session'
+import { CurrentChildContext } from '../lib/profile/CurrentChild'
 
 beforeEach(() => { setStore(new MemoryStore()) })
 afterEach(cleanup)
 
-describe('Meet our signers shows the four avatars', () => {
-  it('lists all four with their picture, and "Sign coming soon" only for avatars with no clips yet', async () => {
-    render(<MemoryRouter><MeetSigners /></MemoryRouter>)
-    const cards = await screen.findAllByTestId('avatar-signer')
-    expect(cards).toHaveLength(4)
-    for (const [i, a] of BUILT_IN_AVATARS.entries()) {
-      expect(within(cards[i]).getByRole('heading', { name: a.name })).toBeInTheDocument()
-      expect(within(cards[i]).getByRole('img', { name: a.alt })).toHaveAttribute('src', a.image)
-      const n = avatarClipsFor(a.id).filter(isPlayable).length
-      if (n === 0) {
-        expect(within(cards[i]).getByTestId('avatar-sign-soon')).toHaveTextContent('Sign coming soon')
-        expect(within(cards[i]).queryByTestId('avatar-sign-count')).toBeNull()
-      } else {
-        expect(within(cards[i]).getByTestId('avatar-sign-count')).toHaveTextContent(n + ' sign')
-      }
-    }
-    expect(screen.getByText(/first featured signers are coming soon/i)).toBeInTheDocument()
+const session = { parent: null, setParent: () => {}, isAdmin: false, signOut: async () => {} }
+const mountSigners = () => render(
+  <MemoryRouter>
+    <SessionContext.Provider value={session}>
+      <CurrentChildContext.Provider value={{ child: null, setChild: () => {} }}>
+        <Signers />
+      </CurrentChildContext.Provider>
+    </SessionContext.Provider>
+  </MemoryRouter>,
+)
+
+describe('unified Signers hub', () => {
+  it('lets the child pick among the four signers and does not show locked duplicate Meet cards', async () => {
+    mountSigners()
+    expect(await screen.findByTestId('signers-hub')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Meet our signers' })).toBeNull()
+    expect(screen.queryByTestId('avatar-signer')).toBeNull()
+    const opts = await screen.findAllByTestId('avatar-option')
+    expect(opts).toHaveLength(4)
+    expect(opts.map((o) => o.getAttribute('data-avatar'))).toEqual(['bloom-girl-cartoon', 'bloom-boy-cartoon', 'bloom-girl-real', 'bloom-boy-real'])
+    expect(screen.getByTestId('volunteer-signers')).toHaveTextContent(/volunteers who donate their time/)
+    expect(screen.getByText(/first featured volunteer signers are coming soon/i)).toBeInTheDocument()
   })
   it('a signer profile that uses an avatar shows that picture', async () => {
     await upsertSigner({ ...newSigner('Maria'), published: true, release: { status: 'signed', version: 'v1' }, avatarId: 'bloom-boy-real' })
     expect((await listPublicSigners())[0].avatarId).toBe('bloom-boy-real')
-    render(<MemoryRouter><MeetSigners /></MemoryRouter>)
+    mountSigners()
     expect(await screen.findByText('Avatar picture')).toBeInTheDocument()
-    expect(screen.getAllByRole('img', { name: BUILT_IN_AVATARS[3].alt })).toHaveLength(2) // the avatar card + Maria's profile
+    expect(screen.getByRole('heading', { name: 'Maria' })).toBeInTheDocument()
+    expect(screen.getAllByRole('img', { name: BUILT_IN_AVATARS[3].alt }).length).toBeGreaterThan(0)
   })
 })
 
