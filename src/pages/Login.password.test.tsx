@@ -115,7 +115,7 @@ describe('grown-up sign-in: password option and keep-signed-in', () => {
     const box = screen.getByLabelText('6-digit code')
     expect(box).toHaveAttribute('autocomplete', 'one-time-code')
     expect(box).toHaveAttribute('inputmode', 'numeric')
-    expect(box).toHaveFocus()
+    await waitFor(() => expect(box).toHaveFocus())
     expect(screen.getByText(/or tap the link in the email/i)).toBeInTheDocument()
   })
 
