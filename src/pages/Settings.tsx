@@ -7,6 +7,7 @@ import { LANG_CODES, LANGUAGES, type LangCode } from '../lib/i18n/languages'
 import { DEFAULT_PRAISE, PRAISE_MAX_LEN, applyPraise, loadPraiseLines, praiseHint, savePraiseLines } from '../lib/i18n/praiseLines'
 import { useNavigate } from 'react-router-dom'
 import { auth } from '../lib/cloud/cloud'
+import { EmergencyAlertSection } from '../components/EmergencyAlertSection'
 
 export function Settings() {
   const { isAdmin, parent, signOut } = useSession()
@@ -30,6 +31,7 @@ export function Settings() {
           }}>Forgot password?</button></p>
         )}
       </section>
+      {parent && <EmergencyAlertSection />}
       <section className="card stack">
         <h2>Letter tracing</h2>
         <fieldset className="stack" style={{ border: 'none', padding: 0 }}>
