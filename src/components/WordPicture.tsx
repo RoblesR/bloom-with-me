@@ -8,7 +8,8 @@ import { getPhoto } from '../lib/board/photos'
 import { mediaVersion, onCardMediaChange } from '../lib/board/cardMedia'
 import { phrasePhotoKey, photoKey } from '../lib/board/plan'
 import { pictogramFor } from '../lib/board/concepts'
-import { builtinPhotoBlob, builtinPhotoInText } from '../lib/cards/builtinPhotos'
+import { builtinPhotoBlob, builtinPhotoInText, restroomCardUrl } from '../lib/cards/builtinPhotos'
+import { useViewerSex } from '../lib/board/boardAccess'
 import { parentPictureFor, parentRoleForWord } from '../lib/cards/parentPhotos'
 import { isAbcPair } from '../lib/lessons/abc'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
@@ -79,6 +80,8 @@ export function WordPicture({ word, size = 160 }: { word: string; size?: number 
   // MOM / DAD: this student's own Mom or Dad photo, else the default 3D cartoon card (see parentPhotos.ts).
   const { child } = useCurrentChild()
   const childId = child?.id ?? null
+  const sex = useViewerSex()
+  const restroom = restroomCardUrl(word, sex)
   // A grown-up's own picture for this word (same storage as the Talk board card), if there is one.
   const version = useSyncExternalStore(onCardMediaChange, mediaVersion, mediaVersion)
   const sv = useSyncExternalStore(onSharedChange, sharedVersion, sharedVersion)
@@ -106,12 +109,12 @@ export function WordPicture({ word, size = 160 }: { word: string; size?: number 
       // A built-in picture shipped with the app (DOG: Ricardo's Frenchie puppy). Works signed out too.
       // Built-in cards are the current square cards, so they win over an older shared copy of the same card (e.g. the old tall APPLE / AVOCADO).
       // builtinPhotoInText also finds the picture a Talk board starter phrase is about ("Time for school." -> SCHOOL).
-      { const url = builtinPhotoInText(word); const bb = url ? await builtinPhotoBlob(url) : null; if (bb) { const info = await frontPhotoInfo(bb); made = URL.createObjectURL(info.blob); if (alive) setPrinted(info.printed) } }
+      { const url = restroom ?? builtinPhotoInText(word); const bb = url ? await builtinPhotoBlob(url) : null; if (bb) { const info = await frontPhotoInfo(bb); made = URL.createObjectURL(info.blob); if (alive) setPrinted(info.printed) } }
       if (!made) { const sb = await sharedMediaFor(word, 'photo'); if (sb) { const info = await frontPhotoInfo(sb); made = URL.createObjectURL(info.blob); if (alive) setPrinted(info.printed) } }
       if (alive) setPhotoUrl(made)
     })()
     return () => { alive = false; if (made) URL.revokeObjectURL(made) }
-  }, [word, version, sv, childId])
+  }, [word, version, sv, childId, restroom])
   if (photoUrl) return <><img className="card-photo-bg" src={photoUrl} alt="" aria-hidden="true" /><img className="card-photo-fg" src={photoUrl} alt={label} width={size} height={size} style={{ objectFit: 'cover', borderRadius: 18 }} data-testid="word-photo" />{printed && <span className="printed-card-photo" hidden aria-hidden="true" />}</>
   // Alphabet pair Aa–Zz: a clear letter card with the capital and the lowercase letter.
   if (isAbcPair(word.trim())) {
@@ -131,7 +134,7 @@ export function WordPicture({ word, size = 160 }: { word: string; size?: number 
   if (key === 'APPLE') return <Apple label={label} size={size} />
   if (key === 'DOG') return <Dog label={label} size={size} />
   if (key === 'CAT') return <Cat label={label} size={size} />
-  const id = pictogramFor(word)
+  const id = pictogramFor(word, sex)
   return <Pictogram id={id} label={label} size={size} />
 }
 

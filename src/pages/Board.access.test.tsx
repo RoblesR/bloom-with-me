@@ -9,9 +9,18 @@ import { canManageBoard } from '../lib/board/boardAccess'
 import { MemoryStore, setStore, getStore } from '../lib/storage/store'
 import { listPhrases } from '../lib/phrases/phrases'
 import type { ChildProfile } from '../lib/profile/types'
+import fs from 'node:fs'
+import { TripleOutput } from '../components/TripleOutput'
+import { Pictogram } from '../components/Pictogram'
+import { builtInDefinition } from '../lib/cards/definitions'
+import { setGrownUpMode } from '../lib/board/boardAccess'
+
+const restroomBlobs = new Map<string, Blob>()
+let restroomBlobCount = 0
 
 vi.mock('../lib/i18n/say', () => ({ sayPhrase: () => {}, sayLine: () => {} }))
 vi.mock('../components/SignPanel', () => ({ SignPanel: () => null }))
+vi.mock('../lib/shared/cardPhoto', () => ({ frontPhotoInfo: async (blob: Blob) => ({ blob, printed: true }) }))
 
 const tap = (el: HTMLElement) => fireEvent.click(el, { detail: 0 })
 const account = { id: 'u1', email: 'a@b.c' } as SessionValue['parent']
@@ -145,11 +154,53 @@ describe('talk board edit and remove', () => {
 describe('restroom sign depends on who is viewing', () => {
   const boy = { id: 'k2', name: 'Sam', sex: 'boy' } as unknown as ChildProfile
   const unset = { id: 'k3', name: 'Pat', sex: 'unspecified' } as unknown as ChildProfile
+  const restroomBlobsOriginal = { create: URL.createObjectURL, revoke: URL.revokeObjectURL }
+  beforeEach(() => {
+    setGrownUpMode(false)
+    restroomBlobs.clear()
+    URL.createObjectURL = vi.fn((blob: Blob | MediaSource) => {
+      const key = `blob:restroom-${++restroomBlobCount}`
+      restroomBlobs.set(key, blob as Blob)
+      return key
+    })
+    URL.revokeObjectURL = vi.fn()
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input).split('?')[0]
+      if (url.startsWith('/cards/')) {
+        return { ok: true, blob: async () => new Blob([fs.readFileSync('public' + url)], { type: 'image/webp' }) }
+      }
+      return { ok: false }
+    }))
+  })
+  afterEach(() => {
+    cleanup()
+    setGrownUpMode(false)
+    vi.unstubAllGlobals()
+    URL.createObjectURL = restroomBlobsOriginal.create
+    URL.revokeObjectURL = restroomBlobsOriginal.revoke
+  })
+
   const sign = async () => {
     tap(await screen.findByTestId('i-want-go'))
     const btn = (await screen.findAllByRole('button', { name: /restroom/i })).find((b) => b.classList.contains('phrase-btn'))!
-    const svg = btn.querySelector('svg')!
-    return [svg.getAttribute('data-pictogram'), svg.getAttribute('aria-label')] // phrase buttons pass label="" so read the id
+    let img: Element | null = null
+    await waitFor(() => {
+      img = btn.querySelector('img.card-photo-fg')
+      expect(img).not.toBeNull()
+    })
+    const el = img! as unknown as Element
+    const art = el.getAttribute('data-card-art')!
+    // The displayed blob must be the actual card file named by the attribute.
+    const blob = restroomBlobs.get(el.getAttribute('src')!)!
+    expect(blob).toBeDefined()
+    const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result as ArrayBuffer)
+      reader.onerror = () => reject(reader.error)
+      reader.readAsArrayBuffer(blob)
+    })
+    expect(Buffer.from(bytes).equals(fs.readFileSync('public' + art))).toBe(true)
+    return [el.getAttribute('data-pictogram'), art]
   }
   const id = async () => (await sign())[0]
 
@@ -178,6 +229,66 @@ describe('restroom sign depends on who is viewing', () => {
     mount({ parent: account, ...extra }, boy)
     expect(await id()).toBe('restroom-any')
   })
+  it.each([
+    ['boy', {}, 'boy', 'boy'],
+    ['girl', {}, 'girl', 'girl'],
+    ['unset child', {}, 'unspecified', 'any'],
+    ['no profile', {}, null, 'any'],
+    ['teacher', { parent: account, isTeacher: true }, 'boy', 'any'],
+    ['staff', { parent: account, isStaff: true }, 'girl', 'any'],
+    ['admin', { parent: account, isAdmin: true }, 'boy', 'any'],
+  ] as [string, Partial<SessionValue>, string | null, string][])('%s sees the matching restroom card on the board and when speaking', async (_name, session, sex, expected) => {
+    const child = sex ? { id: 'restroom-child', name: 'Kid', sex } as unknown as ChildProfile : null
+    const art = `/cards/restroom-${expected}-card.webp`
+    mount(session, child)
+    expect((await sign())[1]).toBe(art)
+    const btn = screen.getAllByRole('button', { name: /restroom/i }).find((b) => b.classList.contains('phrase-btn'))!
+    const flip = btn.closest('[data-testid="flip-card"]')!
+    const definition = 'A restroom is the bathroom where you go to use the toilet and wash your hands. Sometimes a restroom sign shows both a boy and a girl together, which means you can use it when it is available.'
+    expect(flip.querySelector('.flip-front')!.textContent).not.toContain(definition)
+    expect(flip.querySelector('.flip-back')!.textContent).toContain(definition)
+    tap(btn)
+    await waitFor(() => expect(document.querySelector('.triple-picture img.card-photo-fg')).toHaveAttribute('data-card-art', art))
+    expect(document.querySelector('.triple')).toHaveAttribute('aria-label', 'Saying: I want to go to the restroom')
+    cleanup()
+
+    const value: SessionValue = { parent: null, setParent: () => {}, isAdmin: false, signOut: async () => {}, ...session }
+    for (const phrase of ['I want to go to the restroom', 'I need to go to the restroom']) {
+      render(<MemoryRouter><SessionContext.Provider value={value}><CurrentChildContext.Provider value={{ child, setChild: () => {} }}>
+        <TripleOutput phrase={phrase} nonce={1} />
+      </CurrentChildContext.Provider></SessionContext.Provider></MemoryRouter>)
+      await waitFor(() => expect(document.querySelector('.triple-picture img.card-photo-fg')).toHaveAttribute('data-card-art', art))
+      cleanup()
+    }
+  })
+
+  it('unlocked grown-up sees the combined restroom card in the spoken view', async () => {
+    mount({ parent: account }, boy)
+    await sign()
+    await unlock()
+    expect((await sign())[1]).toBe('/cards/restroom-any-card.webp')
+    cleanup()
+    setGrownUpMode(true)
+    const value: SessionValue = { parent: account, setParent: () => {}, isAdmin: false, signOut: async () => {} }
+    render(<MemoryRouter><SessionContext.Provider value={value}><CurrentChildContext.Provider value={{ child: boy, setChild: () => {} }}>
+      <TripleOutput phrase="I need to go to the restroom" nonce={1} />
+    </CurrentChildContext.Provider></SessionContext.Provider></MemoryRouter>)
+    await waitFor(() => expect(document.querySelector('.triple-picture img.card-photo-fg')).toHaveAttribute('data-card-art', '/cards/restroom-any-card.webp'))
+  })
+
+  it('restroom definitions are on the back for every spelling, and fallback pictograms are blue signs', () => {
+    const definition = builtInDefinition('Restroom')!
+    expect(definition).toContain('Sometimes a restroom sign shows both a boy and a girl together')
+    for (const word of ['restroom', 'RESTROOM', 'I want to go to the restroom', 'I need to go to the restroom']) expect(builtInDefinition(word)).toBe(definition)
+    for (const kind of ['restroom-boy', 'restroom-girl', 'restroom-any'] as const) {
+      const { container } = render(<Pictogram id={kind} />)
+      const svg = container.querySelector('svg')!
+      expect(svg).toHaveAttribute('data-pictogram', kind)
+      expect(svg.querySelector('circle')).toHaveAttribute('fill', '#0066CC')
+      cleanup()
+    }
+  })
+
   it('alt text names the sign', async () => {
     const { PICTOGRAM_LABELS } = await import('../components/Pictogram')
     expect(PICTOGRAM_LABELS['restroom-boy']).toBe('Boys restroom')

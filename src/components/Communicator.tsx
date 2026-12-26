@@ -4,6 +4,7 @@ import { useViewerSex } from '../lib/board/boardAccess'
 import { detectLanguage, useLanguages } from '../lib/i18n/langPrefs'
 import { signLanguageOf } from '../lib/i18n/languages'
 import { Pictogram } from './Pictogram'
+import { restroomCardUrl } from '../lib/cards/builtinPhotos'
 import { SignPanel } from './SignPanel'
 
 /** Live result of speaking to the child: signer + optional subject flashcard. Nothing is saved here. */
@@ -25,7 +26,9 @@ export function CommunicatorOverlay({ text, nonce, onClose }: { text: string; no
       <div className="communicator-card">
         {subject && (
           <div className="subject-flashcard" data-testid="subject-flashcard">
-            <Pictogram id={subject.pictogram} label={subject.label} size={200} />
+            {restroomCardUrl(text, sex) && subject.pictogram.startsWith('restroom-') ? (
+              <img src={restroomCardUrl(text, sex)} alt={subject.label} width={220} height={220} data-pictogram={subject.pictogram} data-card-art={restroomCardUrl(text, sex)} style={{ maxWidth: '100%', height: 'auto', objectFit: 'contain' }} />
+            ) : <Pictogram id={subject.pictogram} label={subject.label} size={200} />}
             <p className="subject-flashcard-label">{subject.label}</p>
           </div>
         )}

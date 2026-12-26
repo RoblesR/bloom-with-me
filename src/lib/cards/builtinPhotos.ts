@@ -1,3 +1,5 @@
+import type { ChildSex } from '../profile/types'
+
 /**
  * Built-in card pictures shipped with the app (public/cards/). Unlike shared photos in Supabase, these load for everyone,
  * including signed-out kids. A grown-up's own picture and a published shared photo for the same word still win over them.
@@ -506,9 +508,20 @@ const EXACT_ONLY_ALIASES: Record<string, string> = {
 
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '')
 
+/** Restroom card art follows the viewer: a child in kid mode gets their own sign; everyone else gets both figures. */
+const RESTROOM_WORDS = new Set(['RESTROOM', 'RESTROOMS', 'BATHROOM', 'BATHROOMS', 'POTTY', 'TOILET', 'WASHROOM', 'PEE', 'POOP'])
+export function restroomCardUrl(text: string, sex?: ChildSex | null): string | undefined {
+  const words = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z]+/)
+  if (!words.some((w) => RESTROOM_WORDS.has(w))) return undefined
+  if (sex === 'boy') return '/cards/restroom-boy-card.webp'
+  if (sex === 'girl') return '/cards/restroom-girl-card.webp'
+  return '/cards/restroom-any-card.webp'
+}
+
 /** The built-in picture for a card whose word is exactly this text ("DOG", "dog", "blueberries", "Komodo dragon"). */
-export function builtinPhotoUrl(text: string): string | undefined {
+export function builtinPhotoUrl(text: string, sex?: ChildSex | null): string | undefined {
   const key = norm(text)
+  if (RESTROOM_WORDS.has(key)) return restroomCardUrl(text, sex)
   return BUILTIN_CARD_PHOTOS[key] ?? EXACT_ONLY_ALIASES[key]
 }
 
@@ -550,7 +563,9 @@ const PHRASE_WORDS: [string, string][] = [
  * phrase ("I see a dog" -> DOG, "I want grapes" -> GRAPES, "I see a Komodo dragon" -> KOMODO DRAGON). "Hot dog" is food, not
  * the animal, so it picks HOT DOG and never DOG.
  */
-export function builtinPhotoInText(text: string): string | undefined {
+export function builtinPhotoInText(text: string, sex?: ChildSex | null): string | undefined {
+  const restroom = restroomCardUrl(text, sex)
+  if (restroom) return restroom
   const exact = builtinPhotoUrl(text)
   if (exact) return exact
   let hay = ' ' + text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z]+/g, ' ').trim() + ' '

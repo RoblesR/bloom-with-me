@@ -9,11 +9,13 @@ import { recordTracing } from '../lib/progress/tracing'
 import { Pictogram } from '../components/Pictogram'
 import { pictogramFor } from '../lib/board/concepts'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
+import { useViewerSex } from '../lib/board/boardAccess'
 
 /** Flashcards for one featured signer session. Each word runs the shared WordLoop; the word sign is this signer's verified clip. */
 export function Flashcards() {
   const { signerId, sessionId } = useParams()
   const { child } = useCurrentChild()
+  const sex = useViewerSex()
   const [signer, setSigner] = useState<FeaturedSigner | null>(null)
   const [session, setSession] = useState<SignerSession | null>(null)
   const [i, setI] = useState(0)
@@ -46,7 +48,7 @@ export function Flashcards() {
       </TopBarTools>
       <h1>{session.title} <span className="muted" style={{ fontSize: '1rem' }}>with {signer.name}</span></h1>
       <div className="row">
-        <Pictogram id={pictogramFor(clip.english, child?.sex, 'talk')} size={90} label="" />
+        <Pictogram id={pictogramFor(clip.english, sex, 'talk')} size={90} label="" />
         <div>
           <p className="flash-word" style={{ margin: 0 }}>{clip.english}</p>
           <p className="muted" style={{ margin: 0 }}>Card {i + 1} of {clips.length}{url && !clip.verified ? ' · this clip is waiting for Deaf review, so it will show "sign clip needed"' : ''}</p>

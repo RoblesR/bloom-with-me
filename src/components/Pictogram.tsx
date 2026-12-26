@@ -10,18 +10,36 @@ const stroke = { stroke: F, strokeWidth: 5, strokeLinecap: 'round' as const, str
 
 function Boy() {
   return (
-    <g {...stroke}>
-      <circle cx="60" cy="24" r="12" fill={G} />
-      <path d="M44 42 h32 v34 h-6 v30 h-8 v-28 h-4 v28 h-8 v-30 h-6 z" fill={S} />
+    <g fill="#FFFFFF">
+      <circle cx="60" cy="26.5" r="9.5" />
+      <path d="M49 39.5h22c5 0 8 3 8.5 8l1 25c.2 3-2 5-4.5 5s-4.5-2-4.5-5L70 53v48.5c0 3-2 4.5-4.5 4.5S61 104.5 61 102V77h-2v25c0 2.5-2 4-4.5 4S50 104.5 50 101.5V53l-1.5 19.5c0 3-2 5-4.5 5s-4.7-2-4.5-5l1-25c.5-5 3.5-8 8.5-8z" />
     </g>
   )
 }
 function Girl() {
   return (
-    <g {...stroke}>
-      <circle cx="60" cy="24" r="12" fill={G} />
-      <path d="M46 26 q-6 10 2 16 M74 26 q6 10 -2 16" fill="none" />
-      <path d="M50 42 h20 l14 40 h-14 v24 h-7 v-24 h-6 v24 h-7 v-24 h-14 z" fill={C} />
+    <g fill="#FFFFFF">
+      <circle cx="60" cy="26.5" r="9.5" />
+      <path d="M52 39.5h16c2 0 3 1 3.7 3L81 82H69v20c0 2.5-1.5 4-4 4s-4-1.5-4-4V82h-2v20c0 2.5-1.5 4-4 4s-4-1.5-4-4V82H39l9.3-39.5c.7-2 1.7-3 3.7-3z" />
+      <path d="M43.5 44 35 69M76.5 44 85 69" fill="none" stroke="#FFFFFF" strokeWidth="7.5" strokeLinecap="round" />
+    </g>
+  )
+}
+
+function RestroomSign({ kind }: { kind: 'boy' | 'girl' | 'any' }) {
+  return (
+    <g>
+      <circle cx="60" cy="60" r="57" fill="#0066CC" stroke="#FFFFFF" strokeWidth="3.5" />
+      <circle cx="60" cy="60" r="52.5" fill="none" stroke="#FFFFFF" strokeWidth="1.4" />
+      {kind === 'boy' && <Boy />}
+      {kind === 'girl' && <Girl />}
+      {kind === 'any' && (
+        <>
+          <g transform="translate(36.5 60) scale(.76) translate(-60 -61)"><Boy /></g>
+          <path d="M60 33v54" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
+          <g transform="translate(83.5 60) scale(.76) translate(-60 -61)"><Girl /></g>
+        </>
+      )}
     </g>
   )
 }
@@ -44,15 +62,9 @@ const SHAPES: Record<PictogramId, ReactNode> = {
       <path d="M66 34 l10 -22 h12" fill="none" stroke={C} />
     </g>
   ),
-  'restroom-boy': <Boy />,
-  'restroom-girl': <Girl />,
-  'restroom-any': (
-    <g>
-      <g transform="translate(-26 8) scale(.85)"><Boy /></g>
-      <path d="M60 14 v92" stroke={F} strokeWidth={4} strokeLinecap="round" />
-      <g transform="translate(44 8) scale(.85)"><Girl /></g>
-    </g>
-  ),
+  'restroom-boy': <RestroomSign kind="boy" />,
+  'restroom-girl': <RestroomSign kind="girl" />,
+  'restroom-any': <RestroomSign kind="any" />,
   sleep: (
     <g {...stroke}>
       <path d="M70 22 a34 34 0 1 0 28 52 a28 28 0 0 1 -28 -52 z" fill={G} />
@@ -294,7 +306,7 @@ export const PICTOGRAM_LABELS: Record<PictogramId, string> = {
 
 export function Pictogram({ id, label, size = 160 }: { id: PictogramId; label?: string; size?: number }) {
   return (
-    <svg viewBox="0 0 120 120" width={size} height={size} preserveAspectRatio="xMidYMid slice" role="img" aria-label={label ?? PICTOGRAM_LABELS[id]} data-pictogram={id}>
+    <svg viewBox="0 0 120 120" width={size} height={size} preserveAspectRatio={id.startsWith('restroom-') ? "xMidYMid meet" : "xMidYMid slice"} role="img" aria-label={label ?? PICTOGRAM_LABELS[id]} data-pictogram={id}>
       {SHAPES[id]}
     </svg>
   )
