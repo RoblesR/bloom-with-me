@@ -140,6 +140,7 @@ export interface BuiltinLists {
   practice?: readonly string[]
   fruits: readonly string[]
   vegetables: readonly string[]
+  pets?: readonly string[]
   animals: readonly string[]
   birds: readonly string[]
   reptiles: readonly string[]
@@ -149,7 +150,7 @@ export interface BuiltinLists {
 const EVERYDAY = ['MOM', 'DAD', 'HOME', 'SCHOOL', 'PARK', 'STORE', 'RESTROOM', 'HELP', 'YES', 'NO', 'PLAY']
 const MEALS = ['WATER', 'JUICE', 'MILK', 'SANDWICH', 'SOUP', 'RICE', 'EGGS', 'PIZZA', 'FRENCHFRIES', 'HAMBURGER', 'CHICKENNUGGETS', 'HOTDOG', 'TACO']
 const TREATS = ['CANDY', 'CHOCOLATE', 'COOKIE', 'ICECREAM', 'LOLLIPOP', 'GUMMYBEARS']
-const PETS = ['DOG', 'BIRD', 'FISH']
+const PETS = ['DOG', 'CAT', 'BIRD', 'FISH']
 const EXTRA_VEG = ['BROCCOLI', 'CORN', 'POTATO', 'TOMATO', 'CUCUMBER', 'BELLPEPPER']
 
 /** Grouped word list for the checklist: the child's practice list first, then the app's built-in words. Each word appears once. */
@@ -173,7 +174,7 @@ export function buildWordGroups(b: BuiltinLists): WordGroup[] {
     { id: 'vegetables', label: 'Vegetables', words: take([...b.vegetables, ...EXTRA_VEG]) },
     { id: 'meals', label: 'Meals, snacks & drinks', words: take(MEALS) },
     { id: 'treats', label: 'Treats', words: take(TREATS) },
-    { id: 'pets', label: 'Pets & animals', words: take([...PETS, ...b.animals]) },
+    { id: 'pets', label: 'Pets & animals', words: take([...(b.pets ?? PETS), ...b.animals]) },
     { id: 'farm', label: 'Farm animals', words: take(b.farm) },
     { id: 'birds', label: 'Birds', words: take(b.birds) },
     { id: 'reptiles', label: 'Reptiles & amphibians', words: take(b.reptiles) },

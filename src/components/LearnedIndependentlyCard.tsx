@@ -77,6 +77,7 @@ export function LearnedIndependentlyCard({ childKey, childId, childName }: { chi
       practice,
       fruits: produce.filter((p) => p.group === 'fruits').map((p) => p.word),
       vegetables: produce.filter((p) => p.group === 'vegetables').map((p) => p.word),
+      pets: ZOO_ANIMALS.filter((z) => z.group === 'pets').map((z) => z.word),
       animals: ZOO_ANIMALS.filter((z) => z.group === 'animals').map((z) => z.word),
       birds: ZOO_ANIMALS.filter((z) => z.group === 'birds').map((z) => z.word),
       reptiles: ZOO_ANIMALS.filter((z) => z.group === 'reptiles').map((z) => z.word),

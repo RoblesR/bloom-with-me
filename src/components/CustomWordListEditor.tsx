@@ -24,7 +24,7 @@ export function useWordGroups(): { id: string; label: string; words: string[] }[
       ...ZOO_GROUPS.map((g) => ({ id: g.id, label: g.label, words: zoo(g.id) })),
       { id: 'farm', label: 'Farm Animals', words: [...FARM_ANIMAL_WORDS] },
     ]
-    // Each word once: a starter word that has its own section (APPLE in Fruits, WATER in Foods & Drinks, DOG and CAT in Animals)
+    // Each word once: a starter word that has its own section (APPLE in Fruits, WATER in Foods & Drinks, DOG and CAT in Pets)
     // is listed there only, not again under Starter words.
     const inSection = new Set(groups.flatMap((g) => g.words))
     return [
