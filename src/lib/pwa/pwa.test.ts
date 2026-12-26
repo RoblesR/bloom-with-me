@@ -60,7 +60,7 @@ describe('web app manifest and icons', () => {
     expect(sizes.has('512x512')).toBe(true)
     expect(manifest.icons.some((i) => i.purpose === 'maskable' && i.sizes === '512x512')).toBe(true)
     for (const icon of manifest.icons) {
-      const path = resolve(root, 'public', icon.src.replace(/^\//, ''))
+      const path = resolve(root, 'public', icon.src.replace(/^\//, '').split('?')[0])
       expect(readFileSync(path).length, path).toBeGreaterThan(1000)
     }
     expect(readFileSync(resolve(root, 'public/apple-touch-icon.png')).length).toBeGreaterThan(1000)

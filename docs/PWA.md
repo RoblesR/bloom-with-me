@@ -9,8 +9,8 @@ not enough: grok.me does not auto-deploy from the repo (see the research notes a
 | File | Role |
 | --- | --- |
 | `public/manifest.webmanifest` | Name, colors, `standalone` display, 192 and 512 icons, plus a maskable 512 icon |
-| `public/icons/icon-192.png`, `icon-512.png`, `icon-512-maskable.png` | Home-screen icons, drawn from `public/favicon.svg` |
-| `public/apple-touch-icon.png` | 180×180 icon for iOS (Safari ignores SVG favicons for Add to Home Screen) |
+| `public/icons/icon-192.png`, `icon-512.png`, `icon-512-maskable.png` | Home-screen icons, the watercolor Bloom With Me logo on warm cream |
+| `public/apple-touch-icon.png` | 180×180 watercolor Bloom With Me logo icon for iOS (Safari ignores SVG favicons for Add to Home Screen) |
 | `public/sw.js` | Service worker: network-first for pages so a new deploy is seen immediately; cache-first for hashed `/assets/*`. **Never caches Supabase or `/auth/v1` (magic links, tokens).** |
 | `src/lib/pwa/register.ts` | Registers `/sw.js` in production builds only |
 | `src/lib/pwa/cachePolicy.ts` | The same cache rules, with tests. Keep in lockstep with `public/sw.js` |
