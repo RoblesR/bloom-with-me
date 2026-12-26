@@ -7,15 +7,16 @@ export function Home() {
   return (
     <div className="stack">
       <section className="card" aria-labelledby="home-title">
-        <img
-          className="home-logo"
-          src="/bloom-logo.webp"
-          alt="Bloom With Me"
-          width={1280}
-          height={720}
-          decoding="async"
-        />
-        <h1 id="home-title">{site.title}</h1>
+        <h1 id="home-title" style={{ margin: 0 }}>
+          <img
+            className="home-logo"
+            src="/bloom-logo.webp"
+            alt={site.title}
+            width={1280}
+            height={720}
+            decoding="async"
+          />
+        </h1>
         <p style={{ fontSize: '1.3rem' }}>{t(site.tagline)}</p>
         <p>{t('Every phrase is said out loud, signed by a real person, and shown as a picture, all at the same time. Made for kids with Down syndrome, autism, and speech differences, and the grown-ups who love them.')}</p>
         <div className="row home-signin">

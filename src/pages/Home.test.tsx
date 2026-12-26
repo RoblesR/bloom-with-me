@@ -33,10 +33,11 @@ describe('Home footer (Bloom)', () => {
 })
 
 describe('Home front hero logo', () => {
-  it('shows the Bloom With Me watercolor logo above the title', () => {
+  it('shows the Bloom With Me watercolor logo as the hero heading without duplicate plain text below it', () => {
     render(<MemoryRouter><Home /></MemoryRouter>)
-    const logo = screen.getByRole('img', { name: 'Bloom With Me' })
+    const heading = screen.getByRole('heading', { level: 1, name: 'Bloom With Me' })
+    const logo = within(heading).getByRole('img', { name: 'Bloom With Me' })
     expect(logo).toHaveAttribute('src', '/bloom-logo.webp')
-    expect(logo.compareDocumentPosition(screen.getByRole('heading', { level: 1 })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(heading.textContent?.trim()).toBe('')
   })
 })
