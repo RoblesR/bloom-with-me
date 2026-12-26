@@ -79,9 +79,10 @@ describe('foods, drinks and treats in Trace & sign', () => {
     mount(<Trace />)
     const picker = screen.getByRole('combobox', { name: 'Pick a word' })
     const foods = within(picker).getByRole('group', { name: 'Foods & Drinks' })
-    const foodNames = ['water', 'juice', 'milk', 'coffee', 'soda', 'sandwich', 'soup', 'rice', 'eggs', 'hot dog', 'french fries', 'pizza', 'chicken nuggets', 'hamburger', 'taco', 'candy', 'chocolate', 'cookie', 'ice cream', 'lollipop', 'gummy bears']
+    const foodNames = ['water', 'juice', 'milk', 'coffee', 'soda pop', 'sandwich', 'soup', 'rice', 'eggs', 'hot dog', 'french fries', 'pizza', 'chicken nuggets', 'hamburger', 'taco', 'candy', 'chocolate', 'cookie', 'ice cream', 'lollipop', 'gummy bears']
     expect(foodNames).toHaveLength(21)
     for (const w of foodNames) expect(within(foods).getAllByRole('option', { name: new RegExp(`^${w}$`, 'i') })).toHaveLength(1)
+    expect(within(foods).queryByRole('option', { name: /^soda$/i })).toBeNull()
     const veggies = within(picker).getByRole('group', { name: 'Vegetables' })
     for (const w of ['peas', 'lettuce', 'green beans']) expect(within(veggies).getAllByRole('option', { name: new RegExp(`^${w}$`, 'i') })).toHaveLength(1)
     const all = within(picker).getAllByRole('option').map((o) => o.textContent?.trim().toUpperCase())

@@ -7,6 +7,9 @@ describe('built-in card pictures', () => {
     expect(builtinPhotoUrl('dog')).toBe('/cards/dog-card.webp')
     expect(builtinPhotoUrl('CAT')).toBe('/cards/cat-card.webp')
     expect(builtinPhotoUrl('HOT DOG')).toBe('/cards/hot-dog-card.webp')
+    expect(builtinPhotoUrl('SODA POP')).toBe('/cards/soda-pop-card.webp')
+    expect(builtinPhotoUrl('SODA')).toBe('/cards/soda-pop-card.webp')
+    expect(builtinPhotoInText('I want some soda')).toBe('/cards/soda-pop-card.webp')
   })
   it('a Talk board sentence about a dog gets the DOG picture; hot dog gets the HOT DOG picture', () => {
     expect(builtinPhotoInText('I see a dog')).toBe('/cards/dog-card.webp')

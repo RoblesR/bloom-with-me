@@ -47,7 +47,7 @@ const fruitPicture = (w: string): PictogramId => (['apple', 'banana', 'orange', 
 export const FOOD_ITEMS: FoodItem[] = [
   item('fast', 'Pizza'), item('fast', 'French fries'), item('fast', 'Hamburger'), item('fast', 'Chicken nuggets'), item('fast', 'Hot dog'), item('fast', 'Taco'),
   item('home', 'Sandwich'), item('home', 'Soup'), item('home', 'Rice'), item('home', 'Eggs'),
-  item('home', 'Water', 'drink'), item('home', 'Juice', 'drink'), item('home', 'Milk', 'drink'), item('home', 'Coffee', 'drink'), item('home', 'Soda', 'drink'), item('home', 'Soda pop', 'drink'),
+  item('home', 'Water', 'drink'), item('home', 'Juice', 'drink'), item('home', 'Milk', 'drink'), item('home', 'Coffee', 'drink'), item('home', 'Soda pop', 'drink'),
   ...FRUIT_WORDS.map((w) => item('fruits', w.charAt(0) + w.slice(1).toLowerCase(), fruitPicture(w))),
   item('vegetables', 'Carrot', 'carrot'), item('vegetables', 'Broccoli', 'broccoli'), item('vegetables', 'Corn'), item('vegetables', 'Peas'), item('vegetables', 'Potato'),
   item('vegetables', 'Tomato'), item('vegetables', 'Cucumber'), item('vegetables', 'Calabaza'), item('vegetables', 'Lettuce'), item('vegetables', 'Bell pepper'), item('vegetables', 'Green beans'),

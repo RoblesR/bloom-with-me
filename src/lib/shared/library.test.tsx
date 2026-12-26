@@ -51,6 +51,8 @@ describe('the built-in library list', () => {
     expect(cards.find((c) => c.word === 'CAT')).toMatchObject({ group: 'pets' })
     expect(cards.find((c) => c.word === 'GORILLA')).toMatchObject({ group: 'animals' })
     expect(cards.find((c) => c.word === 'WATER')).toMatchObject({ group: 'drinks', category: 'home' })
+    expect(cards.find((c) => c.word === 'SODA POP')).toMatchObject({ group: 'drinks' })
+    expect(cards.find((c) => c.word === 'SODA')).toBeUndefined()
   })
   it('every card that can be saved fits the shared_cards word rule; the ones over 24 letters are marked, not shortened', () => {
     for (const c of builtInLibrary()) {

@@ -19,6 +19,10 @@ describe('every built-in card has a definition for its flip side', () => {
     expect(d, text).toBeTruthy()
     expect(d!.trim().length).toBeGreaterThan(10)
   })
+  it('SODA reads the SODA POP definition, without a separate SODA card', () => {
+    expect(builtInDefinition('SODA POP')).toBe('A sweet, fizzy drink with tiny bubbles.')
+    expect(builtInDefinition('SODA')).toBe(builtInDefinition('SODA POP'))
+  })
   it('STORE uses “people buy”, never the old “people buys” typo', () => {
     expect(builtInDefinition('STORE')).toBe('A place where people buy food, clothes and toys.')
     expect(builtInDefinition('STORE')).not.toMatch(/people buys/)
