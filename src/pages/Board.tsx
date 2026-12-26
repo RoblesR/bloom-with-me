@@ -34,12 +34,14 @@ const I_WANT_STARTERS = [
   { id: 'see', label: 'I want to see', prefix: 'I want to see', placeholder: 'Add a person or place (e.g. Grandma)' },
   { id: 'play', label: 'I want to play', prefix: 'I want to play', placeholder: 'Add a game or toy' },
   { id: 'go', label: 'I want to go', prefix: 'I want to go to', placeholder: 'Add a place (e.g. playground, library)' },
+  { id: 'feel', label: 'I feel', prefix: 'I feel', placeholder: 'Add a feeling (e.g. nervous, proud, overwhelmed)' },
 ] as const
 
 type StarterId = (typeof I_WANT_STARTERS)[number]['id']
 
 const DEFAULT_STARTER_ITEMS: Partial<Record<StarterId, string[]>> = {
   go: ['Park', 'Store', 'School', 'Home'],
+  feel: ['Happy', 'Sad', 'Mad', 'Angry', 'Tired', 'Sleepy', 'Hungry', 'Thirsty', 'Scared', 'Excited', 'Sick', 'Hurt'],
 }
 
 function starterItemsKey(childId: string | null | undefined) {
@@ -72,6 +74,7 @@ function combineStarterWithCard(prefix: string, cardText: string): string {
     if (lower === 'home') return 'I want to go home'
     return `I want to go to the ${lower}`
   }
+  if (prefix === 'I feel') return `I feel ${lower}`
   if (prefix === 'I want to watch' || prefix === 'I want to see' || prefix === 'I want to play') return `${prefix} ${clean}`
   if (MASS_NOUNS.has(lower) || lower.endsWith('s')) return `${prefix} ${lower}`
   const article = /^[aeiou]/i.test(lower) ? 'an' : 'a'
@@ -282,7 +285,7 @@ export function Board() {
       {current && <TripleOutput phrase={current.phrase} nonce={current.nonce} onChildResponse={() => detector.current!.onResponse()} />}
       <section className="card stack" aria-label="I want" data-testid="i-want-section" style={{ gap: '.5rem' }}>
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '.4rem' }}>
-          <h2 style={{ margin: 0 }}>I want</h2>
+          <h2 style={{ margin: 0 }}>I want &amp; I feel</h2>
           {activeStarter && (
             <div className="row" style={{ alignItems: 'center', gap: '.4rem' }}>
               <span className="badge" data-testid="i-want-active">{I_WANT_STARTERS.find((x) => x.id === activeStarter)?.label} — tap a choice or any card below</span>
