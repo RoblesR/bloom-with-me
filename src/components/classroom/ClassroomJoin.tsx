@@ -67,8 +67,8 @@ export function ClassroomJoin({ kids, backend = defaultBackend }: { kids: ChildP
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} style={{ width: 28, minHeight: 28 }} required />
             <span>I'm {child?.name ?? 'this child'}'s parent or guardian and I consent to sharing their <strong>first name</strong>{sharePhoto && <>, <strong>photo</strong></>}, favorite picture, tracing progress, and classroom turn log with this class's teacher. I can withdraw consent here at any time. No face recognition or camera ID is used.</span>
           </label>
-          <button className="btn" type="submit" disabled={!consent || !code.trim()}>Add to class</button>
           {msg && <p role="status">{msg}</p>}
+          <button className="btn" type="submit" disabled={!consent || !code.trim()}>Add to class</button>
         </form>
       )}
     </section>

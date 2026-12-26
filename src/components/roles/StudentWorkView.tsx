@@ -31,9 +31,9 @@ function SessionRow({ log, now }: { log: DailyWorkLog; now: number }) {
         <span className="roles-session-time">{sessionTimeRange(log)}</span>
         <span className={`roles-session-status ${status}`}>{SESSION_STATUS_LABEL[status]}</span>
       </div>
-      {(log.endReason === 'handoff' || log.endReason === 'manual') && actual < scheduled && (
+      {(log.endReason === 'handoff' || log.endReason === 'manual' || log.endReason === 'cutoff' || log.endReason === 'teacher') && actual < scheduled && (
         <span className="muted" style={{ fontSize: '.85rem' }}>
-          {log.endReason === 'handoff' ? 'Handed off' : 'Signed out early'} at {timeOnly(actual)}{log.endNote ? ` · ${log.endNote}` : ''} (scheduled until {timeOnly(scheduled)})
+          {log.endReason === 'handoff' ? 'Handed off' : log.endReason === 'cutoff' ? 'Signed out at the after-school cutoff' : log.endReason === 'teacher' ? 'Signed out by the teacher' : 'Signed out early'} at {timeOnly(actual)}{log.endNote ? ` · ${log.endNote}` : ''} (scheduled until {timeOnly(scheduled)})
         </span>
       )}
     </li>

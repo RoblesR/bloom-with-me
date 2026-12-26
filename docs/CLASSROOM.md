@@ -8,23 +8,25 @@ learned: tracing, signs and phrases. The teacher marks each turn, and a dashboar
 1. **Teacher account.** A Bloom admin adds the teacher (see *Setup*). The teacher signs in with the normal email link,
    and a **Classroom** item appears in the menu.
 2. **Create a class.** On **Classroom**, type a name (e.g. *Room 4*) and click **Create class**. You get a 6-letter **join code**.
-3. **Parents add their child, with consent.** Each parent signs in, opens **Children**, and under *Classroom* enters the join code,
+3. **Email the join code.** On the Classroom dashboard the teacher can enter a parent email and send the join code (Custom SMTP when `VITE_BLOOM_SMTP_HOOK` is set, otherwise a ready-to-send mail-app message). If a parent enters a code that is already linked for that child, Bloom says **This code was already added for this child**.
+4. **Parents add their child, with consent.** Each parent signs in, opens **Children**, and under *Classroom* enters the join code,
    picks their child, optionally picks the child's **favorite picture** and whether to share the profile photo, and ticks
    the consent box. Nothing is shared until they do. They can **withdraw consent** or **remove** the child at any time.
    The teacher loses access immediately.
-4. **Big-screen mode.** On the dashboard click **Open big-screen mode** (then **Full screen**). The screen shows a grid of
+5. **Big-screen mode.** On the dashboard click **Open big-screen mode** (then **Full screen**). The screen shows a grid of
    photo cards (or first initials), with only children whose parent consented.
-5. **A child finds themselves** by tapping their own card. If their parent set a favorite picture, the child picks it out of four
+6. **A child finds themselves** by tapping their own card. If their parent set a favorite picture, the child picks it out of four
    ("Which picture is yours?"). After two misses it says "Let's ask your teacher for help" and goes back to the class.
    This is a friendly "is this you?" check, **not** a password or security control.
-6. **Call up.** In the top bar the teacher chooses a student (or **Surprise pick**). Their card glows and the screen says
+7. **Call up.** In the top bar the teacher chooses a student (or **Surprise pick**). Their card glows and the screen says
    *"Hey Jayden, come show what you learned!"*
-7. **The turn.** The child's name, photo and progress so far (letters and words traced, turns this week) load.
+8. **The turn.** The child's name, photo and progress so far (letters and words traced, turns this week) load.
    The top bar switches between **Tracing** (a word they've practiced, letter by letter, in the protected writing area),
    **Signs** (verified clips only; otherwise "sign clip needed" plus fingerspelling) and **Phrases**. The teacher taps
    **⭐ Did it!** or **Needs help** to log each activity, then **Done, great job!**. The screen celebrates, then returns to the class.
-8. **Walk-away safety.** If nobody touches the screen for 90 seconds during a turn (or after a call-up), it returns to the class grid.
-9. **Dashboard.** For each student: turns today, turns this week, last turn, last result. Lists of who hasn't gone up today
+9. **Walk-away safety.** If nobody touches the screen for 90 seconds during a turn (or after a call-up), it returns to the class grid.
+10. **Dashboard.** For each student: turns today, turns this week, last turn, last result, and the student's active link code
+   (teacher-created or parent-created) so the teacher can copy it for the day's BII. Lists of who hasn't gone up today
    and this week. **Download CSV** (this week or the last 30 days) with columns date, time, student, activity, items, outcome.
    Turns are counted as sessions: logs less than 30 minutes apart count as one turn.
 

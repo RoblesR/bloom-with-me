@@ -155,7 +155,8 @@ describe('each word is listed once', () => {
     const opts = within(picker).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)
     expect(dupes(opts)).toEqual([])
     for (const w of ['WATER', 'APPLE', 'DOG', 'CAT']) expect(opts.filter((o) => o === w), w).toHaveLength(1)
-    expect(within(picker).getByRole('group', { name: 'Animals' }).contains(within(picker).getByRole('option', { name: 'CAT' }))).toBe(true)
+    expect(within(picker).getByRole('group', { name: 'Pets' }).contains(within(picker).getByRole('option', { name: 'CAT' }))).toBe(true)
+    expect(within(picker).getByRole('group', { name: 'Pets' }).contains(within(picker).getByRole('option', { name: 'DOG' }))).toBe(true)
   })
   it('parent word list shows WATER, APPLE, DOG and CAT only once, in their own sections', async () => {
     mount(<Layout nav={[]}><Trace /></Layout>, '/trace?word=WATER')
@@ -164,6 +165,7 @@ describe('each word is listed once', () => {
     const labels = within(editor).getAllByRole('button').map((b) => b.textContent?.replace(/^[+✓] /, '') ?? '')
     for (const w of ['WATER', 'APPLE', 'DOG', 'CAT']) expect(labels.filter((l) => l === w), w).toHaveLength(1)
     expect(within(within(editor).getByRole('group', { name: 'Foods & Drinks words' })).getByRole('button', { name: '+ WATER' })).toBeInTheDocument()
-    expect(within(within(editor).getByRole('group', { name: 'Animals words' })).getByRole('button', { name: '+ CAT' })).toBeInTheDocument()
+    expect(within(within(editor).getByRole('group', { name: 'Pets words' })).getByRole('button', { name: '+ CAT' })).toBeInTheDocument()
+    expect(within(within(editor).getByRole('group', { name: 'Pets words' })).getByRole('button', { name: '+ DOG' })).toBeInTheDocument()
   })
 })

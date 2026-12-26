@@ -46,8 +46,13 @@ describe('the built-in library list', () => {
     // every hand-written definition belongs to some card (older spellings of "bell pepper" and "McDonald's" are aliases)
     for (const k of Object.keys(DEFINITIONS)) if (!['GREENBELLPEPPER', 'PEPPER', 'DOYOUWANTTOGOTOMCDONALDS', 'AVOCADO'].includes(k)) expect(words, k).toContain(k)
     const g = (id: string) => cards.filter((c) => c.group === id).length
-    expect(g('numbers')).toBe(20); expect(g('letters')).toBe(26); expect(g('animals')).toBe(13); expect(g('farm')).toBe(10); expect(g('birds')).toBe(5); expect(g('reptiles')).toBe(6); expect(g('places')).toBe(5)
+    expect(g('numbers')).toBe(20); expect(g('letters')).toBe(26); expect(g('pets')).toBe(2); expect(g('animals')).toBe(11); expect(g('farm')).toBe(10); expect(g('birds')).toBe(5); expect(g('reptiles')).toBe(6); expect(g('places')).toBe(5)
+    expect(cards.find((c) => c.word === 'DOG')).toMatchObject({ group: 'pets' })
+    expect(cards.find((c) => c.word === 'CAT')).toMatchObject({ group: 'pets' })
+    expect(cards.find((c) => c.word === 'GORILLA')).toMatchObject({ group: 'animals' })
     expect(cards.find((c) => c.word === 'WATER')).toMatchObject({ group: 'drinks', category: 'home' })
+    expect(cards.find((c) => c.word === 'SODA POP')).toMatchObject({ group: 'drinks' })
+    expect(cards.find((c) => c.word === 'SODA')).toBeUndefined()
   })
   it('every card that can be saved fits the shared_cards word rule; the ones over 24 letters are marked, not shortened', () => {
     for (const c of builtInLibrary()) {
@@ -81,9 +86,11 @@ describe('/shared-cards lists every card and lets the creator attach media to a 
     expect(screen.getAllByRole('listitem').map((r) => r.querySelector('strong')?.textContent)).toEqual(expect.arrayContaining(['water', 'watermelon']))
     expect(screen.queryByText('dog')).toBeNull()
     fireEvent.change(screen.getByLabelText('Search cards'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Show group'), { target: { value: 'pets' } })
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
     fireEvent.change(screen.getByLabelText('Show group'), { target: { value: 'animals' } })
-    // COW and HORSE are listed once, under Farm Animals, so Animals has 13.
-    expect(screen.getAllByRole('listitem')).toHaveLength(13)
+    // COW and HORSE are listed once, under Farm Animals; DOG and CAT are listed under Pets.
+    expect(screen.getAllByRole('listitem')).toHaveLength(11)
     fireEvent.change(screen.getByLabelText('Show group'), { target: { value: 'farm' } })
     expect(screen.getAllByRole('listitem')).toHaveLength(10)
     fireEvent.change(screen.getByLabelText('Show group'), { target: { value: 'all' } })

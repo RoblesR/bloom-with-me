@@ -515,9 +515,9 @@ function ProducePanel({ produce, onStart }: { produce: { word: string; group: 'f
 function ZooAnimalsPanel({ animals, onStart }: { animals: readonly ZooAnimalWord[]; onStart: (index: number) => void }) {
   if (!animals.length) return null
   return (
-    <section className="card stack" aria-label="Animals, Birds & Reptiles" data-testid="zoo-panel">
+    <section className="card stack" aria-label="Pets, Animals, Birds & Reptiles" data-testid="zoo-panel">
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', alignItems: 'center' }}>
-        <h2 style={{ margin: 0 }}>Animals, Birds &amp; Reptiles</h2>
+        <h2 style={{ margin: 0 }}>Pets, Animals, Birds &amp; Reptiles</h2>
         <button type="button" className="btn" onClick={() => onStart(0)} data-testid="start-zoo">Practice zoo animals</button>
       </div>
       <p className="muted small-print" style={{ margin: 0 }}>Tap an animal to practice saying it, tracing it and spelling it in sign language.</p>

@@ -285,9 +285,9 @@ main {
   white-space: nowrap; flex: 1 1 auto; text-align: center;
 }
 
-/* Phone: compact word card + signer side by side, tracer below. */
+/* Phone: compact word card + signer side by side, tracer below. Give the top row more height so the square card can match the signer. */
 @media (max-width: 700px) {
-  .wordloop-top { grid-template-columns: 1fr 1fr; flex-basis: 34%; max-height: 38%; }
+  .wordloop-top { grid-template-columns: 1fr 1fr; flex-basis: 46%; max-height: 50%; }
   .word-card { flex-direction: column; justify-content: center; gap: .3rem; padding: .45rem; border-width: 4px; }
   .word-card svg, .word-card img { height: min(72px, 30%); }
   .word-progress { font-size: clamp(1.5rem, 7vw, 2.2rem); -webkit-text-stroke-width: 1px; }
@@ -306,10 +306,10 @@ main {
   .trace-section-bar .small-print { display: none; }
 }
 
-/* Short landscape (phones, 844×390): a compact word+signer strip, tall paper. */
+/* Short landscape (phones, 844×390): keep a usable square card + signer strip, with paper still below. */
 @media (orientation: landscape) and (max-height: 500px) {
   .wordloop { gap: .15rem; }
-  .wordloop-top { flex: 0 0 auto; max-height: 72px; min-height: 64px; }
+  .wordloop-top { flex: 0 0 auto; max-height: 46%; min-height: 0; }
   .word-card { padding: .2rem .4rem; border-width: 4px; gap: .3rem; }
   .word-card svg, .word-card img { height: min(44px, 68%); }
   .word-progress { font-size: clamp(1.15rem, 4.2vh, 1.7rem); }
@@ -1152,30 +1152,31 @@ form.upload-form input[type="file"], form.upload-form > .btn {
 }
 .upload-fields select { text-overflow: ellipsis; }
 
-/* Landscape tablets, per Ricardo (Dec 21, 2026): the word card and the signer are two matching PORTRAIT card frames (3:4,
-   the shape of the flashcard picture on the front and of the signer clips), centred side by side above a slim tracing strip.
-   The flashcard picture fills its gold frame edge to edge, so there is no blurred copy behind it, and the signer fills the
-   same frame with no empty side wings. */
+/* Landscape tablets: the square flashcard and the 3:4 signer share the same HEIGHT so the square card is not
+   visually shrunken beside the signer. Both use as much of the top row as will fit, centred side by side.
+   The 1024x1024 card art stays fully visible (contain) so the gold border and neon title are never cropped. */
 @media (orientation: landscape) and (min-height: 501px) {
   .wordloop { grid-template-rows: minmax(0, 1fr) minmax(0, 34%); }
   .wordloop > .wordloop-top {
     container-type: size; display: flex; justify-content: center; align-items: center; gap: 1.2rem;
   }
   .wordloop > .wordloop-top > .flip-word-card {
-    flex: 0 0 auto; height: 100% !important; width: auto !important;
-    aspect-ratio: 1 / 1; max-width: calc(50% - .6rem);
-    max-height: calc(50cqw - .6rem);
+    flex: 0 0 auto;
+    height: min(100cqh, calc((100cqw - 1.2rem) / 1.75)) !important;
+    width: auto !important;
+    aspect-ratio: 1 / 1; max-width: 100%; max-height: 100%;
   }
   .wordloop > .wordloop-top > .sign-panel {
-    flex: 0 0 auto; height: 100% !important; width: auto !important;
-    aspect-ratio: 3 / 4; max-width: calc(50% - .6rem);
-    max-height: calc((50cqw - .6rem) * 4 / 3);
+    flex: 0 0 auto;
+    height: min(100cqh, calc((100cqw - 1.2rem) / 1.75)) !important;
+    width: auto !important;
+    aspect-ratio: 3 / 4; max-width: 100%; max-height: 100%;
   }
   .wordloop > .wordloop-top > .flip-word-card > .flip-inner { width: 100%; height: 100%; }
-  /* No blurred backdrop on the word card; the picture fills the portrait frame. */
+  /* No blurred backdrop on the word card; the square picture fills the gold frame without cropping. */
   .wordloop .word-card-art > img.card-photo-bg { display: none !important; }
-  .wordloop .word-card .word-card-art > img:not([aria-hidden="true"]) { object-fit: cover !important; }
-  .wordloop .flip-front-bleed > .word-card > .word-card-art > svg { width: 100% !important; height: 100% !important; aspect-ratio: auto; }
+  .wordloop .word-card .word-card-art > img:not([aria-hidden="true"]) { object-fit: contain !important; }
+  .wordloop .flip-front-bleed > .word-card > .word-card-art > svg { width: 100% !important; height: 100% !important; aspect-ratio: 1 / 1; object-fit: contain; }
   /* Signer fills the matching portrait frame. Avatar clips are 3:4, so they fill it exactly. */
   .wordloop .sign-stage > .avatar-soon-fill img { object-fit: cover; object-position: 50% 40%; }
   .wordloop .sign-stage video.avatar-hand-zoom { object-fit: cover; object-position: 50% 40%; }
@@ -1183,27 +1184,29 @@ form.upload-form input[type="file"], form.upload-form > .btn {
   .wordloop .sign-stage .avatar-sign-hand video.avatar-hand-zoom { object-fit: contain; object-position: 50% 0%; }
 }
 
-/* Portrait tablets, per Ricardo (Dec 21, 2026): same two matching 3:4 portrait card frames as landscape tablets, centred side
-   by side, with no blurred backdrop behind the flashcard and no empty side wings beside the signer. */
+/* Portrait tablets: same shared HEIGHT as landscape tablets, so the square flashcard matches the signer beside it. */
 @media (orientation: portrait) and (min-width: 701px) {
   .wordloop > .wordloop-top {
-    container-type: size; display: flex; justify-content: center; align-items: flex-start; gap: 1rem;
+    container-type: size; display: flex; justify-content: center; align-items: center; gap: 1rem;
+    flex: 0 1 50%; max-height: 54%; min-height: 0;
   }
   .wordloop > .wordloop-top > .flip-word-card {
-    flex: 0 0 auto; height: 100% !important; width: auto !important;
-    aspect-ratio: 1 / 1; max-width: calc(50% - .5rem);
-    max-height: calc(50cqw - .5rem);
+    flex: 0 0 auto;
+    height: min(100cqh, calc((100cqw - 1rem) / 1.75)) !important;
+    width: auto !important;
+    aspect-ratio: 1 / 1; max-width: 100%; max-height: 100%;
   }
   .wordloop > .wordloop-top > .sign-panel {
-    flex: 0 0 auto; height: 100% !important; width: auto !important;
-    aspect-ratio: 3 / 4; max-width: calc(50% - .5rem);
-    max-height: calc((50cqw - .5rem) * 4 / 3);
+    flex: 0 0 auto;
+    height: min(100cqh, calc((100cqw - 1rem) / 1.75)) !important;
+    width: auto !important;
+    aspect-ratio: 3 / 4; max-width: 100%; max-height: 100%;
   }
   .wordloop > .wordloop-top > .flip-word-card > .flip-inner { width: 100%; height: 100%; }
   .wordloop > .wordloop-top > .sign-panel > .sign-stage-wrap { flex: 1 1 auto; min-height: 0; height: 100%; }
   .wordloop .word-card-art > img.card-photo-bg { display: none !important; }
-  .wordloop .word-card .word-card-art > img:not([aria-hidden="true"]) { object-fit: cover !important; }
-  .wordloop .flip-front-bleed > .word-card > .word-card-art > svg { width: 100% !important; height: 100% !important; }
+  .wordloop .word-card .word-card-art > img:not([aria-hidden="true"]) { object-fit: contain !important; }
+  .wordloop .flip-front-bleed > .word-card > .word-card-art > svg { width: 100% !important; height: 100% !important; object-fit: contain; }
   .wordloop .sign-stage > .avatar-soon-fill img { object-fit: cover; object-position: 50% 40%; }
   .wordloop .sign-stage video.avatar-hand-zoom { object-fit: cover; object-position: 50% 40%; }
   .wordloop .sign-stage > .stack.avatar-shows-head video.avatar-hand-zoom { object-fit: contain; object-position: 50% 50%; }
@@ -1221,18 +1224,30 @@ form.upload-form input[type="file"], form.upload-form > .btn {
   .topbar-more-panel > .topbar-tools .lesson-title { flex: 0 0 auto; }
 }
 
-/* Square flashcards, per Ricardo (Dec 21, 2026): every built-in card is a full 1024x1024 square with no definition on the
-   front. On phones (portrait, and short landscape) the Trace & sign / Homework word card is a square frame too, sized by the
-   row height and centred in its half, so the square card fills it edge to edge with no empty side space. The Flip button stays
-   at the bottom-left of the card. Tablets use the square frames above. */
+/* Square flashcards: every built-in card is a full 1024x1024 square with no definition on the front.
+   On phones (portrait, and short landscape) the Trace & sign / Homework word card shares the signer HEIGHT
+   and fills the top row, so it is not shrunk by `min(100%, 100cqh)` inside a size container. The Flip button
+   stays at the bottom-left of the card. Tablets use the matching-height frames above. */
 @media (orientation: portrait) and (max-width: 700px), (orientation: landscape) and (max-height: 500px) {
-  .wordloop > .wordloop-top { container-type: size; }
+  .wordloop > .wordloop-top {
+    container-type: size; display: flex; justify-content: center; align-items: center; gap: .5rem;
+    height: 100%; min-height: 0;
+  }
   .wordloop > .wordloop-top > .flip-word-card {
-    justify-self: center; align-self: center; width: min(100%, 100cqh) !important; height: auto !important; max-width: 100%; max-height: 100%; aspect-ratio: 1 / 1;
+    flex: 0 0 auto;
+    height: min(100cqh, calc((100cqw - .5rem) / 1.75)) !important;
+    width: auto !important; max-width: 100%; max-height: 100%; aspect-ratio: 1 / 1;
+  }
+  .wordloop > .wordloop-top > .sign-panel {
+    flex: 0 0 auto;
+    height: min(100cqh, calc((100cqw - .5rem) / 1.75)) !important;
+    width: auto !important; max-width: 100%; max-height: 100%; aspect-ratio: 3 / 4;
   }
   .wordloop > .wordloop-top > .flip-word-card > .flip-inner { width: 100%; height: 100%; }
+  .wordloop > .wordloop-top > .sign-panel > .sign-stage-wrap { flex: 1 1 auto; min-height: 0; height: 100%; }
   .wordloop .flip-word-card .word-card-art > img.card-photo-bg { display: none !important; }
-  .wordloop .flip-word-card .word-card-art > img:not([aria-hidden="true"]) { object-fit: cover !important; }
+  .wordloop .flip-word-card .word-card-art > img:not([aria-hidden="true"]) { object-fit: contain !important; }
+  .wordloop .flip-front-bleed > .word-card > .word-card-art > svg { width: 100% !important; height: 100% !important; object-fit: contain; }
 }
 
 /* Built-in character celebration dances (pilot: APPLE, PEAS, DOG, CAT, SNAKE): the clip IS the card, so it covers the

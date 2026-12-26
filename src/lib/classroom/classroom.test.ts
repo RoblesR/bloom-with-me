@@ -97,6 +97,8 @@ describe('session logging (demo backend)', () => {
     await expect(b.join({ code: room.joinCode, childId: 'c_j', displayName: 'Jayden', consent: false })).rejects.toThrow(/consent/i)
     await b.join({ code: room.joinCode.toLowerCase(), childId: 'c_j', displayName: 'Jayden', consent: true, picturePassword: 'car' })
     expect((await b.roster(room.id)).map((s) => s.displayName)).toEqual(['Jayden'])
+    await expect(b.join({ code: room.joinCode, childId: 'c_j', displayName: 'Jayden', consent: true })).rejects.toThrow('This code was already added for this child')
+    expect((await b.memberships()).filter((m) => m.childId === 'c_j')).toHaveLength(1)
     const d = await b.logDemo({ classroomId: room.id, childId: 'c_j', activity: 'tracing', items: ['C', 'A', 'T'], outcome: 'success' })
     expect(d.at).toBe(new Date(2026, 11, 2, 10).getTime())
     expect(await b.listDemos(room.id, 0)).toHaveLength(1)

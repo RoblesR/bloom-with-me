@@ -48,7 +48,6 @@ const WATER = '/cards/water-card.webp'
 const JUICE = '/cards/juice-card.webp'
 const MILK = '/cards/milk-card.webp'
 const COFFEE = '/cards/coffee-card.webp'
-const SODA = '/cards/soda-card.webp'
 const SODAPOP = '/cards/soda-pop-card.webp'
 const SANDWICH = '/cards/sandwich-card.webp'
 const SOUP = '/cards/soup-card.webp'
@@ -218,8 +217,8 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   MILK,
   COFFEE,
   COFFEES: COFFEE,
-  SODA,
-  SODAS: SODA,
+  SODA: SODAPOP,
+  SODAS: SODAPOP,
   SODAPOP,
   SANDWICH,
   SANDWICHES: SANDWICH,

@@ -93,7 +93,6 @@ export const DEFINITIONS: Record<string, string> = {
   JUICE: 'Juice is a sweet drink made by squeezing fruit.',
   MILK: 'Milk is a white drink that helps build strong bones and teeth.',
   COFFEE: 'A warm brown drink that grown-ups like to sip in the morning.',
-  SODA: 'A sweet, fizzy drink with tiny bubbles.',
   SODAPOP: 'A sweet, fizzy drink with tiny bubbles.',
   CANDY: 'Candy is a sweet treat we eat only a little of, sometimes.',
   CHOCOLATE: 'Chocolate is a sweet brown treat made from cocoa beans.',
@@ -137,7 +136,7 @@ export function fallbackDefinition(text: string): string {
 }
 export const definitionKey = (text: string) => DEF + photoKey(text)
 /** Other names for MOM and DAD read the same definition aloud on flip. */
-const DEFINITION_ALIASES: Record<string, string> = { MOMMY: 'MOM', MAMA: 'MOM', MOTHER: 'MOM', DADDY: 'DAD', PAPA: 'DAD', FATHER: 'DAD' }
+const DEFINITION_ALIASES: Record<string, string> = { MOMMY: 'MOM', MAMA: 'MOM', MOTHER: 'MOM', DADDY: 'DAD', PAPA: 'DAD', FATHER: 'DAD', SODA: 'SODAPOP', SODAS: 'SODAPOP' }
 export const builtInDefinition = (text: string): string | undefined => {
   const key = text.replace(/[^A-Za-z]/g, '').toUpperCase()
   return DEFINITIONS[DEFINITION_ALIASES[key] ?? key] ?? numberDefinition(text)

@@ -60,7 +60,7 @@ export function Trace() {
   const produce = useProduceWords()
   const produceList = produce.map((p) => p.word)
   const extra = produce
-  // Each word once in the picker: a starter word that is also in a section (DOG, CAT in Animals) is listed in that section only.
+  // Each word once in the picker: a starter word that is also in a section (DOG, CAT in Pets) is listed in that section only.
   const sectionWords = new Set([...produce.map((p) => p.word), ...ZOO_ANIMAL_WORDS, ...TRACE_FOOD_WORDS, ...FARM_ANIMAL_WORDS])
   const starterOnly = TRACE_WORDS.filter((w) => !sectionWords.has(w))
   // Parent Practice List: when it is running, step through the parent's own words (or the teacher's words + the parent's extras).

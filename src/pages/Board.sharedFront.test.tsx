@@ -34,8 +34,8 @@ describe('shared produce card: the front shows the photo and the word, the defin
     expect(card.textContent?.split(DEF).length).toBe(2) // the definition appears exactly once on the card: on the back
     expect(back.querySelector('.flip-definition')).toHaveTextContent(DEF)
     fireEvent.click(flip)
-    await waitFor(() => expect(card).toHaveAttribute('data-flipped', 'true'))
-    expect(back.querySelector('.flip-definition')).toHaveTextContent(DEF)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Flip the apple card' }).closest('.flip-card')).toHaveAttribute('data-flipped', 'true'))
+    expect(within(screen.getByRole('button', { name: 'Flip the apple card' }).closest('.flip-card') as HTMLElement).getByTestId('flip-back').querySelector('.flip-definition')).toHaveTextContent(DEF)
   })
 
   it('CSS: on a card front a photo is shown whole (contain) over a blurred copy that fills the card; the back is not touched', async () => {
