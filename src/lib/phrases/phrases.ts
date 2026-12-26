@@ -39,6 +39,7 @@ export const SEED_PHRASES = [
 const KEY = 'phrases'
 const SLEEPY_PHRASE = 'Are you sleepy?'
 const SLEEPY_ADDED_KEY = 'phrases:sleepy-starter-added'
+const MCDONALDS_BK_SPLIT_KEY = 'phrases:mcdonalds-bk-split'
 export const normalizePhrase = (t: string) => t.trim().replace(/\s+/g, ' ')
 
 export async function listPhrases(): Promise<SavedPhrase[]> {
@@ -49,6 +50,7 @@ export async function listPhrases(): Promise<SavedPhrase[]> {
     list = SEED_PHRASES.map((text, i) => ({ id: uid('p_'), text, uses: 0, lastUsed: null, createdAt: now - i, seedOf: text }))
     await store.set(KEY, list)
     await store.set(SLEEPY_ADDED_KEY, true)
+    await store.set(MCDONALDS_BK_SPLIT_KEY, true)
   } else if (list.some((p) => !p.seedOf && SEED_PHRASES.some((t) => t.toLowerCase() === p.text.toLowerCase()))) {
     list = list.map((p) => p.seedOf ? p : (SEED_PHRASES.find((t) => t.toLowerCase() === p.text.toLowerCase()) ? { ...p, seedOf: SEED_PHRASES.find((t) => t.toLowerCase() === p.text.toLowerCase()) } : p))
     await store.set(KEY, list)
@@ -64,6 +66,28 @@ export async function listPhrases(): Promise<SavedPhrase[]> {
     }
     await store.set(SLEEPY_ADDED_KEY, true)
     await store.set(KEY, list)
+  }
+  // Split combined McDonald's / Burger King starter into two separate cards (Dec 26, 2026)
+  if (!(await store.get<boolean>(MCDONALDS_BK_SPLIT_KEY))) {
+    const combinedKey = phraseMatchKey("Do you want to go to McDonald's or Burger King?")
+    const mcText = "Do you want to go to McDonald's?"
+    const bkText = 'Do you want to go to Burger King?'
+    const hit = list.find((p) => phraseMatchKey(p.text) === combinedKey)
+    if (hit) {
+      let changed = false
+      const hasMc = list.some((p) => p.id !== hit.id && phraseMatchKey(p.text) === phraseMatchKey(mcText))
+      const hasBk = list.some((p) => phraseMatchKey(p.text) === phraseMatchKey(bkText))
+      list = list.flatMap((p) => {
+        if (p.id !== hit.id) return [p]
+        changed = true
+        const out: SavedPhrase[] = []
+        if (!hasMc) out.push({ ...p, text: mcText, seedOf: mcText })
+        if (!hasBk) out.push({ id: uid('p_'), text: bkText, uses: 0, lastUsed: null, createdAt: p.createdAt - 0.5, seedOf: bkText })
+        return out
+      })
+      if (changed) await store.set(KEY, list)
+    }
+    await store.set(MCDONALDS_BK_SPLIT_KEY, true)
   }
   const deduped = dedupePhrases(list)
   if (deduped.length !== list.length) { list = deduped; await store.set(KEY, list) }

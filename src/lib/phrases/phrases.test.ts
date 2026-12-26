@@ -41,11 +41,11 @@ describe('edit, delete with undo, and reset starter phrases', () => {
   beforeEach(() => setStore(new MemoryStore()))
 
   it('rewrites text but keeps the same id so sync updates the same row', async () => {
-    const p = await addPhrase('do you want to mcdonalds')
-    const edited = await updatePhrase(p.id, "Do you want to go to McDonald's?")
+    const p = await addPhrase('do you want to go to wendys')
+    const edited = await updatePhrase(p.id, "Do you want to go to Wendy's?")
     expect(edited?.id).toBe(p.id)
-    expect(edited?.text).toBe("Do you want to go to McDonald's?")
-    expect((await listPhrases()).find((x) => x.id === p.id)?.text).toBe("Do you want to go to McDonald's?")
+    expect(edited?.text).toBe("Do you want to go to Wendy's?")
+    expect((await listPhrases()).find((x) => x.id === p.id)?.text).toBe("Do you want to go to Wendy's?")
   })
 
   it('deletes a phrase and restores it with undo', async () => {

@@ -165,6 +165,10 @@ const SCARED = '/cards/scared-card.webp'
 const EXCITED = '/cards/excited-card.webp'
 const SICK = '/cards/sick-card.webp'
 
+// Restaurant building flashcards (Dec 26, 2026)
+const MCDONALDS = '/cards/mcdonalds-card.webp'
+const BURGER_KING = '/cards/burger-king-card.webp'
+
 
 // Shared library produce — theater stage (Dec 21, 2026)
 const LEMON = '/cards/lemon-card.webp'
@@ -385,6 +389,11 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   SCARED,
   EXCITED,
   SICK,
+  MCDONALDS,
+  MCDONALD: MCDONALDS,
+  DOYOUWANTTOGOTOMCDONALDS: MCDONALDS,
+  BURGERKING: BURGER_KING,
+  DOYOUWANTTOGOTOBURGERKING: BURGER_KING,
   LEMON,
   LEMONS: LEMON,
   COCONUT,
@@ -517,6 +526,9 @@ const PHRASE_WORDS: [string, string][] = [
   ['COLLARD GREENS', COLLARD_GREENS], ['COLLARD GREEN', COLLARD_GREENS],
   // SLEEPY before TIRED so a phrase that says both shows SLEEPY.
   ['SLEEPY', SLEEPY],
+  ['MCDONALDS', MCDONALDS],
+  ['MCDONALD', MCDONALDS],
+  ['BURGER KING', BURGER_KING],
 ]
 
 /**

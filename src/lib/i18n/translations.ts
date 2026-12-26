@@ -160,6 +160,7 @@ export const PHRASES: Record<string, Tr> = {
   'do you need to go to the restroom': { es: '¿Necesitas ir al baño?', zh: '你需要去洗手间吗？' },
   "do you want to go to mcdonald's or burger king": { es: "¿Quieres ir a McDonald's o a Burger King?", zh: '你想去麦当劳还是汉堡王？' },
   "do you want to go to mcdonald's": { es: "¿Quieres ir a McDonald's?", zh: '你想去麦当劳吗？' },
+  'do you want to go to burger king': { es: '¿Quieres ir a Burger King?', zh: '你想去汉堡王吗？' },
   'do you want water': { es: '¿Quieres agua?', zh: '你想喝水吗？' },
   'do you want some water': { es: '¿Quieres un poco de agua?', zh: '你想喝点水吗？' },
   'i need to go to the restroom': { es: 'Necesito ir al baño.', zh: '我需要去洗手间。' },
