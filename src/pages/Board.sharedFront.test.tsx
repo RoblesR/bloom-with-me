@@ -38,7 +38,7 @@ describe('shared produce card: the front shows the photo and the word, the defin
     expect(within(screen.getByRole('button', { name: 'Flip the apple card' }).closest('.flip-card') as HTMLElement).getByTestId('flip-back').querySelector('.flip-definition')).toHaveTextContent(DEF)
   })
 
-  it('CSS: on a card front a photo is shown whole (contain) over a blurred copy that fills the card; the back is not touched', async () => {
+  it('CSS: on a card front a photo is shown whole (contain) with NO blurred backdrop outline; the back is not touched', async () => {
     const css = (await import('node:fs')).readFileSync('src/index.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, sel, body]) => [sel.trim(), body] as const)
     const fg = rules.filter(([sel]) => /card-photo-fg/.test(sel))
@@ -46,7 +46,7 @@ describe('shared produce card: the front shows the photo and the word, the defin
     expect(fg.length).toBeGreaterThan(0)
     for (const [, body] of fg) expect(body).toMatch(/object-fit:\s*contain/)
     expect(bg.length).toBeGreaterThan(0)
-    for (const [, body] of bg) { expect(body).toMatch(/object-fit:\s*cover/); expect(body).toMatch(/blur/) }
+    for (const [, body] of bg) { expect(body).toMatch(/display:\s*none/); expect(body).not.toMatch(/blur/) }
     for (const [sel] of [...fg, ...bg]) expect(sel).not.toMatch(/flip-back/)
   })
   it('CSS: a front whose photo is a printed card picture hides the app word text visually but keeps it for screen readers; other fronts and the back are untouched', async () => {
