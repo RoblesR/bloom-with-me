@@ -185,7 +185,7 @@ export function Board() {
       {current && <TripleOutput phrase={current.phrase} nonce={current.nonce} onChildResponse={() => detector.current!.onResponse()} />}
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 className="sr-only">Saved phrases, most used first</h2>
-        {allowed && <button type="button" className="btn small secondary" onClick={() => setNewWord(true)}>＋ New word to practice</button>}
+        {allowed && <button type="button" className="btn small secondary" onClick={() => edit(() => setNewWord(true))}>＋ New word to practice</button>}
         {allowed && <button type="button" className="btn small secondary" onClick={() => edit(async () => { await resetSeedPhrases(); refresh() })}>Reset starter phrases</button>}
       </div>
       {newWord && allowed && <CustomWordDialog onClose={() => { setNewWord(false); refresh() }} />}
