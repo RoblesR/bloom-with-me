@@ -47,7 +47,7 @@ describe('Talk board: each starter owns only its own flashcards', () => {
   it('shows exactly the matching cards for every starter', async () => {
     mount()
     await screen.findByTestId('i-want-items')
-    expect(words().filter((w) => w !== 'Grandma is coming over')).toEqual(['Help', 'Car'])
+    expect(words().filter((w) => w !== 'Grandma is coming over')).toEqual(['Help'])
     await open('go')
     expect(words().filter((w) => w !== 'Grandma is coming over')).toEqual(['Park', 'Store', 'School', 'Home', 'Outside', 'Restroom', "McDonald's", 'Burger King', 'Wienerschnitzel', "Raising Cane's", 'El Pescador'])
     await open('feel')

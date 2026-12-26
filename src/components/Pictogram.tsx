@@ -29,8 +29,8 @@ function Girl() {
 function RestroomSign({ kind }: { kind: 'boy' | 'girl' | 'any' }) {
   return (
     <g>
-      <circle cx="60" cy="60" r="57" fill="#0066CC" stroke="#FFFFFF" strokeWidth="3.5" />
-      <circle cx="60" cy="60" r="52.5" fill="none" stroke="#FFFFFF" strokeWidth="1.4" />
+      <rect x="3" y="3" width="114" height="114" rx="16" fill="#0066CC" stroke="#FFFFFF" strokeWidth="3.5" />
+      <rect x="8" y="8" width="104" height="104" rx="12" fill="none" stroke="#FFFFFF" strokeWidth="1.4" />
       {kind === 'boy' && <Boy />}
       {kind === 'girl' && <Girl />}
       {kind === 'any' && (

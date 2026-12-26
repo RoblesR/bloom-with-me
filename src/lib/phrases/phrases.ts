@@ -130,6 +130,9 @@ export async function listPhrases(): Promise<SavedPhrase[]> {
     if (kept.length !== list.length) { list = kept; await store.set(KEY, list) }
     await store.set(LEGACY_PRUNED_KEY, true)
   }
+  // Car is no longer a built-in "I want" card. Keep any Car card a grown-up added themselves.
+  const withoutCarSeed = list.filter((p) => !isRetiredCarSeed(p))
+  if (withoutCarSeed.length !== list.length) { list = withoutCarSeed; await store.set(KEY, list) }
   const deduped = dedupePhrases(list)
   if (deduped.length !== list.length) { list = deduped; await store.set(KEY, list) }
   return list
@@ -220,6 +223,10 @@ export async function undoDeletePhrase(): Promise<SavedPhrase | null> {
   if (list.some((x) => x.id === p.id)) return p
   await save([...list, p])
   return p
+}
+
+export function isRetiredCarSeed(p: SavedPhrase): boolean {
+  return phraseMatchKey(p.text) === 'car' && !!p.seedOf && ['car', 'we are going in the car'].includes(phraseMatchKey(p.seedOf))
 }
 
 export function isSeedPhrase(p: SavedPhrase): boolean {

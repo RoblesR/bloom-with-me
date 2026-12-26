@@ -11,6 +11,8 @@ import { mainSubject } from '../lib/board/subject'
 import { foodGroupOf, foodItemsFor, isFoodGroup, type FoodGroupId } from '../lib/board/foodGroups'
 import { DEFAULT_STARTER_ITEMS, EAT_GROUPS, I_WANT_STARTERS, cardKey, combineStarterWithCard, displayCardTitle, sectionForCard, type StarterId } from '../lib/board/starters'
 import { useSharedCards } from '../lib/shared/sharedCards'
+import { useBoardNavigation } from '../lib/board/useBoardNavigation'
+import { StarterIcon } from '../components/StarterIcon'
 import { isLibraryOnlyWord } from '../lib/shared/libraryWords'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
 import { ConfusionDetector, logConfusion } from '../lib/confusion/confusion'
@@ -25,7 +27,7 @@ import { canManageBoard, isGrownUpMode, requestEdit, setGateRequester, setGrownU
 import { useLanguages } from '../lib/i18n/langPrefs'
 import { translate } from '../lib/i18n/translations'
 import { greeting } from '../lib/profile/children'
-import { deletePhrase, isSeedPhrase, listPhrases, onPhrasesChange, rankPhrases, recordUse, undoDeletePhrase, updatePhrase, type SavedPhrase } from '../lib/phrases/phrases'
+import { deletePhrase, isRetiredCarSeed, isSeedPhrase, listPhrases, onPhrasesChange, rankPhrases, recordUse, undoDeletePhrase, updatePhrase, type SavedPhrase } from '../lib/phrases/phrases'
 
 function starterItemsKey(childId: string | null | undefined) {
   return `bloom:i-want-items:${childId ?? 'device'}`
@@ -79,10 +81,14 @@ export function Board() {
   const [undo, setUndo] = useState<string | null>(null)
   const [newWord, setNewWord] = useState(false)
   const [foodTab, setFoodTab] = useState<'all' | FoodGroupId>('all')
-  /** The open section. Starts on "I want" so the board is usable right away; each section shows only its own cards. */
-  const [activeStarter, setActiveStarter] = useState<StarterId | null>('want')
+  /** The open section comes from the URL, so Back returns to the starter picker. */
   const [starterItems, setStarterItems] = useState<Record<string, string[]>>(() => loadStarterItems(child?.id))
   const [newStarterItem, setNewStarterItem] = useState('')
+  const { activeStarter, openSection, backToPicker } = useBoardNavigation(() => {
+    setNewStarterItem('')
+    setFoodTab('all')
+    setEditing(null)
+  })
   useEffect(() => { setStarterItems(loadStarterItems(child?.id)) }, [child?.id])
   const [cheer, setCheer] = useState<{ word: string; n: number }>({ word: '', n: 0 })
 
@@ -122,7 +128,7 @@ export function Board() {
 
   const pickStarter = (id: StarterId) => {
     const st = I_WANT_STARTERS.find((x) => x.id === id)!
-    setActiveStarter(id)
+    openSection(id)
     setNewStarterItem('')
     setCurrent({ phrase: st.label, nonce: Date.now() })
   }
@@ -149,7 +155,7 @@ export function Board() {
     const st = I_WANT_STARTERS.find((x) => x.id === id)!
     const spoken = combineStarterWithCard(st.prefix, item)
     setCurrent({ phrase: spoken, nonce: Date.now() })
-    setActiveStarter(null)
+    backToPicker()
   }
 
   // Keyboard Speak is handled in Layout (no auto-save). This only lets the board notice the text.
@@ -193,9 +199,11 @@ export function Board() {
         if ((id === 'drink') === isDrinkCard(f.text, f.pictogram)) push({ key: f.id, text: f.text, pictogram: f.pictogram, group: f.group })
       }
     } else {
-      for (const p of phrases) if (sectionOf(p.text) === id) push({ key: p.id, text: p.text, saved: p })
+      for (const p of phrases) if (sectionOf(p.text) === id && !(id === 'want' && isRetiredCarSeed(p))) push({ key: p.id, text: p.text, saved: p })
       if (loaded) for (const c of sharedOther) {
         const text = c.word.charAt(0) + c.word.slice(1).toLowerCase()
+        // Car is no longer a built-in "I want" card. A grown-up's own saved Car card is still kept.
+        if (id === 'want' && cardKey(c.word) === 'car') continue
         if (sectionForCard(c.word) === id && !phrases.some((p) => cardKey(p.text) === cardKey(c.word))) push({ key: `shared:${c.id}`, text, pictogram: pictureId(c.word) })
       }
     }
@@ -272,25 +280,35 @@ export function Board() {
       )}
       {current && <TripleOutput phrase={current.phrase} nonce={current.nonce} onChildResponse={() => detector.current!.onResponse()} />}
       <section className="card stack" aria-label="I want" data-testid="i-want-section" style={{ gap: '.5rem' }}>
-        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '.4rem' }}>
-          <h2 style={{ margin: 0 }}>I want &amp; I feel</h2>
+        <div className="talk-board-heading">
+          {activeStarter && (
+            <button type="button" className="btn small secondary talk-board-back" data-testid="talk-board-back"
+              aria-label="Back to Talk board choices" onClick={backToPicker}>
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="M19 12H5m7-7-7 7 7 7" />
+              </svg>
+              Back
+            </button>
+          )}
+          <h2 style={{ margin: 0 }}>{activeStarter ? 'I want & I feel' : 'Pick what you want to say'}</h2>
           {activeStarter && (
             <div className="row" style={{ alignItems: 'center', gap: '.4rem' }}>
               <span className="badge" data-testid="i-want-active">{I_WANT_STARTERS.find((x) => x.id === activeStarter)?.label} — tap a card below</span>
             </div>
           )}
         </div>
-        <div className="row" style={{ flexWrap: 'wrap', gap: '.45rem' }}>
+        <div className={activeStarter ? 'talk-starters compact' : 'talk-starters'} role="group" aria-label="Talk board choices" data-testid="talk-board-picker">
           {I_WANT_STARTERS.map((st) => (
             <button
               key={st.id}
               type="button"
-              className={`btn small${activeStarter === st.id ? '' : ' secondary'}`}
+              className={'btn small talk-starter' + (activeStarter === st.id ? '' : ' secondary')}
               aria-pressed={activeStarter === st.id}
-              data-testid={`i-want-${st.id}`}
+              data-testid={'i-want-' + st.id}
               onClick={() => pickStarter(st.id)}
             >
-              {st.label}…
+              <StarterIcon id={st.id} />
+              <span>{st.label}…</span>
             </button>
           ))}
         </div>

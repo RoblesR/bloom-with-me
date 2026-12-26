@@ -1316,3 +1316,20 @@ form.upload-form input[type="file"], form.upload-form > .btn {
 
 /* Home front hero: the Bloom With Me watercolor logo, full artwork, scaling down gracefully on small screens. */
 .home-logo { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto 0.75rem; border-radius: 18px; }
+
+/* Talk board: navigation and starter pictures stay inside the board. */
+.talk-board-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.talk-board-heading h2 { flex: 1 1 auto; }
+.btn.talk-board-back { min-height: 48px; padding: 0 1rem; gap: .35rem; border-color: var(--forest); background: var(--cream); }
+.talk-starters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; }
+.btn.talk-starter { flex-direction: column; gap: .35rem; min-width: 0; min-height: 112px; padding: .65rem .4rem; border-radius: 18px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.talk-starter-icon { width: 64px; height: 64px; flex: none; border-radius: 14px; background: var(--cream); padding: 3px; }
+.talk-starters.compact .talk-starter { flex-direction: row; justify-content: flex-start; min-height: 56px; padding: .3rem .55rem; gap: .5rem; text-align: left; }
+.talk-starters.compact .talk-starter-icon { width: 42px; height: 42px; border-radius: 10px; padding: 2px; }
+.talk-starter[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--gold); }
+@media (max-width: 700px) {
+  .talk-starters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+  .btn.talk-starter { min-height: 104px; }
+  .talk-starters.compact .talk-starter { min-height: 52px; padding: .25rem .4rem; gap: .35rem; font-size: .92rem; }
+  .talk-starters.compact .talk-starter-icon { width: 36px; height: 36px; }
+}

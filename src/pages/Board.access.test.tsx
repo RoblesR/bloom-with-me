@@ -244,7 +244,7 @@ describe('restroom sign depends on who is viewing', () => {
     expect((await sign())[1]).toBe(art)
     const btn = screen.getAllByRole('button', { name: /restroom/i }).find((b) => b.classList.contains('phrase-btn'))!
     const flip = btn.closest('[data-testid="flip-card"]')!
-    const definition = 'A restroom is the bathroom where you go to use the toilet and wash your hands. Sometimes a restroom sign shows both a boy and a girl together, which means you can use it when it is available.'
+    const definition = 'The bathroom where you use the toilet and wash your hands. A sign with both a boy and a girl means anyone can use it when it is free.'
     expect(flip.querySelector('.flip-front')!.textContent).not.toContain(definition)
     expect(flip.querySelector('.flip-back')!.textContent).toContain(definition)
     tap(btn)
@@ -278,13 +278,17 @@ describe('restroom sign depends on who is viewing', () => {
 
   it('restroom definitions are on the back for every spelling, and fallback pictograms are blue signs', () => {
     const definition = builtInDefinition('Restroom')!
-    expect(definition).toContain('Sometimes a restroom sign shows both a boy and a girl together')
+    expect(definition).toContain('A sign with both a boy and a girl means anyone can use it when it is free.')
     for (const word of ['restroom', 'RESTROOM', 'I want to go to the restroom', 'I need to go to the restroom']) expect(builtInDefinition(word)).toBe(definition)
     for (const kind of ['restroom-boy', 'restroom-girl', 'restroom-any'] as const) {
       const { container } = render(<Pictogram id={kind} />)
       const svg = container.querySelector('svg')!
       expect(svg).toHaveAttribute('data-pictogram', kind)
-      expect(svg.querySelector('circle')).toHaveAttribute('fill', '#0066CC')
+      const sign = svg.querySelector('rect')!
+      expect(sign).toHaveAttribute('fill', '#0066CC')
+      expect(sign).toHaveAttribute('width', '114')
+      expect(sign).toHaveAttribute('height', '114')
+      expect(sign).toHaveAttribute('rx', '16')
       cleanup()
     }
   })
@@ -311,7 +315,7 @@ describe('bilingual phrase labels follow the second-language setting', () => {
     mount({})
     await screen.findAllByRole('listitem')
     const subs = [...document.querySelectorAll('.phrase-sub')].filter((s) => !s.closest('[data-starter-food]')) // the built-in Food starter cards are extra
-    expect(subs.length).toBe(2) // the two grown-up custom phrases in More cards
+    expect(subs.length).toBe(1) // Help remains; Car is no longer a default card
     expect(subs.every((s) => s.getAttribute('lang') === 'es')).toBe(true)
     tap(screen.getByTestId('i-want-go'))
     const rs = screen.getAllByRole('button', { name: /restroom/i }).find((b) => b.classList.contains('phrase-btn'))!

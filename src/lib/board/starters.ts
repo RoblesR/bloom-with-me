@@ -19,7 +19,7 @@ export const PLACES = ['Park', 'Store', 'School', 'Home', 'Outside', 'Restroom',
 export const DRINKS = ['Water', 'Milk', 'Juice', 'Soda Pop']
 
 export const DEFAULT_STARTER_ITEMS: Partial<Record<StarterId, string[]>> = {
-  want: ['Help', 'Car'],
+  want: ['Help'],
   drink: DRINKS,
   play: ['Play'],
   go: PLACES,
@@ -50,6 +50,7 @@ export function sectionForCard(text: string, sharedCategory?: string): StarterId
   if (FEELING_KEYS.has(k)) return 'feel'
   if (PLACE_KEYS.has(k)) return 'go'
   if (k === 'play') return 'play'
+  // Car is no longer a default, but a grown-up can still add their own Car card here.
   if (k === 'help' || k === 'car') return 'want'
   if (isDrinkWord(text)) return 'drink'
   if (sharedCategory && isFoodGroup(sharedCategory)) return 'eat'
