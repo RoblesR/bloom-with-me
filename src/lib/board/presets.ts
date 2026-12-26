@@ -7,6 +7,7 @@ export const PRESET_PHRASES = [
   'Do you want to go to Burger King?',
   'Do you want to go to Wienerschnitzel?',
   'Do you want to go to Raising Cane\'s?',
+  'Do you want to go to El Pescador?',
   'Are you tired?',
   'Are you sleepy?',
   'Do you want to play?',

@@ -123,6 +123,9 @@ export const DEFINITIONS: Record<string, string> = {
   WIENERSCHNITZEL: 'Wienerschnitzel is a restaurant where we can get hot dogs, chili dogs, and fries.',
   DOYOUWANTTOGOTORAISINGCANES: "Raising Cane's is a restaurant where we can get crispy chicken fingers, fries, and toast.",
   RAISINGCANES: "Raising Cane's is a restaurant where we can get crispy chicken fingers, fries, and toast.",
+  DOYOUWANTTOGOTOELPESCADOR: 'El Pescador is a Mexican seafood restaurant where we can eat fish, shrimp, tacos, and soup.'
+  ,
+  ELPESCADOR: 'El Pescador is a Mexican seafood restaurant where we can eat fish, shrimp, tacos, and soup.',
   AREYOUTIRED: 'Tired means your body feels sleepy and needs rest.',
   AREYOUSLEEPY: 'Sleepy means your eyes feel heavy and your body wants to go to sleep.',
   DOYOUWANTTOPLAY: 'Play means having fun with toys, games or friends.',

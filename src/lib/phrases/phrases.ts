@@ -41,6 +41,7 @@ const SLEEPY_PHRASE = 'Are you sleepy?'
 const SLEEPY_ADDED_KEY = 'phrases:sleepy-starter-added'
 const MCDONALDS_BK_SPLIT_KEY = 'phrases:mcdonalds-bk-split'
 const EXTRA_RESTAURANTS_KEY = 'phrases:wienerschnitzel-canes-added'
+const EL_PESCADOR_KEY = 'phrases:el-pescador-added'
 export const normalizePhrase = (t: string) => t.trim().replace(/\s+/g, ' ')
 
 export async function listPhrases(): Promise<SavedPhrase[]> {
@@ -53,6 +54,7 @@ export async function listPhrases(): Promise<SavedPhrase[]> {
     await store.set(SLEEPY_ADDED_KEY, true)
     await store.set(MCDONALDS_BK_SPLIT_KEY, true)
     await store.set(EXTRA_RESTAURANTS_KEY, true)
+    await store.set(EL_PESCADOR_KEY, true)
   } else if (list.some((p) => !p.seedOf && SEED_PHRASES.some((t) => t.toLowerCase() === p.text.toLowerCase()))) {
     list = list.map((p) => p.seedOf ? p : (SEED_PHRASES.find((t) => t.toLowerCase() === p.text.toLowerCase()) ? { ...p, seedOf: SEED_PHRASES.find((t) => t.toLowerCase() === p.text.toLowerCase()) } : p))
     await store.set(KEY, list)
@@ -109,6 +111,16 @@ export async function listPhrases(): Promise<SavedPhrase[]> {
       if (changed) await store.set(KEY, list)
     }
     await store.set(EXTRA_RESTAURANTS_KEY, true)
+  }
+  // Add El Pescador card beside the other restaurant cards (Dec 26, 2026)
+  if (!(await store.get<boolean>(EL_PESCADOR_KEY))) {
+    const anchor = list.find((p) => phraseMatchKey(p.text) === 'do you want to go to raising canes') ?? list.find((p) => phraseMatchKey(p.text) === 'do you want to go to burger king') ?? list.find((p) => phraseMatchKey(p.text) === 'do you want to go to mcdonalds')
+    const epText = 'Do you want to go to El Pescador?'
+    if (anchor && !list.some((p) => phraseMatchKey(p.text) === phraseMatchKey(epText))) {
+      list = [...list, { id: uid('p_'), text: epText, uses: 0, lastUsed: null, createdAt: anchor.createdAt - 0.1, seedOf: epText }]
+      await store.set(KEY, list)
+    }
+    await store.set(EL_PESCADOR_KEY, true)
   }
   const deduped = dedupePhrases(list)
   if (deduped.length !== list.length) { list = deduped; await store.set(KEY, list) }

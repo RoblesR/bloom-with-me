@@ -170,6 +170,7 @@ const MCDONALDS = '/cards/mcdonalds-card.webp'
 const BURGER_KING = '/cards/burger-king-card.webp'
 const WIENERSCHNITZEL = '/cards/wienerschnitzel-card.webp'
 const RAISING_CANES = '/cards/raising-canes-card.webp'
+const EL_PESCADOR = '/cards/el-pescador-card.webp'
 
 
 // Shared library produce — theater stage (Dec 21, 2026)
@@ -401,6 +402,8 @@ export const BUILTIN_CARD_PHOTOS: Record<string, string> = {
   RAISINGCANES: RAISING_CANES,
   CANES: RAISING_CANES,
   DOYOUWANTTOGOTORAISINGCANES: RAISING_CANES,
+  ELPESCADOR: EL_PESCADOR,
+  DOYOUWANTTOGOTOELPESCADOR: EL_PESCADOR,
   LEMON,
   LEMONS: LEMON,
   COCONUT,
@@ -539,6 +542,7 @@ const PHRASE_WORDS: [string, string][] = [
   ['WIENERSCHNITZEL', WIENERSCHNITZEL],
   ['RAISING CANE', RAISING_CANES],
   ['CANES', RAISING_CANES],
+  ['EL PESCADOR', EL_PESCADOR],
 ]
 
 /**
