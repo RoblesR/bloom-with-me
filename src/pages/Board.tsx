@@ -26,6 +26,36 @@ import { translate } from '../lib/i18n/translations'
 import { greeting } from '../lib/profile/children'
 import { deletePhrase, isSeedPhrase, listPhrases, onPhrasesChange, rankPhrases, recordUse, resetSeedPhrases, undoDeletePhrase, updatePhrase, type SavedPhrase } from '../lib/phrases/phrases'
 
+const I_WANT_STARTERS = [
+  { id: 'want', label: 'I want', prefix: 'I want' },
+  { id: 'eat', label: 'I want to eat', prefix: 'I want to eat' },
+  { id: 'drink', label: 'I want to drink', prefix: 'I want to drink' },
+  { id: 'watch', label: 'I want to watch', prefix: 'I want to watch' },
+  { id: 'play', label: 'I want to play', prefix: 'I want to play' },
+  { id: 'go', label: 'I want to go to', prefix: 'I want to go to' },
+] as const
+
+const MASS_NOUNS = new Set([
+  'water', 'milk', 'juice', 'soda', 'soda pop', 'coffee', 'rice', 'pasta',
+  'bread', 'cheese', 'soup', 'cereal', 'ice cream', 'candy', 'peas', 'grapes',
+  'broccoli', 'corn', 'lettuce', 'spinach', 'pizza', 'chicken', 'fish', 'fruit', 'food',
+])
+
+function combineStarterWithCard(prefix: string, cardText: string): string {
+  const clean = cardText.trim()
+  if (!clean) return prefix
+  if (/[?.!]$/.test(clean) || clean.split(/\s+/).length > 2) return clean
+  const lower = clean.toLowerCase()
+  if (prefix === 'I want to go to') {
+    if (lower === 'home') return 'I want to go home'
+    return `I want to go to the ${lower}`
+  }
+  if (prefix === 'I want to watch' || prefix === 'I want to play') return `${prefix} ${lower}`
+  if (MASS_NOUNS.has(lower) || lower.endsWith('s')) return `${prefix} ${lower}`
+  const article = /^[aeiou]/i.test(lower) ? 'an' : 'a'
+  return `${prefix} ${article} ${lower}`
+}
+
 export function Board() {
   const { child } = useCurrentChild()
   const [current, setCurrent] = useState<{ phrase: string; nonce: number } | null>(null)
@@ -63,6 +93,7 @@ export function Board() {
   const [undo, setUndo] = useState<string | null>(null)
   const [newWord, setNewWord] = useState(false)
   const [foodTab, setFoodTab] = useState<'all' | FoodGroupId>('all')
+  const [activeStarter, setActiveStarter] = useState<string | null>(null)
   const [cheer, setCheer] = useState<{ word: string; n: number }>({ word: '', n: 0 })
 
   const [loaded, setLoaded] = useState(false)
@@ -86,13 +117,21 @@ export function Board() {
 
   const play = async (p: SavedPhrase) => {
     window.dispatchEvent(new Event(SAVED_CARD_PLAYED))
+    const spoken = activeStarter ? combineStarterWithCard(activeStarter, p.text) : p.text
+    if (activeStarter) setActiveStarter(null)
     // Cards with a saved celebration animation dance inside their own card (kid mode and locked cards too). Speech is unchanged.
     setCheer((c) => ({ word: p.text, n: c.n + 1 }))
-    const plan = planOutput(p.text, sex)
-    detector.current!.onPhrase(p.text, Date.now(), plan.picture.kind === 'choices' || plan.answerCards)
-    setCurrent({ phrase: p.text, nonce: Date.now() })
+    const plan = planOutput(spoken, sex)
+    detector.current!.onPhrase(spoken, Date.now(), plan.picture.kind === 'choices' || plan.answerCards)
+    setCurrent({ phrase: spoken, nonce: Date.now() })
     await recordUse(p.id)
     refresh()
+  }
+
+  const pickStarter = (prefix: string) => {
+    const next = activeStarter === prefix ? null : prefix
+    setActiveStarter(next)
+    if (next) setCurrent({ phrase: next, nonce: Date.now() })
   }
 
   // Keyboard Speak is handled in Layout (no auto-save). This only lets the board notice the text.
@@ -183,6 +222,31 @@ export function Board() {
         </div>
       )}
       {current && <TripleOutput phrase={current.phrase} nonce={current.nonce} onChildResponse={() => detector.current!.onResponse()} />}
+      <section className="card stack" aria-label="I want" data-testid="i-want-section" style={{ gap: '.5rem' }}>
+        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '.4rem' }}>
+          <h2 style={{ margin: 0 }}>I want</h2>
+          {activeStarter && (
+            <div className="row" style={{ alignItems: 'center', gap: '.4rem' }}>
+              <span className="badge" data-testid="i-want-active">{activeStarter} — tap any card below</span>
+              <button type="button" className="btn small secondary" onClick={() => setActiveStarter(null)}>Clear</button>
+            </div>
+          )}
+        </div>
+        <div className="row" style={{ flexWrap: 'wrap', gap: '.45rem' }}>
+          {I_WANT_STARTERS.map((st) => (
+            <button
+              key={st.id}
+              type="button"
+              className={`btn small${activeStarter === st.prefix ? '' : ' secondary'}`}
+              aria-pressed={activeStarter === st.prefix}
+              data-testid={`i-want-${st.id}`}
+              onClick={() => pickStarter(st.prefix)}
+            >
+              {st.label}…
+            </button>
+          ))}
+        </div>
+      </section>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 className="sr-only">Saved phrases, most used first</h2>
         {allowed && <button type="button" className="btn small secondary" onClick={() => edit(() => setNewWord(true))}>＋ New word to practice</button>}
