@@ -38,6 +38,8 @@ select u.id, c.id from auth.users u, public.classrooms c where u.email = 'teache
 
 A teacher who should also run a class on the big screen still needs a row in `public.teachers` (see `docs/CLASSROOM.md`).
 
-**Link a parent.** In the Staff dashboard, open the student → **Create a parent link code** → give the parent the code. They sign in and type it on **My child's progress**. The code works once and expires after 14 days. The account that holds the child, the parent or staff can remove a link.
+**Link a parent.** In the Staff dashboard, open the student → **Create a parent link code** → email or copy the code for the parent. If the teacher forgets to give a code first, the parent can generate a share code on **My child's progress** and email it to the teacher. Teachers can copy the student's active link code (teacher-created or parent-created) from the classroom roster or staff drill-down and share it with the day's BII.
+
+**BII day sessions.** A BII signs out at the end of the day. A teacher can tap **Sign out BII** to end an active BII session immediately. If the BII forgets, Bloom signs out **only BII sessions** after the after-school cutoff (default 15:30 local time, configurable). Parent and teacher accounts stay signed in. They sign in and type it on **My child's progress**. The code works once and expires after 14 days. The account that holds the child, the parent or staff can remove a link.
 
 In **demo mode** (no Supabase), any signed-in grown-up can try both sides on one device. **Load a sample class** adds six sample students with no real children's data.

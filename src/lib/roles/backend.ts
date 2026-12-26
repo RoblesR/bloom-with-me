@@ -1,7 +1,8 @@
 import { getStore, uid } from '../storage/store'
 import type { Classroom, RosterStudent } from '../classroom/types'
 import { canOpenStaff, normInviteCode, INVITE_RE, sessionActualEnd, sessionStart, sessionTimesError, staffScope, studentKey, summarizeWork, todayDateKey, visibleStudents } from './work'
-import type { DailyWorkLog, Invite, MyRoles, ParentLink, ParentShareCode, Review, ReviewStatus, StaffConnection, SessionTimes, StaffMember, StaffRole, StudentRef, StudentWork, WorkRow } from './types'
+import type { DailyWorkLog, Invite, MyRoles, ParentLink, ParentShareCode, Review, ReviewStatus, StaffConnection, SessionTimes, StaffMember, StaffRole, StudentLinkCode, StudentRef, StudentWork, WorkRow } from './types'
+import { cutoffAt, defaultBiiSessionTimes, pastBiiCutoff, readBiiCutoff } from './biiCutoff'
 
 export interface RolesBackend {
   readonly mode: 'demo' | 'supabase'
@@ -14,6 +15,8 @@ export interface RolesBackend {
   markReviewed(s: StudentRef, status: ReviewStatus): Promise<void>
   createInvite(s: StudentRef): Promise<Invite>
   listInvites(s: StudentRef): Promise<Invite[]>
+  /** Teacher-created invites and parent share codes for this student, for the roster and BII hand-off. */
+  listStudentLinkCodes(s: StudentRef): Promise<StudentLinkCode[]>
   linkedParentCount(s: StudentRef): Promise<number>
   // parent (read-only view of linked children)
   redeemInvite(code: string): Promise<ParentLink>
@@ -29,6 +32,10 @@ export interface RolesBackend {
   recordDailyWorkLog(s: Pick<StudentRef, 'ownerId' | 'childId'>, workDate?: string, times?: SessionTimes): Promise<DailyWorkLog>
   /** End my own session now ("End session now" / "Sign out / Hand off" with an optional note). */
   endDailyWorkSession(sessionId: string, note?: string): Promise<DailyWorkLog>
+  /** Teacher remote sign-out of an active BII session. Never signs out a teacher or parent. */
+  signOutBiiSession(sessionId: string, note?: string): Promise<DailyWorkLog>
+  /** End active BII sessions after the after-school cutoff. Parent and teacher sessions stay signed in. */
+  applyBiiDailyCutoff(now?: number, cutoff?: string): Promise<number>
   listDailyWorkLogs(s: Pick<StudentRef, 'ownerId' | 'childId'>): Promise<DailyWorkLog[]>
   // admin
   listStaff(): Promise<StaffMember[]>
@@ -119,6 +126,7 @@ export class LocalRoles implements RolesBackend {
   async staffRoster() {
     const roles = await this.myRoles()
     if (!canOpenStaff(roles)) return []
+    await this.closeBiiAfterCutoff()
     const me = this.me()
     const rooms = await this.rooms()
     const fromClass: StudentRef[] = visibleStudents(await this.scope(), await this.students()).map((s) => ({
@@ -138,6 +146,7 @@ export class LocalRoles implements RolesBackend {
     return [...fromClass, ...fromCodes]
   }
   async studentWork(s: StudentRef) {
+    await this.closeBiiAfterCutoff()
     await this.assertCanView(s)
     const store = getStore()
     const keys = [
@@ -164,6 +173,17 @@ export class LocalRoles implements RolesBackend {
   async listInvites(s: StudentRef) {
     const me = this.me()
     return (await this.invites()).filter((i) => i.ownerId === s.ownerId && i.childId === s.childId && (i.createdBy === me || i.ownerId === me)).map(strip)
+  }
+  async listStudentLinkCodes(s: StudentRef): Promise<StudentLinkCode[]> {
+    await this.assertStaffSees(s)
+    const now = this.now()
+    const invites = (await this.invites())
+      .filter((i) => i.ownerId === s.ownerId && i.childId === s.childId && !i.redeemedAt && i.expiresAt > now)
+      .map((i) => ({ code: i.code, source: 'teacher' as const, displayName: i.displayName, expiresAt: i.expiresAt }))
+    const shares = (await this.shareCodes())
+      .filter((c) => c.ownerId === s.ownerId && c.childId === s.childId && !c.revokedAt && c.expiresAt > now)
+      .map((c) => ({ code: c.code, source: 'parent' as const, displayName: c.displayName, expiresAt: c.expiresAt }))
+    return [...shares, ...invites]
   }
   async linkedParentCount(s: StudentRef) {
     return (await this.links()).filter((l) => l.ownerId === s.ownerId && l.childId === s.childId).length
@@ -229,12 +249,27 @@ export class LocalRoles implements RolesBackend {
         : x,
     ))
   }
-  private times(times?: SessionTimes): SessionTimes {
+  private times(times?: SessionTimes, role?: StaffRole): SessionTimes {
     const now = this.now()
-    const t = times ?? { startAt: now, endAt: now + 3_600_000 }
+    const t = times ?? (role === 'bii' ? defaultBiiSessionTimes(now) : { startAt: now, endAt: now + 3_600_000 })
     const err = sessionTimesError(t, now)
     if (err) throw new Error(err)
     return t
+  }
+  /** Close BII sessions that are still active after the after-school cutoff. Teacher and parent sessions are left alone. */
+  private async closeBiiAfterCutoff(now = this.now(), cutoff = readBiiCutoff()) {
+    if (!pastBiiCutoff(now, cutoff)) return 0
+    const at = cutoffAt(now, cutoff)
+    const all = await this.dailyLogsAll()
+    let n = 0
+    const next = all.map((l) => {
+      if (l.staffRole !== 'bii' || l.endedAt != null) return l
+      if (!(sessionActualEnd(l) > now && sessionStart(l) < at)) return l
+      n++
+      return { ...l, endedAt: Math.max(at, sessionStart(l)), endReason: 'cutoff' as const, endNote: l.endNote ?? 'Signed out at the after-school cutoff', lastActiveAt: Math.max(l.lastActiveAt, at) }
+    })
+    if (n) await getStore().set('roles:daily-work-logs', next)
+    return n
   }
   /** Close active sessions on this student when a new one starts (hand-off from another BII, or replacing my own). */
   private async closeForHandoff(s: Pick<StudentRef, 'ownerId' | 'childId'>, staff: StaffMember, startAt: number) {
@@ -280,7 +315,8 @@ export class LocalRoles implements RolesBackend {
     if (!INVITE_RE.test(c)) throw new Error(BAD_PARENT_CODE)
     const sc = (await this.shareCodes()).find((x) => x.code === c)
     if (!sc || sc.revokedAt || sc.expiresAt < this.now()) throw new Error(BAD_PARENT_CODE)
-    const t = this.times(times)
+    await this.closeBiiAfterCutoff()
+    const t = this.times(times, staff.role)
     const now = this.now()
     const staffName = staff.displayName.trim() || 'Bloom team'
     const conn: LocalStaffConnection = {
@@ -307,7 +343,8 @@ export class LocalRoles implements RolesBackend {
     const staff = await this.meAsStaff()
     if (!staff) throw new Error('Only staff, BII, or teacher accounts can log work.')
     await this.assertStaffSees(s)
-    return this.startSession(s, staff, workDate, this.times(times))
+    await this.closeBiiAfterCutoff()
+    return this.startSession(s, staff, workDate, this.times(times, staff.role))
   }
   async endDailyWorkSession(sessionId: string, note?: string): Promise<DailyWorkLog> {
     const me = this.me()
@@ -322,7 +359,29 @@ export class LocalRoles implements RolesBackend {
     await getStore().set('roles:daily-work-logs', next)
     return updated
   }
+  async signOutBiiSession(sessionId: string, note?: string): Promise<DailyWorkLog> {
+    const staff = await this.meAsStaff()
+    const roles = await this.myRoles()
+    if (!staff && !roles.isAdmin) throw new Error('Only a teacher or staff member can sign a BII out.')
+    if (staff && staff.role === 'bii' && !roles.isAdmin) throw new Error('Only a teacher can remotely sign a BII out.')
+    const all = await this.dailyLogsAll()
+    const idx = all.findIndex((l) => l.id === sessionId)
+    if (idx < 0) throw new Error('That session was not found.')
+    const l = all[idx]
+    if (l.staffRole !== 'bii') throw new Error('Only a BII session can be signed out this way.')
+    await this.assertStaffSees(l)
+    const now = this.now()
+    const clean = note?.trim().slice(0, 200) || 'Signed out by the teacher'
+    const updated: DailyWorkLog = { ...l, endedAt: l.endedAt ?? Math.max(now, sessionStart(l)), endReason: l.endReason ?? 'teacher', endNote: clean, lastActiveAt: now }
+    const next = [...all]; next[idx] = updated
+    await getStore().set('roles:daily-work-logs', next)
+    return updated
+  }
+  async applyBiiDailyCutoff(now = this.now(), cutoff = readBiiCutoff()): Promise<number> {
+    return this.closeBiiAfterCutoff(now, cutoff)
+  }
   async listDailyWorkLogs(s: Pick<StudentRef, 'ownerId' | 'childId'>): Promise<DailyWorkLog[]> {
+    await this.closeBiiAfterCutoff()
     await this.assertCanView(s)
     return (await this.dailyLogsAll())
       .filter((l) => l.ownerId === s.ownerId && l.childId === s.childId)
@@ -436,6 +495,7 @@ export class SupabaseRoles implements RolesBackend {
     const me = this.me()
     const roles = await this.myRoles()
     if (!canOpenStaff(roles)) return []
+    await this.applyBiiDailyCutoff().catch(() => 0)
     const [rooms, classRowsRes, connRowsRes] = await Promise.all([
       this.staffClassrooms(),
       this.db.from('classroom_students').select('classroom_id,child_id,parent_id,display_name').eq('parent_consent', true).order('display_name'),
@@ -466,6 +526,7 @@ export class SupabaseRoles implements RolesBackend {
     return [...fromClass, ...fromCodes]
   }
   async studentWork(s: StudentRef) {
+    await this.applyBiiDailyCutoff().catch(() => 0)
     const q = () => this.db.from('family_kv').select('key,value').eq('parent_id', s.ownerId).eq('deleted', false)
     const [tracing, progress, confusion, plans, reviews, logs] = await Promise.all([
       q().like('key', `tracing:${likeEsc(s.childId)}:%`),
@@ -491,6 +552,17 @@ export class SupabaseRoles implements RolesBackend {
   async listInvites(s: StudentRef) {
     return (ok<InviteRow[] | null>(await this.db.from('parent_invites').select('code,owner_id,child_id,display_name,expires_at,redeemed_at')
       .eq('owner_id', s.ownerId).eq('child_id', s.childId).order('created_at', { ascending: false })) ?? []).map(toInvite)
+  }
+  async listStudentLinkCodes(s: StudentRef): Promise<StudentLinkCode[]> {
+    if (this.db.rpc) {
+      const rows = ok<{ code: string; source: 'teacher' | 'parent'; display_name: string; expires_at: string }[] | null>(
+        await this.db.rpc('list_student_link_codes', { p_owner_id: s.ownerId, p_child_id: s.childId }),
+      ) ?? []
+      return rows.map((r) => ({ code: r.code, source: r.source, displayName: r.display_name, expiresAt: Date.parse(r.expires_at) }))
+    }
+    const now = Date.now()
+    return (await this.listInvites(s)).filter((i) => !i.redeemedAt && i.expiresAt > now)
+      .map((i) => ({ code: i.code, source: 'teacher' as const, displayName: i.displayName, expiresAt: i.expiresAt }))
   }
   async linkedParentCount(s: StudentRef) {
     return (ok<unknown[] | null>(await this.db.from('parent_links').select('parent_user_id').eq('owner_id', s.ownerId).eq('child_id', s.childId)) ?? []).length
@@ -575,7 +647,22 @@ export class SupabaseRoles implements RolesBackend {
     if (!row) throw new Error('That session was not found.')
     return toDailyLog(row)
   }
+  async signOutBiiSession(sessionId: string, note?: string): Promise<DailyWorkLog> {
+    this.me()
+    if (!this.db.rpc) throw new Error('Signing a BII out requires Supabase RPC support.')
+    const rows = ok<DailyLogRow[] | DailyLogRow>(await this.db.rpc('sign_out_bii_session', { p_session_id: sessionId, p_note: note?.trim() || null }))
+    const row = Array.isArray(rows) ? rows[0] : rows
+    if (!row) throw new Error('That session was not found.')
+    return toDailyLog(row)
+  }
+  async applyBiiDailyCutoff(_now?: number, cutoff = readBiiCutoff()): Promise<number> {
+    this.me()
+    if (!this.db.rpc) return 0
+    const n = ok<number | null>(await this.db.rpc('apply_bii_daily_cutoff', { p_cutoff: cutoff }))
+    return typeof n === 'number' ? n : 0
+  }
   async listDailyWorkLogs(s: Pick<StudentRef, 'ownerId' | 'childId'>): Promise<DailyWorkLog[]> {
+    await this.applyBiiDailyCutoff().catch(() => 0)
     return (ok<DailyLogRow[] | null>(
       await this.db.from('student_daily_work_logs')
         .select(LOG_COLS)

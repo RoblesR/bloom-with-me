@@ -11,6 +11,8 @@ import { listChildren } from '../lib/profile/children'
 import type { ChildProfile } from '../lib/profile/types'
 import { uid } from '../lib/storage/store'
 import { LearnedIndependentlyCard } from '../components/LearnedIndependentlyCard'
+import { EmailCodeForm } from '../components/roles/EmailCodeForm'
+import { parentShareCodeEmail } from '../lib/mail/bloomEmail'
 import './roles.css'
 
 const NEW_CHILD_VALUE = '__new__'
@@ -213,6 +215,14 @@ export function ParentProgress({ backend = defaultBackend }: { backend?: RolesBa
                         <button type="button" className="btn small secondary" onClick={() => copyText(sc.code, `Code ${sc.code} copied.`)}>Copy code</button>
                         <button type="button" className="btn small" onClick={() => shareWithStaff(sc)}>Send to teacher / BII</button>
                         <a className="btn small secondary" href={`mailto:?subject=${mailSubject}&body=${mailBody}`}>Email code</a>
+                      </div>
+                      <EmailCodeForm
+                        idPrefix={`share-${sc.code}`}
+                        label="Teacher email"
+                        build={(to) => parentShareCodeEmail({ to, childName: sc.displayName, code: sc.code })}
+                        onSent={(how, to) => setNotice(how === 'smtp' ? `Share code emailed to ${to}.` : `Ready-to-send email opened for ${to}.`)}
+                      />
+                      <div className="row roles-share-actions">
                         <button
                           type="button"
                           className="btn small secondary"

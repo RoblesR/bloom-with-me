@@ -331,6 +331,41 @@ describe('Parent share codes & timed BII/teacher sessions (LocalRoles)', () => {
     expect(logs[2].endNote).toBe('Handed off to Sam Lee')
   })
 
+  it('lets a teacher copy a parent or teacher link code, remotely sign a BII out, and auto-ends only BII sessions at 15:30', async () => {
+    const { state, roles, jayden, share } = await setup()
+    state.user = 'teacher-1'
+    await roles.connectWithParentCode(share.code, '2026-12-21', { startAt: state.clock, endAt: new Date(2026, 11, 21, 16, 30).getTime() })
+    const invite = await roles.createInvite(jayden)
+    const listed = await roles.listStudentLinkCodes(jayden)
+    expect(listed.map((c) => c.code).sort()).toEqual([invite.code, share.code].sort())
+    expect(listed.some((c) => c.source === 'parent')).toBe(true)
+    expect(listed.some((c) => c.source === 'teacher')).toBe(true)
+
+    state.user = 'bii-1'
+    await roles.connectWithParentCode(share.code, '2026-12-21', { startAt: state.clock, endAt: new Date(2026, 11, 21, 16, 0).getTime() })
+    const [biiLog] = await roles.listDailyWorkLogs(jayden)
+    expect(biiLog.staffRole).toBe('bii')
+
+    state.user = 'teacher-1'
+    const signed = await roles.signOutBiiSession(biiLog.id)
+    expect(signed).toMatchObject({ staffRole: 'bii', endReason: 'teacher' })
+    await expect(roles.signOutBiiSession((await roles.listDailyWorkLogs(jayden)).find((l) => l.staffRole === 'teacher')!.id)).rejects.toThrow(/Only a BII session/)
+
+    state.user = 'teacher-1'
+    await roles.recordDailyWorkLog(jayden, '2026-12-21', { startAt: state.clock, endAt: new Date(2026, 11, 21, 16, 30).getTime() })
+    state.clock = new Date(2026, 11, 21, 15, 31).getTime()
+    expect(await roles.applyBiiDailyCutoff(state.clock, '15:30')).toBe(0)
+    expect(sessionStatus((await roles.listDailyWorkLogs(jayden)).find((l) => l.staffRole === 'teacher' && !l.endedAt)!, state.clock)).toBe('active')
+
+    state.clock = new Date(2026, 11, 21, 8, 30).getTime()
+    state.user = 'bii-2'
+    await roles.connectWithParentCode(share.code, '2026-12-21', { startAt: state.clock, endAt: new Date(2026, 11, 21, 16, 0).getTime() })
+    state.clock = new Date(2026, 11, 21, 15, 31).getTime()
+    expect(await roles.applyBiiDailyCutoff(state.clock, '15:30')).toBe(1)
+    const after = await roles.listDailyWorkLogs(jayden)
+    expect(after.find((l) => l.staffUserId === 'bii-2')).toMatchObject({ endReason: 'cutoff' })
+  })
+
   it('revoking the share code blocks new connections', async () => {
     const { state, roles, share } = await setup()
     state.user = 'parent-1'

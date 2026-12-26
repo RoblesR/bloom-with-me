@@ -66,3 +66,4 @@
 .roles-session-status.active { background: var(--sage); color: #fff; }
 .roles-session-status.upcoming { background: var(--gold); color: var(--forest); }
 .roles-session-status.signed-out { background: var(--leaf); color: var(--forest); }
+.roles-email-code input[type=email] { min-height: 44px; min-width: min(100%, 16rem); }

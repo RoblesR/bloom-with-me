@@ -7,6 +7,8 @@ import { LocalRoles } from '../lib/roles/backend'
 import { SessionContext } from '../lib/auth/Session'
 import { StaffDashboard } from './StaffDashboard'
 import { ParentProgress } from './ParentProgress'
+import { ClassroomJoin } from '../components/classroom/ClassroomJoin'
+import { ClassroomDashboard } from './ClassroomDashboard'
 
 let user = 'teacher'
 const who = () => user
@@ -54,6 +56,8 @@ describe('Staff dashboard', () => {
     expect(await screen.findByText(/by Ms. S/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Create a parent link code' }))
     expect(await screen.findByText(/New link code for Jayden: [A-Z2-9]{8}/)).toBeInTheDocument()
+    expect(await screen.findByLabelText('Parent email')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Student link codes' })).toBeInTheDocument()
   })
   it('shows staff management to admins', async () => {
     user = 'admin'
@@ -80,11 +84,46 @@ describe('Parent progress view', () => {
     expect(screen.queryByText('Eva')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Great week' })).not.toBeInTheDocument()
   })
+  it('lets a parent email a reverse share code to the teacher', async () => {
+    user = 'parent-p'
+    const roles = new LocalRoles(who, { demoIsAdmin: false })
+    ui(<ParentProgress backend={roles} />)
+    fireEvent.change(await screen.findByLabelText("Child's name"), { target: { value: 'Jayden' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Generate share code' }))
+    expect(await screen.findByLabelText('Teacher email')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Email code' })).toBeInTheDocument()
+  })
   it('explains a bad code', async () => {
     user = 'parent-p'
     ui(<ParentProgress backend={new LocalRoles(who, { demoIsAdmin: false })} />)
     fireEvent.change(await screen.findByLabelText('Link code'), { target: { value: 'ZZZZ2222' } })
     fireEvent.click(screen.getByRole('button', { name: 'Link' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/not valid or has expired/)
+  })
+})
+
+describe('Classroom join-code flows', () => {
+  it('blocks a duplicate classroom join code for the same child and shows a clear message', async () => {
+    user = 'teacher'
+    const classes = new LocalClassroom(who)
+    const room = (await classes.listClassrooms()).find((r) => r.id === r1)!
+    user = 'fam-1'
+    const kids = [{ id: 'c_j', parentId: 'fam-1', name: 'Jayden', sex: 'boy' as const, createdAt: 1 }]
+    ui(<ClassroomJoin kids={kids} backend={classes} />)
+    fireEvent.change(await screen.findByLabelText('Class join code'), { target: { value: room.joinCode } })
+    fireEvent.click(screen.getByRole('checkbox', { name: /parent or guardian and I consent/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add to class' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('This code was already added for this child')
+  })
+
+  it('lets a teacher email the classroom join code to a parent and shows student link codes on the roster', async () => {
+    user = 'teacher'
+    const classes = new LocalClassroom(who)
+    const roles = new LocalRoles(who)
+    ui(<ClassroomDashboard backend={classes} rolesBackend={roles} />)
+    expect(await screen.findByLabelText('Parent email')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Email code' })).toBeInTheDocument()
+    expect((await screen.findAllByText('Jayden')).length).toBeGreaterThan(0)
+    expect(screen.getByRole('columnheader', { name: 'Link code' })).toBeInTheDocument()
   })
 })

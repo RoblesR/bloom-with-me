@@ -26,6 +26,7 @@ export interface ClassroomBackend {
 }
 
 const normCode = (c: string) => c.trim().toUpperCase()
+export const DUPLICATE_JOIN = 'This code was already added for this child'
 const makeCode = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('')
 const progressFrom = (events: TracingEvent[], demos: Demonstration[], now: number): ChildProgress => {
   const s = summarizeTracing(events)[0]
@@ -82,8 +83,9 @@ export class LocalClassroom implements ClassroomBackend {
     if (!input.consent) throw new Error('Parent consent is required to add a child to a classroom.')
     const room = await this.findClassroom(input.code)
     if (!room) throw new Error('No classroom with that code.')
+    if ((await this.students()).some((x) => x.classroomId === room.id && x.childId === input.childId)) throw new Error(DUPLICATE_JOIN)
     const s: RosterStudent = { classroomId: room.id, childId: input.childId, parentId: this.me(), displayName: input.displayName.trim().slice(0, 40), photo: input.photo ?? null, picturePassword: input.picturePassword ?? null, parentConsent: true }
-    await this.saveStudents([...(await this.students()).filter((x) => !(x.classroomId === room.id && x.childId === input.childId)), s])
+    await this.saveStudents([...(await this.students()), s])
   }
   async memberships() {
     const me = this.me(); const rooms = await this.rooms()
@@ -183,9 +185,11 @@ export class SupabaseClassroom implements ClassroomBackend {
     const room = await this.findClassroom(input.code)
     if (!room) throw new Error('No classroom with that code.')
     const me = this.me()
+    const existing = ok<{ child_id: string } | null>(await this.db.from('classroom_students').select('child_id').eq('classroom_id', room.id).eq('child_id', input.childId).maybeSingle())
+    if (existing) throw new Error(DUPLICATE_JOIN)
     await getStore().set(`classroom:name:${room.id}`, room.name)
     // Consent row first (storage policy requires it), then the photo, then point the row at it.
-    ok(await this.db.from('classroom_students').upsert({ classroom_id: room.id, child_id: input.childId, parent_id: me, display_name: input.displayName.trim().slice(0, 40), picture_password: input.picturePassword ?? null, parent_consent: true }, { onConflict: 'classroom_id,child_id' }))
+    ok(await this.db.from('classroom_students').insert({ classroom_id: room.id, child_id: input.childId, parent_id: me, display_name: input.displayName.trim().slice(0, 40), picture_password: input.picturePassword ?? null, parent_consent: true }))
     if (input.photo) {
       const ext = (input.photo.type.split('/')[1] || 'jpg').replace(/[^a-z0-9]/gi, '').slice(0, 5)
       const path = `classroom/${room.id}/${me}/${await hashBlob(input.photo)}.${ext}`

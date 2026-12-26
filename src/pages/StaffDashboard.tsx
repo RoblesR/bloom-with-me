@@ -4,7 +4,10 @@ import { roles as defaultBackend } from '../lib/cloud/cloud'
 import type { RolesBackend } from '../lib/roles/backend'
 import { INVITE_DAYS, PARENT_CODE_ROOM_ID } from '../lib/roles/backend'
 import { canOpenStaff, defaultSessionTimes, sessionStatus, studentKey, timeInputToMs, timeInputValue, todayDateKey, sessionTimesError } from '../lib/roles/work'
-import { REVIEW_LABEL, STAFF_ROLE_LABEL, STAFF_ROLE_SHORT_LABEL, type DailyWorkLog, type Invite, type MyRoles, type ReviewStatus, type SessionTimes, type StaffMember, type StaffRole, type StudentRef, type StudentWork } from '../lib/roles/types'
+import { REVIEW_LABEL, STAFF_ROLE_LABEL, STAFF_ROLE_SHORT_LABEL, type DailyWorkLog, type Invite, type MyRoles, type ReviewStatus, type SessionTimes, type StaffMember, type StaffRole, type StudentLinkCode, type StudentRef, type StudentWork } from '../lib/roles/types'
+import { DEFAULT_BII_CUTOFF, readBiiCutoff, writeBiiCutoff } from '../lib/roles/biiCutoff'
+import { EmailCodeForm } from '../components/roles/EmailCodeForm'
+import { parentLinkCodeEmail } from '../lib/mail/bloomEmail'
 import { StudentWorkView, sessionTimeRange, when } from '../components/roles/StudentWorkView'
 import { useNow } from '../lib/roles/useNow'
 import { seedDemoClass } from '../lib/roles/demoSeed'
@@ -45,12 +48,14 @@ export function StaffDashboard({ backend = defaultBackend }: { backend?: RolesBa
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [params, setParams] = useSearchParams()
+  const [cutoff, setCutoff] = useState(readBiiCutoff)
   const selectedKey = params.get('student')
 
   const load = useCallback(async () => {
     try {
       const r = await backend.myRoles(); setMe(r)
       if (!canOpenStaff(r)) return
+      await backend.applyBiiDailyCutoff(Date.now(), readBiiCutoff()).catch(() => 0)
       const [rs, st] = await Promise.all([backend.staffClassrooms(), backend.staffRoster()])
       setRooms(rs); setRoster(st)
       const entries = await Promise.all(st.map(async (s) => [studentKey(s), await backend.studentWork(s).catch(() => null)] as const))
@@ -103,6 +108,24 @@ export function StaffDashboard({ backend = defaultBackend }: { backend?: RolesBa
       )}
       {error && <p role="alert" className="roles-error">{error}</p>}
       {notice && <p role="status" className="roles-ok">{notice}</p>}
+
+      {(me.staff?.role === 'teacher' || me.isAdmin) && (
+        <section className="card stack" aria-labelledby="bii-cutoff-h">
+          <h2 id="bii-cutoff-h" style={{ margin: 0 }}>BII after-school sign-out</h2>
+          <p style={{ margin: 0 }}>If a BII forgets to sign out, Bloom ends only that BII session after this local time (default {DEFAULT_BII_CUTOFF}). Parent and teacher accounts stay signed in.</p>
+          <form className="row" onSubmit={(e) => {
+            e.preventDefault()
+            const next = writeBiiCutoff(cutoff)
+            setCutoff(next)
+            void backend.applyBiiDailyCutoff(Date.now(), next).then((n) => { setNotice(n ? `Signed out ${n} BII session${n === 1 ? '' : 's'} at the ${next} cutoff.` : `BII cutoff saved as ${next}.`); load() }).catch((err) => setError((err as Error).message))
+          }}>
+            <label>Cutoff time
+              <input type="time" value={cutoff} onChange={(e) => setCutoff(e.target.value)} required />
+            </label>
+            <button className="btn small" type="submit">Save cutoff</button>
+          </form>
+        </section>
+      )}
 
       <section className="card stack" aria-labelledby="connect-parent-code-h">
         <h2 id="connect-parent-code-h" style={{ margin: 0 }}>Connect to a student with a parent code</h2>
@@ -196,14 +219,16 @@ export function StaffDashboard({ backend = defaultBackend }: { backend?: RolesBa
 function StudentDetail({ backend, student, onBack }: { backend: RolesBackend; student: StudentRef; onBack: () => void }) {
   const [work, setWork] = useState<StudentWork | null>(null)
   const [invites, setInvites] = useState<Invite[]>([])
+  const [linkCodes, setLinkCodes] = useState<StudentLinkCode[]>([])
   const [linked, setLinked] = useState(0)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
   const load = useCallback(async () => {
     try {
-      const [w, inv, n] = await Promise.all([backend.studentWork(student), backend.listInvites(student), backend.linkedParentCount(student)])
-      setWork(w); setInvites(inv); setLinked(n)
+      await backend.applyBiiDailyCutoff().catch(() => 0)
+      const [w, inv, n, codes] = await Promise.all([backend.studentWork(student), backend.listInvites(student), backend.linkedParentCount(student), backend.listStudentLinkCodes(student).catch(() => [] as StudentLinkCode[])])
+      setWork(w); setInvites(inv); setLinked(n); setLinkCodes(codes)
     } catch (e) { setError((e as Error).message) }
   }, [backend, student])
 
@@ -232,6 +257,24 @@ function StudentDetail({ backend, student, onBack }: { backend: RolesBackend; st
 
       <SessionPanel backend={backend} student={student} logs={work?.dailyLogs ?? []} onChanged={load} onError={setError} onNotice={setNotice} />
 
+      <section className="card stack" aria-labelledby="link-codes-h">
+        <h3 id="link-codes-h" style={{ margin: 0 }}>Student link codes</h3>
+        <p style={{ margin: 0 }}>Copy {student.displayName}'s active link code to share with the parent or with whichever BII is working with {student.displayName} today. Codes created by the teacher or the parent both appear here.</p>
+        {linkCodes.length === 0 ? <p className="muted" style={{ margin: 0 }}>No active link code yet. Create a parent link code below, or ask the parent to generate a share code.</p> : (
+          <ul className="roles-codes" aria-label={`${student.displayName} active link codes`}>
+            {linkCodes.map((c) => (
+              <li key={c.code} className="row" style={{ gap: '.5rem', flexWrap: 'wrap' }}>
+                <code className="join-code">{c.code}</code>
+                <span className="muted">{c.source === 'parent' ? 'Parent share code' : 'Teacher link code'} · expires {when(c.expiresAt)}</span>
+                <button type="button" className="btn small secondary" onClick={async () => {
+                  try { await navigator.clipboard.writeText(c.code); setNotice(`Copied ${student.displayName}'s code ${c.code}.`) } catch { setNotice(`Copy this code: ${c.code}`) }
+                }}>Copy code</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <div className="card row roles-review-bar" role="group" aria-label="Mark this week">
         <strong>Mark this week:</strong>
         {(['great-week', 'on-track', 'needs-practice'] as ReviewStatus[]).map((s) => (
@@ -251,6 +294,14 @@ function StudentDetail({ backend, student, onBack }: { backend: RolesBackend; st
         {active.length > 0 && (
           <ul className="roles-codes">{active.map((i) => <li key={i.code}><code className="join-code">{i.code}</code> <span className="muted">expires {when(i.expiresAt)}</span></li>)}</ul>
         )}
+        {active[0] && (
+          <EmailCodeForm
+            idPrefix="parent-link"
+            label="Parent email"
+            build={(to) => parentLinkCodeEmail({ to, childName: student.displayName, code: active[0].code })}
+            onSent={(how, to) => setNotice(how === 'smtp' ? `Link code emailed to ${to}.` : `Ready-to-send email opened for ${to}.`)}
+          />
+        )}
       </section>
     </div>
   )
@@ -267,7 +318,9 @@ function SessionPanel({ backend, student, logs, onChanged, onError, onNotice }: 
   const [busy, setBusy] = useState(false)
   const mine = logs.filter((l) => !!parent && l.staffUserId === parent.id)
   const current = mine.find((l) => sessionStatus(l, now) !== 'signed-out') ?? null
+  const activeBiis = logs.filter((l) => l.staffRole === 'bii' && sessionStatus(l, now) === 'active' && l.staffUserId !== parent?.id)
   const viaParentCode = student.classroomId === PARENT_CODE_ROOM_ID
+  const iAmBii = current?.staffRole === 'bii'
 
   const start = async (e: React.FormEvent) => {
     e.preventDefault(); onError(''); onNotice('')
@@ -294,11 +347,29 @@ function SessionPanel({ backend, student, logs, onChanged, onError, onNotice }: 
     } catch (err) { onError((err as Error).message) } finally { setBusy(false) }
   }
 
+  const remoteBii = activeBiis.length > 0 && (
+    <div className="stack" style={{ gap: '.4rem' }}>
+      {activeBiis.map((b) => (
+        <div key={b.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <span>BII <strong>{b.staffDisplayName}</strong> is active with {student.displayName} · {sessionTimeRange(b)}</span>
+          <button type="button" className="btn small" disabled={busy} onClick={async () => {
+            onError(''); onNotice(''); setBusy(true)
+            try {
+              await backend.signOutBiiSession(b.id, 'Signed out by the teacher')
+              onNotice(`Signed out BII ${b.staffDisplayName} from ${student.displayName}.`)
+              await onChanged()
+            } catch (err) { onError((err as Error).message) } finally { setBusy(false) }
+          }}>Sign out BII</button>
+        </div>
+      ))}
+    </div>
+  )
+
   if (current) return (
     <section className="card stack roles-checkin-bar" aria-labelledby="sess-h">
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
         <span id="sess-h">🤝 Working with <strong>{student.displayName}</strong> · {sessionTimeRange(current)} · <span className={`roles-session-status ${sessionStatus(current, now)}`}>{sessionStatus(current, now) === 'upcoming' ? 'Upcoming' : 'Active now'}</span></span>
-        <button type="button" className="btn small secondary" disabled={busy} onClick={() => end(false)}>End session now</button>
+        <button type="button" className="btn small secondary" disabled={busy} onClick={() => end(false)}>{iAmBii ? 'Sign out' : 'End session now'}</button>
       </div>
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <label>Hand-off note (optional)
@@ -306,7 +377,8 @@ function SessionPanel({ backend, student, logs, onChanged, onError, onNotice }: 
         </label>
         <button type="button" className="btn small" disabled={busy} onClick={() => end(true)}>Sign out / Hand off</button>
       </div>
-      <p className="muted" style={{ margin: 0 }}>You're signed out of {student.displayName} automatically when the end time passes.</p>
+      <p className="muted" style={{ margin: 0 }}>{iAmBii ? `Sign out at the end of the day. If you forget, Bloom signs only this BII session out after the after-school cutoff.` : `You're signed out of ${student.displayName} automatically when the end time passes.`}</p>
+      {remoteBii}
     </section>
   )
 
@@ -321,6 +393,7 @@ function SessionPanel({ backend, student, logs, onChanged, onError, onNotice }: 
             <button className="btn small" type="submit" disabled={busy}>{busy ? 'Starting…' : `Start session`}</button>
           </form>
         )}
+      {remoteBii}
     </section>
   )
 }

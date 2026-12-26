@@ -81,7 +81,15 @@ export interface DailyWorkLog {
   endReason: SessionEndReason | null
   endNote: string | null
 }
-export type SessionEndReason = 'manual' | 'handoff' | 'replaced'
+export type SessionEndReason = 'manual' | 'handoff' | 'replaced' | 'cutoff' | 'teacher'
+
+/** Active link / share code a teacher can copy for a parent or the day's BII. */
+export interface StudentLinkCode {
+  code: string
+  source: 'teacher' | 'parent'
+  displayName: string
+  expiresAt: number
+}
 
 /** Start/end times a BII or teacher picks for a session (epoch ms). */
 export interface SessionTimes { startAt: number; endAt: number }
