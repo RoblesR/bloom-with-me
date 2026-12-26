@@ -26,14 +26,14 @@ afterEach(() => cleanup())
 
 describe('adding a card that already exists', () => {
   it('a grown-up typing a phrase that is already saved gets no save or replace prompt; it plays as the existing card', async () => {
-    await seed([['a', "Do you want to go to McDonald's?"]])
+    await seed([['a', 'Hello there friend']])
     mount({ parent: adult })
-    await speak('do you want to go to mcdonalds')
-    await screen.findByRole('dialog', { name: /saying: do you want to go to mcdonalds/i })
+    await speak('hello there friend')
+    await screen.findByRole('dialog', { name: /saying: hello there friend/i })
     await new Promise((r) => setTimeout(r, 80))
     expect(screen.queryByTestId('save-phrase-prompt')).toBeNull()
     expect(screen.queryByText(/already been added/i)).toBeNull()
-    expect((await listPhrases()).map((p) => p.text)).toEqual(["Do you want to go to McDonald's?"])
+    expect((await listPhrases()).map((p) => p.text)).toEqual(['Hello there friend'])
   })
   it('a new phrase still gets the normal add prompt', async () => {
     await seed([['a', 'Are you hungry?']])
@@ -42,9 +42,9 @@ describe('adding a card that already exists', () => {
     expect(await screen.findByText('Add this to your saved phrases?')).toBeInTheDocument()
   })
   it('kids (signed out) never get a prompt for a phrase that is already saved', async () => {
-    await seed([['a', "Do you want to go to McDonald's?"]])
+    await seed([['a', 'Hello there friend']])
     mount({})
-    await speak("Do you want to go to McDonald's")
+    await speak('hello there friend')
     await new Promise((r) => setTimeout(r, 50))
     expect(screen.queryByText(/already been added/i)).toBeNull()
     expect(screen.queryByTestId('save-phrase-prompt')).toBeNull()

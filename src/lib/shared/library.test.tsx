@@ -175,14 +175,12 @@ describe('media saved on a built-in card shows where that card lives', () => {
   it('Talk board: Water (Home food) shows the photo, and no extra Dog / Seven / phrase cards are added', async () => {
     await getStore().set('phrases', [{ id: 'a', text: 'Are you hungry?', uses: 0, lastUsed: null, createdAt: 1, seedOf: 'Are you hungry?' }])
     render(<MemoryRouter><SessionContext.Provider value={session(family)}><Board /></SessionContext.Provider></MemoryRouter>)
-    const home = await screen.findByTestId('food-group-home')
+    fireEvent.click(await screen.findByTestId('i-want-drink')); const home = await screen.findByRole('list', { name: 'I want to drink flashcards' })
     const water = await waitFor(() => { const b = within(home).getAllByRole('button', { name: /^water/i }); expect(b).toHaveLength(1); return b[0] })
     await waitFor(() => expect(water.closest('.flip-card')!.querySelector('img.card-photo-fg')).not.toBeNull())
     expect(screen.queryByRole('button', { name: /^dog/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /^seven/i })).toBeNull()
-    expect(screen.getAllByRole('button', { name: /^are you hungry/i }).length).toBe(1)
-    const hungry = screen.getByRole('button', { name: /^are you hungry/i })
-    await waitFor(() => expect(hungry.closest('.flip-card')!.querySelector('img.card-photo-fg')).not.toBeNull())
+    expect(screen.queryByRole('button', { name: /^are you hungry/i })).toBeNull() // old sentence card pruned; Hungry is under I feel
   })
   it('foodItemsFor: a shared Water card replaces the starter but keeps its drink picture', async () => {
     const [w] = foodItemsFor('home', [], (await lib.list()).filter((c) => c.word === 'WATER'))

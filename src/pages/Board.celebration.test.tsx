@@ -16,7 +16,7 @@ function mount(session: Partial<SessionValue> = {}) {
   const value: SessionValue = { parent: null, setParent: () => {}, isAdmin: false, signOut: async () => {}, ...session }
   render(<MemoryRouter><SessionContext.Provider value={value}><Board /></SessionContext.Provider></MemoryRouter>)
 }
-const appleCard = async () => (await screen.findAllByRole('button', { name: /^apple$/i })).find((b) => b.classList.contains('phrase-btn'))!
+const appleCard = async () => { tap(await screen.findByTestId('i-want-eat')); return (await screen.findAllByRole('button', { name: /^apple$/i })).find((b) => b.classList.contains('phrase-btn'))! }
 
 beforeEach(async () => {
   localStorage.clear(); setStore(new MemoryStore()); setGrownUpMode(false)

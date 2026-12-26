@@ -79,7 +79,7 @@ describe('published cards merge with the built-ins for every family', () => {
   it('Talk board: a shared card sits in its Food subgroup (Vegetables), once, with no edit controls for other families', async () => {
     await getStore().set('phrases', [{ id: 'a', text: 'Do you want to play?', uses: 0, lastUsed: null, createdAt: 1 }])
     render(<MemoryRouter><SessionContext.Provider value={session(otherParent)}><Board /></SessionContext.Provider></MemoryRouter>)
-    const veg = await screen.findByTestId('food-group-vegetables')
+    fireEvent.click(await screen.findByTestId('i-want-eat')); const veg = await screen.findByTestId('food-group-vegetables')
     await waitFor(() => expect(within(veg).getByRole('button', { name: /^kale/i })).toBeInTheDocument())
     expect(within(veg).queryByRole('button', { name: /edit kale/i })).toBeNull()
     const fruits = screen.getByTestId('food-group-fruits')

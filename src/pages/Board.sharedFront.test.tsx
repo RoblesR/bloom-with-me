@@ -24,7 +24,7 @@ describe('shared produce card: the front shows the photo and the word, the defin
   it('front has no definition text; after Flip the back shows the definition', async () => {
     const value: SessionValue = { parent: null, setParent: () => {}, isAdmin: false, signOut: async () => {} }
     render(<MemoryRouter><SessionContext.Provider value={value}><Board /></SessionContext.Provider></MemoryRouter>)
-    const flip = await screen.findByRole('button', { name: 'Flip the apple card' })
+    fireEvent.click(await screen.findByTestId('i-want-eat')); const flip = await screen.findByRole('button', { name: 'Flip the apple card' })
     const card = flip.closest('.flip-card') as HTMLElement
     const front = card.querySelector('.flip-front') as HTMLElement
     const back = within(card).getByTestId('flip-back')
@@ -65,7 +65,7 @@ describe('shared produce card: the front shows the photo and the word, the defin
   it('a shared photo that is NOT a printed card picture keeps the app word text on the front', async () => {
     const value: SessionValue = { parent: null, setParent: () => {}, isAdmin: false, signOut: async () => {} }
     render(<MemoryRouter><SessionContext.Provider value={value}><Board /></SessionContext.Provider></MemoryRouter>)
-    const flip = await screen.findByRole('button', { name: 'Flip the apple card' })
+    fireEvent.click(await screen.findByTestId('i-want-eat')); const flip = await screen.findByRole('button', { name: 'Flip the apple card' })
     const card = flip.closest('.flip-card') as HTMLElement
     await waitFor(() => expect(card.querySelector('.flip-front')).not.toBeNull())
     expect(card.querySelector('.printed-card-photo')).toBeNull()

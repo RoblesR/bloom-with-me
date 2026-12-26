@@ -8,7 +8,8 @@ import { usePhraseHandlerRegistry } from '../components/TopBar'
 import { SAVED_CARD_PLAYED } from '../components/Layout'
 import { pictogramFor } from '../lib/board/concepts'
 import { mainSubject } from '../lib/board/subject'
-import { FOOD_GROUPS, foodGroupOf, foodItemsFor, isFoodGroup, type FoodGroupId } from '../lib/board/foodGroups'
+import { foodGroupOf, foodItemsFor, isFoodGroup, type FoodGroupId } from '../lib/board/foodGroups'
+import { DEFAULT_STARTER_ITEMS, EAT_GROUPS, I_WANT_STARTERS, cardKey, combineStarterWithCard, displayCardTitle, sectionForCard, type StarterId } from '../lib/board/starters'
 import { useSharedCards } from '../lib/shared/sharedCards'
 import { isLibraryOnlyWord } from '../lib/shared/libraryWords'
 import { useCurrentChild } from '../lib/profile/CurrentChild'
@@ -24,25 +25,7 @@ import { canManageBoard, isGrownUpMode, requestEdit, setGateRequester, setGrownU
 import { useLanguages } from '../lib/i18n/langPrefs'
 import { translate } from '../lib/i18n/translations'
 import { greeting } from '../lib/profile/children'
-import { deletePhrase, isSeedPhrase, listPhrases, onPhrasesChange, rankPhrases, recordUse, resetSeedPhrases, undoDeletePhrase, updatePhrase, type SavedPhrase } from '../lib/phrases/phrases'
-
-const I_WANT_STARTERS = [
-  { id: 'want', label: 'I want', prefix: 'I want', placeholder: 'Add an item (e.g. blanket, toy)' },
-  { id: 'eat', label: 'I want to eat', prefix: 'I want to eat', placeholder: 'Add a favorite food' },
-  { id: 'drink', label: 'I want to drink', prefix: 'I want to drink', placeholder: 'Add a favorite drink' },
-  { id: 'watch', label: 'I want to watch', prefix: 'I want to watch', placeholder: 'Add a favorite show (e.g. Tom and Jerry)' },
-  { id: 'see', label: 'I want to see', prefix: 'I want to see', placeholder: 'Add a person or place (e.g. Grandma)' },
-  { id: 'play', label: 'I want to play', prefix: 'I want to play', placeholder: 'Add a game or toy' },
-  { id: 'go', label: 'I want to go', prefix: 'I want to go to', placeholder: 'Add a place (e.g. playground, library)' },
-  { id: 'feel', label: 'I feel', prefix: 'I feel', placeholder: 'Add a feeling (e.g. nervous, proud, overwhelmed)' },
-] as const
-
-type StarterId = (typeof I_WANT_STARTERS)[number]['id']
-
-const DEFAULT_STARTER_ITEMS: Partial<Record<StarterId, string[]>> = {
-  go: ['Park', 'Store', 'School', 'Home'],
-  feel: ['Happy', 'Sad', 'Mad', 'Angry', 'Tired', 'Sleepy', 'Hungry', 'Thirsty', 'Scared', 'Excited', 'Sick', 'Hurt'],
-}
+import { deletePhrase, isSeedPhrase, listPhrases, onPhrasesChange, rankPhrases, recordUse, undoDeletePhrase, updatePhrase, type SavedPhrase } from '../lib/phrases/phrases'
 
 function starterItemsKey(childId: string | null | undefined) {
   return `bloom:i-want-items:${childId ?? 'device'}`
@@ -57,28 +40,6 @@ function loadStarterItems(childId: string | null | undefined): Record<string, st
 
 function saveStarterItems(childId: string | null | undefined, map: Record<string, string[]>) {
   try { localStorage.setItem(starterItemsKey(childId), JSON.stringify(map)) } catch { /* ignore */ }
-}
-
-const MASS_NOUNS = new Set([
-  'water', 'milk', 'juice', 'soda', 'soda pop', 'coffee', 'rice', 'pasta',
-  'bread', 'cheese', 'soup', 'cereal', 'ice cream', 'candy', 'peas', 'grapes',
-  'broccoli', 'corn', 'lettuce', 'spinach', 'pizza', 'chicken', 'fish', 'fruit', 'food',
-])
-
-function combineStarterWithCard(prefix: string, cardText: string): string {
-  const clean = cardText.trim()
-  if (!clean) return prefix
-  if (/[?.!]$/.test(clean) || clean.split(/\s+/).length > 2) return clean
-  const lower = clean.toLowerCase()
-  if (prefix === 'I want to go to') {
-    if (lower === 'home') return 'I want to go home'
-    return `I want to go to the ${lower}`
-  }
-  if (prefix === 'I feel') return `I feel ${lower}`
-  if (prefix === 'I want to watch' || prefix === 'I want to see' || prefix === 'I want to play') return `${prefix} ${clean}`
-  if (MASS_NOUNS.has(lower) || lower.endsWith('s')) return `${prefix} ${lower}`
-  const article = /^[aeiou]/i.test(lower) ? 'an' : 'a'
-  return `${prefix} ${article} ${lower}`
 }
 
 export function Board() {
@@ -118,7 +79,8 @@ export function Board() {
   const [undo, setUndo] = useState<string | null>(null)
   const [newWord, setNewWord] = useState(false)
   const [foodTab, setFoodTab] = useState<'all' | FoodGroupId>('all')
-  const [activeStarter, setActiveStarter] = useState<StarterId | null>(null)
+  /** The open section. Starts on "I want" so the board is usable right away; each section shows only its own cards. */
+  const [activeStarter, setActiveStarter] = useState<StarterId | null>('want')
   const [starterItems, setStarterItems] = useState<Record<string, string[]>>(() => loadStarterItems(child?.id))
   const [newStarterItem, setNewStarterItem] = useState('')
   useEffect(() => { setStarterItems(loadStarterItems(child?.id)) }, [child?.id])
@@ -145,9 +107,10 @@ export function Board() {
 
   const play = async (p: SavedPhrase) => {
     window.dispatchEvent(new Event(SAVED_CARD_PLAYED))
-    const activeObj = activeStarter ? I_WANT_STARTERS.find((x) => x.id === activeStarter) : null
-    const spoken = activeObj ? combineStarterWithCard(activeObj.prefix, p.text) : p.text
-    if (activeStarter) setActiveStarter(null)
+    // A card is only ever joined with the starter of the section it lives in, never with some other open starter.
+    const section = sectionOf(p.text)
+    const sectionObj = section ? I_WANT_STARTERS.find((x) => x.id === section) : null
+    const spoken = sectionObj ? combineStarterWithCard(sectionObj.prefix, displayCardTitle(p.text)) : p.text
     // Cards with a saved celebration animation dance inside their own card (kid mode and locked cards too). Speech is unchanged.
     setCheer((c) => ({ word: p.text, n: c.n + 1 }))
     const plan = planOutput(spoken, sex)
@@ -159,17 +122,11 @@ export function Board() {
 
   const pickStarter = (id: StarterId) => {
     const st = I_WANT_STARTERS.find((x) => x.id === id)!
-    const next = activeStarter === id ? null : id
-    setActiveStarter(next)
+    setActiveStarter(id)
     setNewStarterItem('')
-    if (next) setCurrent({ phrase: st.label, nonce: Date.now() })
+    setCurrent({ phrase: st.label, nonce: Date.now() })
   }
 
-  const itemsForStarter = (id: StarterId): string[] => {
-    const custom = starterItems[id] ?? []
-    const defaults = DEFAULT_STARTER_ITEMS[id] ?? []
-    return [...defaults, ...custom.filter((x) => !defaults.some((d) => d.toLowerCase() === x.toLowerCase()))]
-  }
 
   const addStarterItem = (id: StarterId) => {
     const trimmed = newStarterItem.trim()
@@ -214,6 +171,37 @@ export function Board() {
   /** A saved card whose word is a shared Food card goes to that card's subgroup. */
   const sharedFoodWord = (text: string) => { const c = sharedFood.find((x) => x.word === text.trim().toUpperCase()); return c ? c.category as FoodGroupId : undefined }
   const pictureId = (text: string) => mainSubject(text, sex)?.pictogram ?? pictogramFor(text, sex)
+  /** Section of a saved/shared card, using a shared Food category when the card has one. */
+  const sectionOf = (text: string): StarterId | null => sectionForCard(text, sharedFoodWord(text))
+
+  type SectionCard = { key: string; text: string; saved?: SavedPhrase; custom?: boolean; pictogram?: PictogramId; group?: FoodGroupId | null }
+  /** Every card that lives in one section: its built-in cards, saved/shared cards that belong there, and the grown-up's additions to it. */
+  const cardsForStarter = (id: StarterId): SectionCard[] => {
+    const out: SectionCard[] = []
+    const seen = new Set<string>()
+    const push = (c: SectionCard) => {
+      const k = cardKey(c.text)
+      if (!k || seen.has(k)) return
+      seen.add(k)
+      out.push({ ...c, text: displayCardTitle(c.text) })
+    }
+    for (const d of DEFAULT_STARTER_ITEMS[id] ?? []) push({ key: `default:${id}:${d}`, text: d })
+    const isDrinkCard = (text: string, pictogram?: PictogramId) => pictogram === 'drink' || sectionForCard(text) === 'drink'
+    if (id === 'eat' || id === 'drink') {
+      for (const p of phrases) if (sectionOf(p.text) === id) push({ key: p.id, text: p.text, saved: p, group: sharedFoodWord(p.text) ?? foodGroupOf(p.text) })
+      if (loaded) for (const g of EAT_GROUPS) for (const f of foodItemsFor(g.id, phrases.map((p) => p.text), sharedFood)) {
+        if ((id === 'drink') === isDrinkCard(f.text, f.pictogram)) push({ key: f.id, text: f.text, pictogram: f.pictogram, group: f.group })
+      }
+    } else {
+      for (const p of phrases) if (sectionOf(p.text) === id) push({ key: p.id, text: p.text, saved: p })
+      if (loaded) for (const c of sharedOther) {
+        const text = c.word.charAt(0) + c.word.slice(1).toLowerCase()
+        if (sectionForCard(c.word) === id && !phrases.some((p) => cardKey(p.text) === cardKey(c.word))) push({ key: `shared:${c.id}`, text, pictogram: pictureId(c.word) })
+      }
+    }
+    for (const x of starterItems[id] ?? []) push({ key: `custom:${id}:${x}`, text: x, custom: true })
+    return out
+  }
 
   const card = (p: SavedPhrase, virtual?: { pictogram: PictogramId }) => (
           <div role="listitem" key={p.id} className="stack" style={{ gap: '.3rem' }} data-starter-food={virtual ? 'true' : undefined}>
@@ -288,8 +276,7 @@ export function Board() {
           <h2 style={{ margin: 0 }}>I want &amp; I feel</h2>
           {activeStarter && (
             <div className="row" style={{ alignItems: 'center', gap: '.4rem' }}>
-              <span className="badge" data-testid="i-want-active">{I_WANT_STARTERS.find((x) => x.id === activeStarter)?.label} — tap a choice or any card below</span>
-              <button type="button" className="btn small secondary" onClick={() => setActiveStarter(null)}>Clear</button>
+              <span className="badge" data-testid="i-want-active">{I_WANT_STARTERS.find((x) => x.id === activeStarter)?.label} — tap a card below</span>
             </div>
           )}
         </div>
@@ -309,30 +296,63 @@ export function Board() {
         </div>
         {activeStarter && (() => {
           const st = I_WANT_STARTERS.find((x) => x.id === activeStarter)!
-          const items = itemsForStarter(st.id)
-          const customSet = new Set(starterItems[st.id] ?? [])
-          return (
-            <div className="stack" data-testid="i-want-items" style={{ gap: '.45rem', paddingTop: '.35rem', borderTop: '1px solid rgba(30,74,50,.12)' }}>
-              {items.length > 0 && (
-                <div className="phrase-grid" role="list" aria-label={`${st.label} flashcards`}>
-                  {items.map((item) => (
-                    <div key={item} role="listitem" className="stack" style={{ gap: '.25rem' }}>
-                      <div className="phrase-box">
-                        <FlipCard text={item} className="flip-phrase">
-                          <button type="button" className="phrase-btn" data-card-word={item} onClick={() => playStarterItem(st.id, item)} style={{ width: '100%' }}>
-                            <PhrasePicture text={item} sex={sex} fallback={pictureId(item)} />
-                            <span className="phrase-label">
-                              <span>{item}</span>
-                            </span>
-                          </button>
-                        </FlipCard>
-                        {parentMode && customSet.has(item) && (
-                          <button type="button" className="phrase-pencil" aria-label={`Remove ${item}`} title={`Remove ${item}`} onClick={() => removeStarterItem(st.id, item)}>×</button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
+          const items = cardsForStarter(st.id)
+          const tile = (c: SectionCard) => {
+            if (c.saved) return card(c.saved)
+            if (c.key.startsWith('shared:') || c.key.startsWith('food:')) {
+              return card({ id: c.key, text: c.text, uses: 0, lastUsed: null, createdAt: 0 }, { pictogram: c.pictogram ?? pictureId(c.text) })
+            }
+            return (
+              <div key={c.key} role="listitem" className="stack" style={{ gap: '.25rem' }}>
+                <div className="phrase-box">
+                  <FlipCard text={c.text} className="flip-phrase">
+                    <button type="button" className="phrase-btn" data-card-word={c.text} onClick={() => playStarterItem(st.id, c.text)} style={{ width: '100%' }}>
+                      <PhrasePicture text={c.text} sex={sex} fallback={pictureId(c.text)} />
+                      <span className="phrase-label">
+                        <span>{c.text}</span>
+                        {subs(c.text).map((x) => <span key={x.lang} className="phrase-sub" lang={x.lang}>{x.text}</span>)}
+                      </span>
+                    </button>
+                  </FlipCard>
+                  {parentMode && c.custom && (
+                    <button type="button" className="phrase-pencil" aria-label={`Remove ${c.text}`} title={`Remove ${c.text}`} onClick={() => removeStarterItem(st.id, c.text)}>×</button>
+                  )}
                 </div>
+              </div>
+            )
+          }
+          const grid = (list: SectionCard[], label: string) => (
+            <div className="phrase-grid" role="list" aria-label={label}>
+              {list.map(tile)}
+            </div>
+          )
+          return (
+            <div className="stack" data-testid="i-want-items" data-section={st.id} style={{ gap: '.45rem', paddingTop: '.35rem', borderTop: '1px solid rgba(30,74,50,.12)' }}>
+              {st.id === 'eat' ? (
+                <div className="food-section stack" aria-label="Food" data-testid="food-section">
+                  <div className="row" role="tablist" aria-label="Food groups" style={{ flexWrap: 'wrap' }}>
+                    <button type="button" role="tab" aria-selected={foodTab === 'all'} className={`btn small ${foodTab === 'all' ? '' : 'secondary'}`} onClick={() => setFoodTab('all')}>All food</button>
+                    {EAT_GROUPS.map((g) => (
+                      <button key={g.id} type="button" role="tab" aria-selected={foodTab === g.id} className={`btn small ${foodTab === g.id ? '' : 'secondary'}`} data-testid={`food-tab-${g.id}`} onClick={() => setFoodTab(g.id)}>{g.label}</button>
+                    ))}
+                  </div>
+                  {EAT_GROUPS.filter((g) => foodTab === 'all' || foodTab === g.id).map((g) => {
+                    const list = items.filter((c) => (c.group ?? foodGroupOf(c.text)) === g.id)
+                    if (list.length === 0) return null
+                    return (
+                      <div key={g.id} className="stack" role="group" aria-label={g.label} data-testid={`food-group-${g.id}`} style={{ gap: '.4rem' }}>
+                        <h3 style={{ margin: 0 }}>{g.label}</h3>
+                        {grid(list, `${g.label} cards`)}
+                      </div>
+                    )
+                  })}
+                  {(() => {
+                    const rest = items.filter((c) => !EAT_GROUPS.some((g) => g.id === (c.group ?? foodGroupOf(c.text))))
+                    return rest.length > 0 && foodTab === 'all' ? grid(rest, 'I want to eat flashcards') : null
+                  })()}
+                </div>
+              ) : items.length > 0 ? grid(items, `${st.label} flashcards`) : (
+                <p className="muted small-print" data-testid="i-want-empty">{allowed ? `No cards yet. Add one to ${st.label}.` : 'No cards yet.'}</p>
               )}
               {allowed && (
                 <form className="row" style={{ gap: '.4rem', flexWrap: 'wrap' }} onSubmit={(e) => { e.preventDefault(); edit(() => addStarterItem(st.id)) }}>
@@ -354,7 +374,6 @@ export function Board() {
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 className="sr-only">Saved phrases, most used first</h2>
         {allowed && <button type="button" className="btn small secondary" onClick={() => edit(() => setNewWord(true))}>＋ New word to practice</button>}
-        {allowed && <button type="button" className="btn small secondary" onClick={() => edit(async () => { await resetSeedPhrases(); refresh() })}>Reset starter phrases</button>}
       </div>
       {newWord && allowed && <CustomWordDialog onClose={() => { setNewWord(false); refresh() }} />}
       {gateOpen && allowed && <GrownUpGate reason="To edit cards, pictures and signs" onCancel={() => { setGateOpen(false); pending.current = null }} onPass={() => {
@@ -368,32 +387,20 @@ export function Board() {
           <button type="button" className="btn small" onClick={async () => { if (!allowed || !isGrownUpMode()) return; await undoDeletePhrase(); setUndo(null); refresh() }}>Undo</button>
         </p>
       )}
-      <div className="phrase-grid" role="list" aria-label="Saved phrases, most used first">
-        {phrases.filter((p) => !foodGroupOf(p.text) && !sharedFoodWord(p.text)).map((p) => card(p))}
-        {loaded && sharedOther.filter((c) => !phrases.some((p) => p.text.trim().toUpperCase() === c.word)).map((c) => card({ id: `shared:${c.id}`, text: c.word.charAt(0) + c.word.slice(1).toLowerCase(), uses: 0, lastUsed: null, createdAt: 0 }, { pictogram: pictureId(c.word) }))}
-      </div>
-      <section className="food-section stack" aria-label="Food" data-testid="food-section">
-        <h2 style={{ margin: 0 }}>Food</h2>
-        <div className="row" role="tablist" aria-label="Food groups" style={{ flexWrap: 'wrap' }}>
-          <button type="button" role="tab" aria-selected={foodTab === 'all'} className={`btn small ${foodTab === 'all' ? '' : 'secondary'}`} onClick={() => setFoodTab('all')}>All food</button>
-          {FOOD_GROUPS.map((g) => (
-            <button key={g.id} type="button" role="tab" aria-selected={foodTab === g.id} className={`btn small ${foodTab === g.id ? '' : 'secondary'}`} data-testid={`food-tab-${g.id}`} onClick={() => setFoodTab(g.id)}>{g.label}</button>
-          ))}
-        </div>
-        {FOOD_GROUPS.filter((g) => foodTab === 'all' || foodTab === g.id).map((g) => {
-          const mine = phrases.filter((p) => (sharedFoodWord(p.text) ?? foodGroupOf(p.text)) === g.id)
-          const starters = loaded ? foodItemsFor(g.id, phrases.map((p) => p.text), sharedFood) : []
-          return (
-            <div key={g.id} className="stack" role="group" aria-label={g.label} data-testid={`food-group-${g.id}`} style={{ gap: '.4rem' }}>
-              <h3 style={{ margin: 0 }}>{g.label}</h3>
-              <div className="phrase-grid" role="list" aria-label={`${g.label} cards`}>
-                {mine.map((p) => card(p))}
-                {starters.map((f) => card({ id: f.id, text: f.text, uses: 0, lastUsed: null, createdAt: 0 }, { pictogram: f.pictogram }))}
-              </div>
+      {(() => {
+        const more = phrases.filter((p) => !sectionOf(p.text))
+        const sharedMore = loaded ? sharedOther.filter((c) => !sectionForCard(c.word) && !phrases.some((p) => p.text.trim().toUpperCase() === c.word)) : []
+        if (more.length === 0 && sharedMore.length === 0) return null
+        return (
+          <section className="stack" aria-label="More cards" data-testid="more-cards" style={{ gap: '.4rem' }}>
+            <h2 style={{ margin: 0 }}>More cards</h2>
+            <div className="phrase-grid" role="list" aria-label="Saved phrases, most used first">
+              {more.map((p) => card(p))}
+              {sharedMore.map((c) => card({ id: `shared:${c.id}`, text: c.word.charAt(0) + c.word.slice(1).toLowerCase(), uses: 0, lastUsed: null, createdAt: 0 }, { pictogram: pictureId(c.word) }))}
             </div>
-          )
-        })}
-      </section>
+          </section>
+        )
+      })()}
       
     </div>
   )

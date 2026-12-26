@@ -1,5 +1,5 @@
 import { getStore, uid } from '../storage/store'
-import { PRESET_PHRASES } from '../board/presets'
+import { LEGACY_SEED_PHRASES, PRESET_PHRASES } from '../board/presets'
 
 /** A phrase a parent typed once. Saved forever; tapping it runs the triple-channel output. */
 export interface SavedPhrase {
@@ -29,12 +29,9 @@ export function rankPhrases(phrases: SavedPhrase[], now = Date.now()): SavedPhra
   return [...phrases].sort((a, b) => phraseScore(b, now) - phraseScore(a, now) || b.createdAt - a.createdAt)
 }
 
-export const SEED_PHRASES = [
-  'Do you need to go to the restroom?',
-  'Are you thirsty?',
-  'Do you want some water?',
-  ...PRESET_PHRASES.filter((p) => !['Are you thirsty?', 'Do you need to go to the restroom?'].includes(p)),
-]
+/** Starter phrases saved on a brand-new Talk board (none: cards live in the "I want" / "I feel" sections). */
+export const SEED_PHRASES: string[] = [...PRESET_PHRASES]
+export { LEGACY_SEED_PHRASES }
 
 const KEY = 'phrases'
 const SLEEPY_PHRASE = 'Are you sleepy?'
@@ -42,6 +39,7 @@ const SLEEPY_ADDED_KEY = 'phrases:sleepy-starter-added'
 const MCDONALDS_BK_SPLIT_KEY = 'phrases:mcdonalds-bk-split'
 const EXTRA_RESTAURANTS_KEY = 'phrases:wienerschnitzel-canes-added'
 const EL_PESCADOR_KEY = 'phrases:el-pescador-added'
+const LEGACY_PRUNED_KEY = 'phrases:legacy-sentence-seeds-pruned'
 export const normalizePhrase = (t: string) => t.trim().replace(/\s+/g, ' ')
 
 export async function listPhrases(): Promise<SavedPhrase[]> {
@@ -121,6 +119,16 @@ export async function listPhrases(): Promise<SavedPhrase[]> {
       await store.set(KEY, list)
     }
     await store.set(EL_PESCADOR_KEY, true)
+  }
+  // Old sentence-style starter cards ("Time for school.", "Does something hurt?", the restaurant questions...) now live as
+  // short-title flashcards inside "I want to go" / "I feel" / "I want to play" / "I want". Remove the old copies once, so a board
+  // saved before this change (e.g. a child's tablet) stops showing them twice. Only untouched starter cards are removed: a card a
+  // grown-up added, or a starter card a grown-up reworded, is kept.
+  if (!(await store.get<boolean>(LEGACY_PRUNED_KEY))) {
+    const legacy = new Set([...LEGACY_SEED_PHRASES, "Do you want to go to McDonald's or Burger King?"].map(phraseMatchKey))
+    const kept = list.filter((p) => !(legacy.has(phraseMatchKey(p.text)) && (!p.seedOf || legacy.has(phraseMatchKey(p.seedOf)))))
+    if (kept.length !== list.length) { list = kept; await store.set(KEY, list) }
+    await store.set(LEGACY_PRUNED_KEY, true)
   }
   const deduped = dedupePhrases(list)
   if (deduped.length !== list.length) { list = deduped; await store.set(KEY, list) }

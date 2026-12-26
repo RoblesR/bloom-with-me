@@ -158,7 +158,7 @@ export function fallbackDefinition(text: string): string {
 }
 export const definitionKey = (text: string) => DEF + photoKey(text)
 /** Other names for MOM and DAD read the same definition aloud on flip. */
-const DEFINITION_ALIASES: Record<string, string> = { MOMMY: 'MOM', MAMA: 'MOM', MOTHER: 'MOM', DADDY: 'DAD', PAPA: 'DAD', FATHER: 'DAD', SODA: 'SODAPOP', SODAS: 'SODAPOP' }
+const DEFINITION_ALIASES: Record<string, string> = { MOMMY: 'MOM', MAMA: 'MOM', MOTHER: 'MOM', DADDY: 'DAD', PAPA: 'DAD', FATHER: 'DAD', SODA: 'SODAPOP', SODAS: 'SODAPOP', CAR: 'WEAREGOINGINTHECAR', OUTSIDE: 'DOYOUWANTTOGOOUTSIDE' }
 export const builtInDefinition = (text: string): string | undefined => {
   const key = text.replace(/[^A-Za-z]/g, '').toUpperCase()
   return DEFINITIONS[DEFINITION_ALIASES[key] ?? key] ?? numberDefinition(text)

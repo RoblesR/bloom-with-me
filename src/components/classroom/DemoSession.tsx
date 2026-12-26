@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { TopBarTools } from '../TopBar'
 import { WordLoopView } from '../WordLoopView'
 import { sayLine, sayPhrase } from '../../lib/i18n/say'
-import { SEED_PHRASES } from '../../lib/phrases/phrases'
+import { LEGACY_SEED_PHRASES } from '../../lib/phrases/phrases'
 import type { ClassroomBackend } from '../../lib/classroom/backend'
 import type { Activity, ChildProgress, Outcome, RosterStudent } from '../../lib/classroom/types'
 import { StudentPhoto } from './StudentPhoto'
@@ -94,7 +94,7 @@ export function DemoSession({ student, backend, onDone }: { student: RosterStude
 
       {activity === 'phrases' && (
         <div className="phrase-grid bigscreen-phrases" role="list" aria-label="Phrases to show">
-          {SEED_PHRASES.slice(0, 8).map((p) => (
+          {LEGACY_SEED_PHRASES.slice(0, 8).map((p) => (
             <div role="listitem" key={p}>
               <button type="button" className="phrase-btn" style={{ width: '100%' }} onClick={() => { sayPhrase(p); setItems((it) => (it.includes(p) ? it : [...it, p])) }}>{p}</button>
             </div>

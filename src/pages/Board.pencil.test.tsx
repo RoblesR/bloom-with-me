@@ -30,7 +30,7 @@ const passGate = () => {
   fireEvent.submit(dlg)
 }
 
-beforeEach(() => { localStorage.clear(); setStore(new MemoryStore()); setGrownUpMode(false) })
+beforeEach(async () => { localStorage.clear(); setStore(new MemoryStore()); setGrownUpMode(false); await getStore().set('phrases', [{ id: 'x1', text: 'Hello there friend', uses: 0, lastUsed: null, createdAt: 1 }, { id: 'x2', text: 'Good morning sunshine', uses: 0, lastUsed: null, createdAt: 2 }]) })
 afterEach(() => { cleanup(); setGrownUpMode(false) })
 
 describe('pencil on saved cards', () => {
@@ -54,8 +54,8 @@ describe('pencil on saved cards', () => {
   })
   it('the pencil asks the grown-up question when edit mode is off, then opens the card edit controls', async () => {
     mount({ parent: account })
-    const btn = await cardButton(/thirsty/i)
-    tap(screen.getByRole('button', { name: `Edit ${within(btn).getAllByText(/thirsty/i)[0].textContent}` }))
+    const btn = await cardButton(/hello there friend/i)
+    tap(screen.getByRole('button', { name: `Edit ${within(btn).getAllByText(/hello there friend/i)[0].textContent}` }))
     expect(screen.getByRole('dialog', { name: /grown-ups only/i })).toBeInTheDocument()
     passGate()
     await screen.findByTestId('card-edit-controls')
@@ -64,7 +64,7 @@ describe('pencil on saved cards', () => {
   })
   it('edit mode off: tapping the card plays it (speak/sign/picture), no edit controls, no save prompt', async () => {
     mount({ parent: account })
-    tap(await cardButton(/thirsty/i))
+    tap(await cardButton(/hello there friend/i))
     expect(await screen.findByRole('region', { name: /saying:/i })).toBeInTheDocument()
     expect(screen.queryByTestId('card-edit-controls')).toBeNull()
     expect(screen.queryByTestId('save-phrase-prompt')).toBeNull()
@@ -75,7 +75,7 @@ describe('pencil on saved cards', () => {
     tap(screen.getByRole('button', { name: /edit cards, pictures and signs/i }))
     passGate()
     await screen.findByText(/edit mode is on/i)
-    tap(await cardButton(/thirsty/i))
+    tap(await cardButton(/hello there friend/i))
     expect(await screen.findByTestId('card-edit-controls')).toBeInTheDocument()
   })
 })
@@ -85,12 +85,12 @@ describe('save prompt only for brand-new phrases', () => {
     mount({ parent: account })
     await speak('I want juice please')
     await screen.findByTestId('save-phrase-prompt')
-    tap(await cardButton(/thirsty/i))
+    tap(await cardButton(/hello there friend/i))
     await waitFor(() => expect(screen.queryByTestId('save-phrase-prompt')).toBeNull())
   })
   it('re-tapping a saved card never shows the save prompt, even for a grown-up', async () => {
     mount({ parent: account })
-    for (let i = 0; i < 3; i++) tap(await cardButton(/thirsty/i))
+    for (let i = 0; i < 3; i++) tap(await cardButton(/hello there friend/i))
     await new Promise((r) => setTimeout(r, 50))
     expect(screen.queryByTestId('save-phrase-prompt')).toBeNull()
   })

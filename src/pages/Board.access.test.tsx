@@ -6,7 +6,7 @@ import { TopBarSlot } from '../components/TopBar'
 import { SessionContext, type SessionValue } from '../lib/auth/Session'
 import { CurrentChildContext } from '../lib/profile/CurrentChild'
 import { canManageBoard } from '../lib/board/boardAccess'
-import { MemoryStore, setStore } from '../lib/storage/store'
+import { MemoryStore, setStore, getStore } from '../lib/storage/store'
 import { listPhrases } from '../lib/phrases/phrases'
 import type { ChildProfile } from '../lib/profile/types'
 
@@ -40,7 +40,8 @@ async function unlock() {
   await waitFor(() => expect(editOn()).toBeTruthy())
 }
 
-beforeEach(async () => { localStorage.clear(); (await import('../lib/i18n/langPrefs')).resetLanguageStore(); setStore(new MemoryStore()) })
+// A new board has no saved starter sentences any more; grown-up custom phrases live in 'More cards'.
+beforeEach(async () => { localStorage.clear(); (await import('../lib/i18n/langPrefs')).resetLanguageStore(); setStore(new MemoryStore()); await getStore().set('phrases', [{ id: 'x1', text: 'Hello there friend', uses: 0, lastUsed: null, createdAt: 1 }, { id: 'x2', text: 'Good morning sunshine', uses: 0, lastUsed: null, createdAt: 2 }]) })
 afterEach(() => { cleanup(); document.body.innerHTML = '' })
 
 describe('canManageBoard', () => {
@@ -63,8 +64,8 @@ describe('talk board edit and remove', () => {
     expect(removeBtns()).toHaveLength(0)
     expect(screen.queryByRole('button', { name: /reset starter/i })).toBeNull()
     // phrase buttons are still there to tap and speak
-    expect(screen.getAllByRole('button', { name: /thirsty/i }).length).toBeGreaterThan(0)
-    tap(screen.getAllByRole('button', { name: /thirsty/i })[0])
+    expect(screen.getAllByRole('button', { name: /hello there friend/i }).length).toBeGreaterThan(0)
+    tap(screen.getAllByRole('button', { name: /hello there friend/i })[0])
     expect(removeBtns()).toHaveLength(0)
   })
 
@@ -145,6 +146,7 @@ describe('restroom sign depends on who is viewing', () => {
   const boy = { id: 'k2', name: 'Sam', sex: 'boy' } as unknown as ChildProfile
   const unset = { id: 'k3', name: 'Pat', sex: 'unspecified' } as unknown as ChildProfile
   const sign = async () => {
+    tap(await screen.findByTestId('i-want-go'))
     const btn = (await screen.findAllByRole('button', { name: /restroom/i })).find((b) => b.classList.contains('phrase-btn'))!
     const svg = btn.querySelector('svg')!
     return [svg.getAttribute('data-pictogram'), svg.getAttribute('aria-label')] // phrase buttons pass label="" so read the id
@@ -186,7 +188,7 @@ describe('restroom sign depends on who is viewing', () => {
 
 describe('bilingual phrase labels follow the second-language setting', () => {
   it('English only: no Spanish line. With Español on: Spanish smaller under the English, for every starter phrase', async () => {
-    const { SEED_PHRASES } = await import('../lib/phrases/phrases')
+    const { LEGACY_SEED_PHRASES: SEED_PHRASES } = await import('../lib/phrases/phrases')
     const { translate } = await import('../lib/i18n/translations')
     const { setLanguages, resetLanguageStore } = await import('../lib/i18n/langPrefs')
     for (const p of SEED_PHRASES) expect(translate(p, 'es'), p).toBeTruthy()
@@ -198,10 +200,11 @@ describe('bilingual phrase labels follow the second-language setting', () => {
     mount({})
     await screen.findAllByRole('listitem')
     const subs = [...document.querySelectorAll('.phrase-sub')].filter((s) => !s.closest('[data-starter-food]')) // the built-in Food starter cards are extra
-    expect(subs.length).toBe(SEED_PHRASES.length)
+    expect(subs.length).toBe(2) // the two grown-up custom phrases in More cards
     expect(subs.every((s) => s.getAttribute('lang') === 'es')).toBe(true)
+    tap(screen.getByTestId('i-want-go'))
     const rs = screen.getAllByRole('button', { name: /restroom/i }).find((b) => b.classList.contains('phrase-btn'))!
-    expect(rs.querySelector('.phrase-sub')).toHaveTextContent('¿Necesitas ir al baño?')
+    expect(rs.querySelector('.phrase-sub')).toHaveTextContent(/^baño$/i)
     resetLanguageStore()
   })
   it('keeps the place name and apostrophe, including a curly apostrophe', async () => {

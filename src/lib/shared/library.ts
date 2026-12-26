@@ -4,7 +4,7 @@ import { FARM_ANIMAL_WORDS } from '../lessons/farmAnimals'
 import { NUMBER_WORDS, numberDefinition } from '../lessons/numbers'
 import { ABC_PAIRS, abcPairLabel } from '../lessons/abc'
 import { FOOD_ITEMS } from '../board/foodGroups'
-import { SEED_PHRASES } from '../phrases/phrases'
+import { LEGACY_SEED_PHRASES, SEED_PHRASES } from '../phrases/phrases'
 import { builtInDefinition, fallbackDefinition } from '../cards/definitions'
 import { translate } from '../i18n/translations'
 import { EVERYDAY_WORDS } from './libraryWords'
@@ -77,7 +77,7 @@ export function builtInLibrary(): LibraryCard[] {
     const [u, l] = p.split('')
     add(make(p, 'letters', 'other', { display: abcPairLabel(p), es: undefined, definition: 'The letter ' + u + '. The capital letter is ' + u + ' and the small letter is ' + l + '.' }))
   }
-  for (const t of SEED_PHRASES) add(make(t, 'talk', 'other'))
+  for (const t of [...SEED_PHRASES, ...LEGACY_SEED_PHRASES]) add(make(t, 'talk', 'other'))
   for (const w of EVERYDAY_WORDS) add(make(title(w), 'everyday', 'other'))
   built = out
   return out

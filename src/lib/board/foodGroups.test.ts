@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FOOD_GROUPS, FOOD_ITEMS, foodGroupOf, foodItemsFor } from './foodGroups'
 import { planOutput } from './plan'
-import { SEED_PHRASES } from '../phrases/phrases'
+import { LEGACY_SEED_PHRASES } from '../phrases/phrases'
 import { FRUIT_WORDS } from '../lessons/daily'
 
 describe('Food section: four subgroups', () => {
@@ -40,7 +40,7 @@ describe('Food section: four subgroups', () => {
     expect(foodGroupOf('Lunch at grandma\'s')).toBe('home')
   })
   it('every existing starter phrase that is about food lands in a subgroup', () => {
-    const food = SEED_PHRASES.filter((p) => foodGroupOf(p))
+    const food = LEGACY_SEED_PHRASES.filter((p) => foodGroupOf(p))
     expect(food.length).toBeGreaterThanOrEqual(3)
     for (const p of food) expect(FOOD_GROUPS.map((g) => g.id)).toContain(foodGroupOf(p))
   })

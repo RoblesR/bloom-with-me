@@ -2,7 +2,7 @@ import { CARD_LIBRARY } from '../lessons/lessons'
 import { ZOO_ANIMAL_WORDS } from '../lessons/zooAnimals'
 import { NUMBER_WORDS } from '../lessons/numbers'
 import { ABC_PAIRS } from '../lessons/abc'
-import { SEED_PHRASES } from '../phrases/phrases'
+import { LEGACY_SEED_PHRASES, SEED_PHRASES } from '../phrases/phrases'
 
 /**
  * Words of the built-in card library that are NOT Food cards: animals, places, numbers, ABC pairs, the Talk board's starter phrases and a few everyday words.
@@ -17,7 +17,7 @@ const norm = (s: string) => s.toUpperCase().replace(/[^A-Z]/g, '')
 let cache: Set<string> | null = null
 const set = () => (cache ??= new Set<string>([
   ...CARD_LIBRARY.animals.map((c) => c.word), ...ZOO_ANIMAL_WORDS, ...CARD_LIBRARY.places.map((c) => c.word),
-  ...NUMBER_WORDS, ...ABC_PAIRS, ...SEED_PHRASES, ...EVERYDAY_WORDS,
+  ...NUMBER_WORDS, ...ABC_PAIRS, ...SEED_PHRASES, ...LEGACY_SEED_PHRASES, ...EVERYDAY_WORDS,
 ].map(norm)))
 
 /** True for a built-in, non-Food library word ("DOG", "ONE", "AA", "ARE YOU HUNGRY"). */

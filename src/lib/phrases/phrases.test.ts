@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { addPhrase, listPhrases, rankPhrases, recordUse, deletePhrase, updatePhrase, undoDeletePhrase, resetSeedPhrases, isSeedPhrase, type SavedPhrase } from './phrases'
-import { MemoryStore, setStore } from '../storage/store'
+import { MemoryStore, setStore, getStore } from '../storage/store'
 
 const DAY = 86_400_000
 const ph = (id: string, uses: number, lastUsed: number | null, createdAt = 0): SavedPhrase => ({ id, text: id, uses, lastUsed, createdAt })
@@ -20,9 +20,8 @@ describe('rankPhrases', () => {
 
 describe('phrase memory', () => {
   beforeEach(() => setStore(new MemoryStore()))
-  it('seeds the example phrases', async () => {
-    const list = await listPhrases()
-    expect(list.map((p) => p.text)).toEqual(expect.arrayContaining(['Do you need to go to the restroom?', 'Are you thirsty?', 'Do you want some water?']))
+  it('a new board starts with no sentence-style starter phrases (cards live in the I want / I feel sections)', async () => {
+    expect(await listPhrases()).toEqual([])
   })
   it('saves typed phrases forever, dedupes, and counts uses', async () => {
     const p = await addPhrase('  Do you want   pizza? ')
@@ -57,13 +56,25 @@ describe('edit, delete with undo, and reset starter phrases', () => {
     expect((await listPhrases()).some((x) => x.id === p.id)).toBe(true)
   })
 
-  it('resets a preloaded phrase back to its original wording', async () => {
-    const list = await listPhrases()
-    const seed = list.find((p) => isSeedPhrase(p) && p.seedOf === 'Are you thirsty?')
-    expect(seed).toBeTruthy()
-    await updatePhrase(seed!.id, 'Are you thursty?')
+  it('resetting starter phrases never brings the old sentence-style cards back', async () => {
+    await addPhrase('Hello there friend')
     await resetSeedPhrases()
-    const after = (await listPhrases()).find((p) => p.id === seed!.id)
-    expect(after?.text).toBe('Are you thirsty?')
+    expect((await listPhrases()).map((p) => p.text)).toEqual(['Hello there friend'])
+  })
+
+  it('prunes the old duplicate sentence starter cards once, keeping grown-up custom phrases and reworded starters', async () => {
+    const row = (id: string, text: string, seedOf?: string): SavedPhrase => ({ id, text, uses: 0, lastUsed: null, createdAt: 1, ...(seedOf ? { seedOf } : {}) })
+    await getStore().set('phrases', [
+      row('a', 'Time for school.', 'Time for school.'),
+      row('b', 'Does something hurt?', 'Does something hurt?'),
+      row('c', "Do you want to go to Wienerschnitzel?"),
+      row('d', 'Are you sleepy?', 'Are you sleepy?'),
+      row('e', 'Grandma is coming over'),
+      row('f', 'School starts at nine', 'Time for school.'),
+    ])
+    expect((await listPhrases()).map((p) => p.text).sort()).toEqual(['Grandma is coming over', 'School starts at nine'])
+    // only once: a grown-up who later adds the old sentence back keeps it
+    await addPhrase('Time for school.')
+    expect((await listPhrases()).some((p) => p.text === 'Time for school.')).toBe(true)
   })
 })

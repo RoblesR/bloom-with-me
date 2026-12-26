@@ -23,20 +23,19 @@ beforeEach(async () => {
 })
 afterEach(() => { cleanup(); setGrownUpMode(false) })
 
-describe('Talk board: one Food section with four subgroups', () => {
+describe('Talk board: food lives inside I want to eat, with its subgroups', () => {
   it('shows Food as its own section with Fast food, Home food, Fruits and Candy; saved food cards are inside it, other cards stay outside', async () => {
     mount()
-    const food = await screen.findByTestId('food-section')
+    await screen.findByTestId('i-want-eat'); tap(screen.getByTestId('i-want-eat')); const food = await screen.findByTestId('food-section')
     for (const id of ['fast', 'home', 'fruits', 'candy']) expect(within(food).getByTestId(`food-group-${id}`)).toBeInTheDocument()
-    expect(within(screen.getByTestId('food-group-home')).getByRole('button', { name: /^are you hungry/i })).toBeInTheDocument()
     expect(within(screen.getByTestId('food-group-fast')).getByRole('button', { name: /^pizza$/i })).toBeInTheDocument()
-    const main = screen.getByRole('list', { name: 'Saved phrases, most used first' })
-    expect(within(main).getByRole('button', { name: /^do you want to play/i })).toBeInTheDocument()
-    expect(within(main).queryByRole('button', { name: /^(are you hungry|pizza)/i })).toBeNull() // nothing food is scattered outside Food
+    expect(screen.queryByRole('button', { name: /^are you hungry/i })).toBeNull() // old sentence card pruned; Hungry lives under I feel
+    expect(screen.queryByRole('button', { name: /^do you want to play/i })).toBeNull() // pruned; Play lives under I want to play
+    expect(screen.queryByRole('button', { name: /^(water|milk|juice|soda pop|soda|coffee)$/i })).toBeNull() // drinks live under I want to drink
   })
   it('each subgroup can be browsed on its own', async () => {
     mount()
-    await screen.findByTestId('food-section')
+    await screen.findByTestId('i-want-eat'); tap(screen.getByTestId('i-want-eat')); await screen.findByTestId('food-section')
     tap(screen.getByTestId('food-tab-fruits'))
     expect(screen.getByTestId('food-group-fruits')).toBeInTheDocument()
     expect(screen.queryByTestId('food-group-fast')).toBeNull()
@@ -46,13 +45,13 @@ describe('Talk board: one Food section with four subgroups', () => {
   })
   it('a starter food card still gives all three channels: voice, sign and picture', async () => {
     mount()
-    await screen.findByTestId('food-section')
+    await screen.findByTestId('i-want-eat'); tap(screen.getByTestId('i-want-eat')); await screen.findByTestId('food-section')
     await waitFor(() => expect(within(screen.getByTestId('food-group-candy')).getByRole('button', { name: /^candy$/i })).toBeInTheDocument())
     tap(within(screen.getByTestId('food-group-candy')).getByRole('button', { name: /^candy$/i }))
-    const out = await screen.findByRole('region', { name: /saying: candy/i }).catch(() => screen.getByLabelText(/saying: candy/i))
+    const out = await screen.findByRole('region', { name: /saying: (i want to eat )?candy/i }).catch(() => screen.getByLabelText(/saying: (i want to eat )?candy/i))
     expect(out).toBeInTheDocument()
     expect(within(out).getByRole('heading', { name: 'Picture', hidden: true })).toBeInTheDocument() // picture
-    expect(screen.getByTestId('sign-slot')).toHaveTextContent('Candy') // sign
+    expect(screen.getByTestId('sign-slot')).toHaveTextContent('I want to eat candy') // sign
     const { sayPhrase } = await import('../lib/i18n/say')
     expect(sayPhrase).toHaveBeenCalled() // voice
   })
